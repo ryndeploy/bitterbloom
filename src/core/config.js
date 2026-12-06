@@ -1,8 +1,8 @@
 // BITTERBLOOM — 공통 설정, 팔레트, 에셋 목록
 window.BB = window.BB || {};
 
-BB.VIEW_W = 480;           // 내부 렌더 해상도 (정수배 확대)
-BB.VIEW_H = 270;
+BB.VIEW_W = 640;           // 내부 논리 해상도 640×360 (기준 1280×720 = 2배, 정수배 확대)
+BB.VIEW_H = 360;
 BB.TILE_W = 64;            // 쿼터뷰 바닥 타일 (32px 정사각 타일을 눕힌 크기)
 BB.TILE_H = 32;
 BB.SAVE_KEY = 'bitterbloom.save.v1';

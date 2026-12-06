@@ -39,7 +39,7 @@
         this.maxPat = this.patience = this.sys.patience();
         this.icon.setTexture('icon_' + this.order);
         this.state = 'wait'; this.bubble.setVisible(true);
-        BB.Bus.emit('order', this);
+        BB.Bus.emit('order', this); BB.Bus.emit('sfx', 'order');
       } else if (this.state === 'wait') {
         this.patience -= dt;
         // 주문한 요리가 뷔페에 있으면 직접 가지러 간다
@@ -108,7 +108,7 @@
       const r = BB.Recipes[this.order], mult = [0, 0.7, 1, 1.3][this.q];
       const price = Math.round(r.price * mult), tip = Math.round(r.price * 0.3 * Math.max(0, this.patience / this.maxPat));
       S.addMoney(price + tip, iname(this.order) + ' 판매', '요리 판매');
-      S.addRep([0, -1, 1, 2][this.q]); S.data.stats.served++;
+      S.addRep([0, -1, 1, 2][this.q]); S.data.stats.served++; BB.Bus.emit('sfx', 'pay'); BB.Bus.emit('stats');
       const p = this.w.screenPos();
       BB.UI.float(`+${price + tip}냥${tip ? ` (팁 ${tip})` : ''}`, p.x, p.y, 'gold');
       this.scene.time.delayedCall(500, () => this.leave(false));

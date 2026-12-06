@@ -11,6 +11,7 @@
   const SEAT_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
   const FADE_TEX = ['tree0', 'tree1', 'stall', 'statue', 'bookshelf', 'kdoor0', 'kdoor1', 'kdoor2', 'wardrobe', 'fridge', 'fridge_open'];
 
+  BB.WALLCHARS = WALL; BB.FLOORCHARS = FLOOR;
   BB.WorldScene = class extends Phaser.Scene {
     constructor() { super('world'); }
 
@@ -38,8 +39,12 @@
       this.buildDecor();
       for (const d of map.doors || []) this.interactables.push({ x: d.x, y: d.y, cx: d.x + 0.5, cy: d.y + 0.5, r: 1.4, door: true, label: () => d.label, use: () => this.travel(d) });
       if (map.vendor) {
-        this.vendor = new BB.Walker(this, 'cust7', map.vendor.x + 0.5, map.vendor.y + 0.5);
+        const vk = this.textures.exists('vendor') ? 'vendor' : 'cust7';
+        this.vendor = new BB.Walker(this, vk, map.vendor.x + 0.5, map.vendor.y + 0.5);
         this.vendor.dir = 'down'; this.grid.set(map.vendor.x, map.vendor.y, 1);
+        const v = map.vendor;
+        this.interactables.push({ x: v.x, y: v.y, cx: v.x + 0.5, cy: v.y + 0.5, r: 1.5, npc: true, spr: this.vendor.spr,
+          label: () => (this.vendor.spr.visible ? '노점상 로웬 · 대화' : null), use: () => this.manage.vendorTalk() });
       }
 
       // 플레이어
@@ -53,16 +58,17 @@
       this.buildLighting();
       this.kitchen.refreshVisuals();
 
-      this.keys = this.input.keyboard.addKeys('W,A,S,D,E,UP,DOWN,LEFT,RIGHT,SPACE,ESC,SHIFT');
-      this.input.keyboard.on('keydown-E', () => this.onAction());
-      this.input.keyboard.on('keydown-SPACE', () => { if (this.kitchen.prep) this.kitchen.chop(); });
-      this.input.keyboard.on('keydown-ESC', () => {
-        if (this.placer.active) return this.placer.cancel();
-        if (this.kitchen.prep) return this.kitchen.cancelPrep();
-        if (!BB.UI.blocking()) BB.UI.menu();
-      });
+      // 키 입력은 BB.Input(UI 라우터)에서 받는다. 마우스: 가리키면 강조, 클릭하면 걸어가서 상호작용 / 바닥 클릭은 이동
       this.input.mouse && this.input.mouse.disableContextMenu();
-      this.input.on('pointerdown', (p) => { if (!this.placer.active) return; this.placer.mouse = true; if (p.rightButtonDown()) this.placer.cancel(); else { this.placer.update(); this.placer.confirm(); } });
+      this.input.on('pointerdown', (p) => this.onPointer(p));
+      this.hoverT = null;
+      if (!this.textures.exists('marker')) {
+        const P = BB.px, g = P.make(7, 6);
+        P.poly(g, [[0, 0], [7, 0], [3.5, 5]], '#ffe08a'); P.outline(g, '#0b0d16'); P.commit(g); P.register(this, 'marker', g, 'ui');
+      }
+      this.marker = this.add.image(0, 0, 'marker').setOrigin(0.5, 1).setDepth(19990).setVisible(false);
+      BB.Time.sync();
+      this.audioT = 0; this.updateAudio(true);
 
       this.offs = [
         BB.Bus.on('collapse', (cb) => this.onCollapse(cb)),
@@ -149,7 +155,7 @@
         this.kitchen.overlays.drip = dr; hd.imgs.push(dr);
       }
       const it = this.interactionFor(o);
-      if (it) { const e = { x: o.x, y: o.y, cx: cu, cy: cv, r: 1.2 + (Math.max(w, h) - 1) * 0.5, ...it }; this.interactables.push(e); hd.inter.push(e); }
+      if (it) { const e = { x: o.x, y: o.y, w, h, cx: cu, cy: cv, r: 1.2 + (Math.max(w, h) - 1) * 0.5, img, ...it }; this.interactables.push(e); hd.inter.push(e); }
       if (o.seat && this.customers) {
         const d = SEAT_DIR[o.seat];
         this.customers.addSeat(o.x, o.y, o.seat, { x: o.x + d[0], y: o.y + d[1] });
@@ -224,6 +230,7 @@
     toggleOpen() {
       if (!S.data.open && !BB.Time.isOpenHours('restaurant')) return BB.Bus.emit('toast', `지금은 영업시간이 아닙니다. (${BB.Time.hoursLabel('restaurant')})`);
       S.data.open = !S.data.open;
+      if (S.data.open) { S.data.stats.opened = (S.data.stats.opened || 0) + 1; BB.Bus.emit('stats'); }
       if (S.data.open && this.customers) this.customers.timer = 2;
       this.player.act('interact', 0.35);
       BB.Bus.emit('toast', S.data.open ? '영업을 시작했습니다. 손님이 찾아옵니다.' : '영업을 종료했습니다. 새 손님을 받지 않습니다.');
@@ -239,7 +246,8 @@
     }
     go(map, x, y, dir) {
       if (this.busy) return; this.busy = true;
-      this.kitchen.cancelPrep(); this.placer.cancel();
+      this.kitchen.cancelPrep(); this.placer.cancel(); this.player.route = null;
+      BB.Bus.emit('sfx', 'door');
       this.cameras.main.fade(300, 0, 0, 0, true);
       this.time.delayedCall(320, () => {
         S.data.lastPos[this.mapId] = { x: +this.player.u.toFixed(2), y: +this.player.v.toFixed(2) };
@@ -319,14 +327,93 @@
       if (this.customers) for (const c of this.customers.waiting()) consider(c.w.u, c.w.v, 1.45, { cust: c, label: () => c.label(), use: () => c.serve(), cx: c.w.u, cy: c.w.v });
       return best;
     }
-    onAction() {
+    onAction(target) {
       if (this.placer.active) return this.placer.confirm();
       if (this.kitchen.prep) return this.kitchen.chop();
       if (this.busy || BB.UI.blocking() || BB.UI.justClosed() || this.player.action) return;
-      const t = this.nearest();
-      if (!t) return;
+      const t = target || this.nearest();
+      if (!t || !t.label()) return;
       if (!this.player.seat) { this.player.faceTo(t.cx, t.cy); this.player.play('idle'); }
       t.use();
+    }
+    // ── 마우스 ──
+    pointerWorld(p) { return p.positionToCamera(this.cameras.main); }
+    // 가리킨 대상: 그림 영역(높은 가구도 윗부분까지) → 바닥 칸 순서로 찾는다
+    targetAt(wx, wy) {
+      const cands = [];
+      if (this.customers) for (const c of this.customers.waiting()) cands.push({ cust: c, spr: c.w.spr, label: () => c.label(), use: () => c.serve(), cx: c.w.u, cy: c.w.v, r: 1.45 });
+      for (const it of this.interactables) if (it.label()) cands.push(it);
+      let best = null, bd = -1e9;
+      for (const it of cands) {
+        const im = it.spr || it.img;
+        if (!im || !im.visible) continue;
+        const b = im.getBounds();
+        if (wx < b.x || wx > b.right || wy < b.y || wy > b.bottom) continue;
+        const lx = Math.floor((wx - b.x) / Math.abs(im.scaleX || 1)), ly = Math.floor((wy - b.y) / Math.abs(im.scaleY || 1));
+        if (this.textures.getPixelAlpha(lx, ly, im.texture.key, im.frame.name) === 0) continue;
+        if (im.depth > bd) { bd = im.depth; best = it; }
+      }
+      if (best) return best;
+      const r = BB.Iso.toTile(wx, wy), tx = Math.floor(r.u), ty = Math.floor(r.v);
+      for (const it of cands) {
+        const w = it.w || 1, h = it.h || 1;
+        if (it.x !== undefined && tx >= it.x && tx < it.x + w && ty >= it.y && ty < it.y + h) return it;
+        if (it.door && Math.hypot(r.u - it.cx, r.v - it.cy) < 1.1) return it;
+      }
+      return null;
+    }
+    onPointer(p) {
+      if (this.placer.active) { this.placer.mouse = true; if (p.rightButtonDown()) this.placer.cancel(); else { this.placer.update(); this.placer.confirm(); } return; }
+      if (this.kitchen.prep) return this.kitchen.chop();
+      if (p.rightButtonDown() || this.busy || BB.UI.blocking() || BB.UI.justClosed() || this.player.action) return;
+      const w = this.pointerWorld(p), t = this.targetAt(w.x, w.y), pl = this.player;
+      if (t) {
+        if (Math.hypot(pl.u - t.cx, pl.v - t.cy) <= t.r) { pl.route = null; return this.onAction(t); }
+        const path = this.pathNear(t);
+        if (!path) return BB.Bus.emit('toast', '그곳까지 갈 길이 없습니다.');
+        pl.setRoute(path, () => { if (Math.hypot(pl.u - t.cx, pl.v - t.cy) <= t.r + 0.35) this.onAction(t); });
+        return;
+      }
+      const r = BB.Iso.toTile(w.x, w.y), tx = Math.floor(r.u), ty = Math.floor(r.v);
+      if (this.grid.get(tx, ty) !== 0) return;
+      const path = this.grid.path(Math.floor(pl.u), Math.floor(pl.v), tx, ty);
+      if (path) pl.setRoute(path.length ? path : [{ x: tx, y: ty }], null);
+    }
+    // 대상 옆의 빈 칸 중 가장 가까운 길
+    pathNear(t) {
+      const g = this.grid, pl = this.player, sx = Math.floor(pl.u), sy = Math.floor(pl.v);
+      const x0 = Math.floor(t.x !== undefined ? t.x : t.cx), y0 = Math.floor(t.y !== undefined ? t.y : t.cy), w = t.w || 1, h = t.h || 1;
+      let best = null;
+      for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) {
+        if (g.get(x, y) !== 0 || Math.hypot(x + 0.5 - t.cx, y + 0.5 - t.cy) > t.r + 0.3) continue;
+        const p = x === sx && y === sy ? [] : g.path(sx, sy, x, y);
+        if (p && (!best || p.length < best.length)) best = p.length ? p : [{ x, y }];
+      }
+      return best;
+    }
+    updateHover() {
+      const p = this.input.activePointer, cv = this.game.canvas;
+      if (BB.UI.blocking() || this.placer.active || !p || p.x < 0) { this.hoverT = null; cv.style.cursor = ''; return; }
+      const w = this.pointerWorld(p), t = this.targetAt(w.x, w.y);
+      if (this.hoverT && this.hoverT !== t) { const im = this.hoverT.spr || this.hoverT.img; if (im && im.clearTint) im.clearTint(); }
+      this.hoverT = t;
+      cv.style.cursor = t ? 'pointer' : '';
+      if (t) { const im = t.spr || t.img; if (im && im.setTint) im.setTint(0xfff0c8); }
+    }
+    surfaceAt(u, v) {
+      const ch = (this.map.rows[Math.floor(v)] || '')[Math.floor(u)];
+      return ch === 'g' ? 'grass' : ch === 'c' || ch === ',' || ch === 'K' ? 'stone' : 'wood';
+    }
+    // 배경음악 · 환경음: 장소 · 시간 · 영업 · 날씨에 맞춘다
+    updateAudio() {
+      const A = BB.Audio; if (!A) return;
+      const d = S.data, ev = d.dailyEvent && d.dailyEvent.id, night = BB.Time.outdoorDark() > 0.5, rain = ev === 'rain';
+      const busy = this.customers ? Math.min(1, this.customers.active().length / 4) : 0;
+      let music = this.mapId === 'home' ? 'home' : this.mapId === 'alley' ? 'town' : 'restaurant';
+      if (this.mapId === 'restaurant' && d.open && (ev === 'rush' || ev === 'rare')) music = 'event';
+      A.play(music);
+      if (this.map.outdoor) A.setAmb({ rain: rain ? 1 : 0, wind: night ? 0.6 : 0.35, night: night ? 1 : 0.2 });
+      else A.setAmb({ rain: rain ? 0.8 : 0, muffle: true, indoor: 1, fire: this.mapId === 'home' ? 1 : 0.3, busy });
     }
 
     // 주방 문: 플레이어(와 이후 직원)가 가까우면 열리고 멀어지면 닫힌다. 손님은 경로에서 제외
@@ -335,7 +422,7 @@
       const cx = d.x + 0.5, cy = d.y + 0.5, near = [this.player].some((a) => Math.hypot(a.u - cx, a.v - cy) < 1.7);
       d.t = Math.max(0, Math.min(1, d.t + (near ? 1 : -1) * dt * 4));
       const f = d.t < 0.3 ? 0 : d.t < 0.75 ? 1 : 2;
-      if (d.f !== f) { d.f = f; d.img.setTexture('kdoor' + f); }
+      if (d.f !== f) { if (d.f === 0 && f === 1) BB.Bus.emit('sfx', 'door'); d.f = f; d.img.setTexture('kdoor' + f); }
       this.grid.doorOpen[d.x + ',' + d.y] = d.t > 0.45;
     }
     updateFades(dt) {
@@ -351,13 +438,14 @@
     update(time, delta) {
       const dt = Math.min(0.05, delta / 1000);
       if (BB.UI.paused()) { this.drawLighting(time); return; }
+      if ((this.audioT -= dt) <= 0) { this.audioT = 2; this.updateAudio(); }
       if (this.rebuildSoon) { this.rebuildSoon = false; this.syncReq(); this.buildDecor(); this.kitchen.refreshVisuals(); }
       if (!this.busy) BB.Time.update(dt);
       BB.Kitchen.tick(dt);
       if (this.player.seat) S.addFatigue(-dt * 0.06);
       const p = this.player;
       p.locked = this.busy || BB.UI.blocking() || this.placer.active && false;
-      if (this.kitchen.prep) p.sync(); else p.update(dt, this.keys);
+      if (this.kitchen.prep) p.sync(); else p.update(dt);
       this.updateDoor(dt);
       this.kitchen.update(dt);
       if (this.customers) this.customers.update(dt);
@@ -365,8 +453,14 @@
       this.placer.update();
       this.updateFades(dt);
       this.drawLighting(time);
-      const t = p.locked || this.placer.active ? null : this.nearest();
-      if (t) { const c = BB.Iso.toScreen(t.cx, t.cy); BB.UI.prompt(t.label(), c.x, t.cust ? c.y - 70 : c.y - 52); } else BB.UI.prompt(null);
+      this.updateHover();
+      const t = p.locked || this.placer.active ? null : this.hoverT || this.nearest();
+      if (t) {
+        const c = BB.Iso.toScreen(t.cx, t.cy), im = t.spr || t.img, top = im ? Math.min(im.getBounds().y + 2, c.y - 30) : c.y - 52;
+        const near = Math.hypot(p.u - t.cx, p.v - t.cy) <= t.r;
+        BB.UI.prompt(S.settings.prompts ? t.label() : '', c.x, top - 8, near);
+        this.marker.setVisible(true).setPosition(Math.round(c.x), Math.round(top - 1 + (S.settings.reduceFx ? 0 : Math.sin(time / 180) * 1.5)));
+      } else { BB.UI.prompt(null); this.marker.setVisible(false); }
       if ((this.hudT -= dt) <= 0) { this.hudT = 0.25; BB.UI.hud(); BB.UI.tick(); }
       // 현재 위치 기록 + 주기 자동 저장
       if (this.busy) return;

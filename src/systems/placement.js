@@ -61,7 +61,7 @@
       if (!this.ok) return BB.Bus.emit('toast', '여기에는 놓을 수 없습니다. (통로·문·시설 앞을 막음)');
       const map = this.scene.mapId, type = this.type;
       S.data.decor[map].push({ type, x: this.tile.x, y: this.tile.y });
-      S.data.decorStock[type]--;
+      S.data.decorStock[type]--; S.data.stats.placed = (S.data.stats.placed || 0) + 1; BB.Bus.emit('stats');
       this.cancel();
       BB.Bus.emit('toast', `${BB.Decor[type].name}을(를) 배치했습니다.`);
       this.scene.rebuildSoon = true;

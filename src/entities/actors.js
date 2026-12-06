@@ -39,8 +39,15 @@
     // 작업 동작: anim 재생 후 dur 초 뒤 해제
     act(anim, dur, cb) { this.action = { anim, t: dur, cb }; this.play(anim); }
     sitOn(seat) { this.seat = seat; this.u = seat.x + 0.5; this.v = seat.y + 0.5; this.dir = seat.dir; this.lift = seat.lift || 0; this.depthBias = 0.6; }
-    update(dt, k) {
-      const S = BB.State;
+    // 마우스 클릭 이동: 칸 경로를 따라 걷고 도착하면 cb
+    setRoute(path, cb) { this.route = path.slice(); this.routeCb = cb; if (this.seat) this.standUp(); }
+    standUp() { const ex = this.seat.exit; this.seat = null; this.lift = 0; this.depthBias = 0; if (ex) { this.u = ex.x + 0.5; this.v = ex.y + 0.5; } }
+    footstep(dist, running) {
+      this.stepAcc = (this.stepAcc || 0) + dist;
+      if (this.stepAcc >= (running ? 0.78 : 0.62)) { this.stepAcc = 0; BB.Audio && BB.Audio.sfx('step', { surface: this.scene.surfaceAt(this.u, this.v), run: running }); }
+    }
+    update(dt) {
+      const S = BB.State, I = BB.Input;
       if (this.action) {
         this.action.t -= dt; this.play(this.action.anim);
         if (this.action.t <= 0) { const cb = this.action.cb; this.action = null; cb && cb(); }
@@ -48,16 +55,17 @@
       }
       let sx = 0, sy = 0;
       if (!this.locked) {
-        if (k.W.isDown || k.UP.isDown) sy -= 1;
-        if (k.S.isDown || k.DOWN.isDown) sy += 1;
-        if (k.A.isDown || k.LEFT.isDown) sx -= 1;
-        if (k.D.isDown || k.RIGHT.isDown) sx += 1;
+        if (I.isDown('up')) sy -= 1;
+        if (I.isDown('down')) sy += 1;
+        if (I.isDown('left')) sx -= 1;
+        if (I.isDown('right')) sx += 1;
       }
+      if ((sx || sy) || this.locked) this.route = null;
+      if (this.route && !this.locked) return this.followRoute(dt);
       const moving = !!(sx || sy);
       if (this.seat) {
         if (!moving) { this.play('sit'); this.sync(); return; }
-        const ex = this.seat.exit; this.seat = null; this.lift = 0; this.depthBias = 0;
-        if (ex) { this.u = ex.x + 0.5; this.v = ex.y + 0.5; }
+        this.standUp();
       }
       const carry = S.carrying();
       if (!moving) { this.play(carry ? 'carry' : 'idle'); this.sync(); return; }
@@ -65,7 +73,7 @@
       const want = sx < 0 ? 'left' : sx > 0 ? 'right' : sy < 0 ? 'up' : 'down';
       if (want !== this.wantDir) { this.wantDir = want; if (OPP[this.dir] === want) { this.dir = VIA[want]; this.turnT = 0.07; } }
       if (this.turnT > 0) this.turnT -= dt; else this.dir = want;
-      const tired = S.data.fatigue >= 75, running = k.SHIFT.isDown && S.data.fatigue < 95 && !carry;
+      const tired = S.data.fatigue >= 75, running = I.isDown('run') && S.data.fatigue < 95 && !carry;
       const speed = (running ? 4.2 : 2.6) * (tired ? 0.85 : 1);   // 칸/초
       if (running) S.addFatigue(dt * 0.25);
       // 화면 방향 → 타일 방향 (대각선 입력은 정확히 타일 축을 따라 이동: 문·통로를 곧게 지난다)
@@ -76,6 +84,7 @@
       const mu = !g.collides(this.u + du, this.v, this.r), mv = !g.collides(this.u, this.v + dv, this.r);
       if (mu) this.u += du;
       if (mv) this.v += dv;
+      this.footstep(Math.hypot(mu ? du : 0, mv ? dv : 0), running);
       // 문·좁은 통로 보정: 한 축이 막혔을 때 칸 중앙으로 살짝 밀어 주면 지나갈 수 있으면 정렬한다
       const nudge = (axis, d) => {
         const other = axis === 'u' ? 'v' : 'u', c = Math.floor(this[other]) + 0.5, off = c - this[other];
@@ -87,6 +96,19 @@
       if (!mv && Math.abs(dv) > 0.001) nudge('v', dv);
       // 애니메이션 속도를 실제 이동 속도에 맞춘다
       this.play(carry ? 'carrywalk' : running ? 'run' : 'walk', speed / (running ? 4.2 : 2.6));
+      this.sync();
+    }
+    followRoute(dt) {
+      const S = BB.State, carry = S.carrying(), g = this.scene.grid;
+      const t = this.route[0], tu = t.x + 0.5, tv = t.y + 0.5, du = tu - this.u, dv = tv - this.v, dist = Math.hypot(du, dv);
+      const speed = 2.6 * (S.data.fatigue >= 75 ? 0.85 : 1), mv = speed * dt;
+      if (g.blocked(t.x, t.y)) { this.play(carry ? 'carry' : 'idle'); this.sync(); return; }   // 문이 열리기를 기다림
+      if (dist > 0.01) this.faceTo(tu, tv);
+      if (dist <= mv) { this.u = tu; this.v = tv; this.route.shift(); }
+      else { this.u += (du / dist) * mv; this.v += (dv / dist) * mv; }
+      this.footstep(Math.min(dist, mv), false);
+      if (!this.route.length) { const cb = this.routeCb; this.route = null; this.routeCb = null; this.play(carry ? 'carry' : 'idle'); this.sync(); cb && cb(); return; }
+      this.play(carry ? 'carrywalk' : 'walk', speed / 2.6);
       this.sync();
     }
   };

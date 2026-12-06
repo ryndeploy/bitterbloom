@@ -33,6 +33,11 @@
     }
     static tick(dt) { for (const k in S.data.stations) S.data.stations[k].t += dt; }
 
+    missing(ing) {
+      const inv = S.data.inventory.map((it) => it.id), out = [];
+      for (const id of ing) { const i = inv.indexOf(id); if (i < 0) out.push(id); else inv.splice(i, 1); }
+      return out;
+    }
     have(ing) {
       const inv = S.data.inventory.map((it) => it.id);
       return ing.every((id) => { const i = inv.indexOf(id); if (i < 0) return false; inv.splice(i, 1); return true; });
@@ -44,7 +49,7 @@
         if (ph.p === 'idle') {
           for (const [rid, r] of Object.entries(BB.Recipes)) if (r.tool === tool) items.push({
             icon: rid, label: `${BB.ToolNames[tool]} · ${iname(rid)}`,
-            sub: r.ing.map(iname).join(' + ') + ` · ${this.cookTime(rid)}초 · ${r.price}냥`,
+            sub: r.ing.map(iname).join(' + ') + ` · ${this.cookTime(rid)}초 · ${r.price}냥` + (this.have(r.ing) ? '' : ` · 부족: ${this.missing(r.ing).map(iname).join(', ')}`),
             disabled: !this.have(r.ing), onPick: () => this.start(sid, rid),
           });
         } else items.push({ icon: ph.p === 'burnt' ? 'burnt' : S.data.stations[sid].recipe, label: `${BB.ToolNames[tool]} · ${ph.p === 'cooking' ? '조리 중' : '꺼내기'}`, sub: this.phaseText(sid), disabled: ph.p === 'cooking', onPick: () => this.take(sid) });
@@ -59,20 +64,20 @@
       S.data.stations[sid] = { recipe: rid, t: 0, ingQ: qs / r.ing.length };
       S.addFatigue(0.6);
       this.player.act('cook', 1.1);
-      BB.Bus.emit('toast', `${iname(rid)} 조리를 시작했습니다.`);
+      BB.Bus.emit('toast', `${iname(rid)} 조리를 시작했습니다.`); BB.Bus.emit('sfx', r.tool === 'oven' ? 'oven' : 'cook');
       this.refreshVisuals();
     }
     take(sid) {
       const ph = this.phase(sid), d = S.data.stations[sid];
       if (ph.p === 'cooking') return BB.Bus.emit('toast', `아직 조리 중입니다. (${ph.left}초)`);
       if (S.invFull()) return BB.Bus.emit('toast', '가방이 가득 찼습니다.');
-      if (ph.p === 'burnt') { S.addItem('burnt', 0); BB.Bus.emit('toast', '음식이 타버렸습니다...'); }
+      if (ph.p === 'burnt') { S.addItem('burnt', 0); BB.Bus.emit('toast', '음식이 타버렸습니다...'); BB.Bus.emit('sfx', 'burn'); }
       else {
         if (S.data.kitchen.plates <= 0) return BB.Bus.emit('toast', '깨끗한 접시가 없습니다. 싱크대에서 설거지하세요.');
         S.data.kitchen.plates--;
         const q = Math.max(1, ph.tq - (d.ingQ < 1.5 ? 1 : 0));
         S.addItem(d.recipe, q);
-        BB.Bus.emit('toast', `${iname(d.recipe)} 완성! 품질: ${BB.QualityName[q]}`);
+        BB.Bus.emit('toast', `${iname(d.recipe)} 완성! 품질: ${BB.QualityName[q]}`); BB.Bus.emit('sfx', 'done');
       }
       delete S.data.stations[sid];
       this.player.act('interact', 0.35);
@@ -112,10 +117,10 @@
     chop() {
       const p = this.prep; if (!p) return;
       const hit = p.pos >= p.zone[0] && p.pos <= p.zone[1];
-      p.chops++; if (hit) p.clean++;
+      p.chops++; if (hit) p.clean++; BB.Bus.emit('sfx', 'chop');
       p.flash = hit ? 1 : -1; p.zone = this.newZone(); p.speed += 0.1;
       this.player.spr.anims.resume(); this.player.act('chop', 0.36, () => { if (this.prep) { this.player.play('chop'); this.player.spr.anims.pause(); } });
-      if (S.settings.shake) this.scene.cameras.main.shake(60, hit ? 0.0015 : 0.003);
+      if (S.settings.shake && !S.settings.reduceFx) this.scene.cameras.main.shake(60, hit ? 0.0015 : 0.003);
       S.addFatigue(0.3);
       if (p.chops >= p.need) {
         const q = p.clean >= 4 ? 2 : 1;

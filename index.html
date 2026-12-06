@@ -11,33 +11,42 @@
 <div id="game"></div>
 <div id="ui" class="small">
   <div id="hud" class="box"></div>
-  <div id="keys" class="box"><kbd>WASD</kbd>이동 <kbd>Shift</kbd>달리기 <kbd>E</kbd>상호작용 <kbd>Esc</kbd>메뉴</div>
+  <div id="keys" class="box"></div>
   <div id="toasts"></div>
   <div id="savemark"></div>
   <div id="prompt" hidden></div>
   <div id="bag"><div id="invname"></div><div id="inv"></div></div>
   <div id="prep" class="box" hidden></div>
   <div id="modal" hidden></div>
-  <div id="menu" hidden></div>
+  <div id="panel" class="dim" hidden></div>
+  <div id="dialogue" hidden></div>
+  <div id="menu" class="dim" hidden></div>
   <div id="title" data-on="1">
-    <div class="card">
+    <div class="t-logo">
+      <i class="bloom" aria-hidden="true"></i>
       <h1>BITTERBLOOM</h1>
-      <p>쓴꽃이 피는 골목, 오래된 심야 식당의 불을 다시 켭니다.</p>
-      <div class="btns">
-        <button id="btn-continue" hidden>이어하기<small></small></button>
-        <button id="btn-new">새 게임</button>
-        <button id="btn-load">불러오기</button>
-      </div>
-      <div id="title-load" class="panel" hidden></div>
-      <small class="help">WASD 이동 · Shift 달리기 · E 상호작용 · Esc 메뉴</small>
+      <p class="t-sub">쓴꽃 골목의 작은 심야 식당</p>
     </div>
+    <nav id="t-menu">
+      <button class="strip" data-t="new"><b>새 게임</b><em>NEW</em></button>
+      <button class="strip" data-t="continue"><b>이어하기</b><em>CONTINUE</em></button>
+      <button class="strip" data-t="load"><b>불러오기</b><em>LOAD</em></button>
+      <button class="strip" data-t="settings"><b>설정</b><em>CONFIG</em></button>
+      <button class="strip" data-t="credits"><b>크레딧</b><em>CREDITS</em></button>
+    </nav>
+    <aside id="t-card" class="paper"></aside>
+    <div id="t-sub" class="panel" hidden></div>
+    <footer><span id="t-clock"></span><span>VERSION 0.4.0</span></footer>
   </div>
+  <div id="confirm" class="dim" hidden></div>
 </div>
 <noscript>이 게임은 JavaScript가 필요합니다.</noscript>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <script src="src/core/config.js"></script>
 <script src="src/core/state.js"></script>
 <script src="src/core/time.js"></script>
+<script src="src/core/input.js"></script>
+<script src="src/core/audio.js"></script>
 <script src="src/gfx/pixel.js"></script>
 <script src="src/gfx/tiles.js"></script>
 <script src="src/gfx/furniture.js"></script>
@@ -52,8 +61,11 @@
 <script src="src/systems/customers.js"></script>
 <script src="src/systems/manage.js"></script>
 <script src="src/systems/placement.js"></script>
+<script src="src/systems/quests.js"></script>
 <script src="src/ui/ui.js"></script>
+<script src="src/ui/screens.js"></script>
 <script src="src/scenes/world.js"></script>
+<script src="src/scenes/title.js"></script>
 <script src="src/main.js"></script>
 </body>
 </html>

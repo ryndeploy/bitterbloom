@@ -1,6 +1,6 @@
 // 게임 상태(단일 출처) · 저장 슬롯 · 설정 · 이벤트 버스
 (function () {
-  const VERSION = 2;
+  const VERSION = 3;
   const SLOT_IDS = ['auto', '1', '2', '3'];
   const KEY = (id) => 'bitterbloom.slot.' + id;
   const SETTINGS_KEY = 'bitterbloom.settings';
@@ -8,8 +8,8 @@
 
   const fresh = () => ({
     version: VERSION,
-    day: 1, minute: 16 * 60, playTime: 0,       // 게임 날짜·시각(분), 플레이 시간(초)
-    money: 80, reputation: 50, open: false, fatigue: 10,
+    day: 1, minute: 16 * 60, dayKey: null, playTime: 0,   // 날짜(일째)·현실 시각(분)·날짜 키, 플레이 시간(초)
+    money: 80, wallet: 30, reputation: 50, open: false, fatigue: 10,   // money = 가게 자금, wallet = 개인 지갑
     player: { map: 'restaurant', x: 3.5, y: 3.5, dir: 'down', outfit: 0 },
     lastPos: {},                                  // 맵별 마지막 위치
     inventory: [], invMax: 8,
@@ -23,10 +23,12 @@
     ledger: { today: { income: {}, expense: {} }, history: [] },
     market: { day: 0, stock: {} },
     dailyEvent: null,
-    stats: { served: 0, earned: 0, spent: 0, left: 0 },
+    stats: { served: 0, earned: 0, spent: 0, left: 0, opened: 0, bought: 0, slept: 0, placed: 0, talked: 0 },
     log: [],
-    // 이후 단계에서 채우는 데이터 (저장 형식은 미리 확보)
-    npcs: {}, quests: {}, staff: [],
+    // NPC 상태(호감·대화 횟수) · 퀘스트 진행 · 직원(근무표 포함)
+    npcs: { vendor: { met: false, talks: 0, affinity: 0 } },
+    quests: {},                                   // {id: {done, doneDay}}
+    staff: [],                                    // [{id, name, role, wage, shift:[시작,끝], on}]
   });
 
   function merge(base, saved) {
@@ -44,6 +46,11 @@
       d.storage = { fridge: { meat: pantry.meat || 0, fish: pantry.fish || 0 }, shelf: { mushroom: pantry.mushroom || 0, root: pantry.root || 0, herb: pantry.herb || 0, flour: pantry.flour || 0 } };
       delete d.pantry; d.stations = {}; d.player = { map: 'restaurant', x: 3.5, y: 3.5, dir: 'down', outfit: 0 };
       d.version = 2;
+    }
+    if (d.version === 2) {                        // 개인 지갑 분리 · NPC/퀘스트/통계 확장
+      d.wallet = 0; d.npcs = d.npcs && Object.keys(d.npcs).length ? d.npcs : { vendor: { met: false, talks: 0, affinity: 0 } };
+      d.quests = d.quests || {}; d.staff = Array.isArray(d.staff) ? d.staff : [];
+      d.version = 3;
     }
     return d.version === VERSION ? d : null;
   }
@@ -64,10 +71,26 @@
 
   const S = (BB.State = {
     data: fresh(), fresh, VERSION, SLOT_IDS, slot: null, dirty: false,
-    settings: { dark: 1, ui: 0.85, shake: true, autosave: 60 },
+    savedPlay: 0,                                 // 마지막 저장/불러오기 시점의 플레이 시간(초)
+    settings: null,
+    DEFAULT_SETTINGS: {
+      // 그래픽
+      screenMode: 'window', screenSize: 'auto', ui: 1, dark: 1, shake: true, envAnim: true,
+      // 사운드
+      master: 0.8, bgm: 0.6, sfx: 0.8, amb: 0.6, muteAll: false, muteBgm: false,
+      // 조작 (null = 기본값)
+      keys: null,
+      // 게임플레이
+      textSpeed: 'normal', tooltips: true, prompts: true, saveNotice: true, timeDisplay: '24h', reduceFx: false, autosave: 60,
+    },
 
-    loadSettings() { try { const s = JSON.parse(ls.get(SETTINGS_KEY)); if (s) Object.assign(S.settings, s); } catch (e) { /* 기본값 */ } },
+    loadSettings() {
+      S.settings = JSON.parse(JSON.stringify(S.DEFAULT_SETTINGS));
+      try { const s = JSON.parse(ls.get(SETTINGS_KEY)); if (s && typeof s === 'object') for (const k in S.settings) if (k in s) S.settings[k] = s[k]; } catch (e) { /* 기본값 */ }
+    },
     saveSettings() { ls.set(SETTINGS_KEY, JSON.stringify(S.settings)); BB.Bus.emit('settings'); },
+    set(k, v) { S.settings[k] = v; S.saveSettings(); },
+    unsaved() { return Math.max(0, S.data.playTime - S.savedPlay); },
 
     // ── 저장 슬롯 ──
     // 슬롯 정보: {id, empty} | {id, corrupt} | {id, meta}
@@ -81,11 +104,11 @@
     latest() { return S.slots().filter((s) => s.meta).sort((a, b) => b.meta.savedAt - a.meta.savedAt)[0] || null; },
     meta() {
       const d = S.data;
-      return { version: VERSION, day: d.day, minute: Math.floor(d.minute), playTime: Math.floor(d.playTime), savedAt: Date.now(), map: d.player.map, money: d.money };
+      return { version: VERSION, day: d.day, minute: Math.floor(d.minute), playTime: Math.floor(d.playTime), savedAt: Date.now(), map: d.player.map, place: BB.Maps[d.player.map] ? BB.Maps[d.player.map].name : d.player.map, money: d.money, wallet: d.wallet };
     },
     saveTo(id) {
       const ok = ls.set(KEY(id), JSON.stringify({ meta: S.meta(), data: S.data }));
-      if (ok) { if (id !== 'auto') S.slot = id; BB.Bus.emit('saved', id); }
+      if (ok) { if (id !== 'auto') S.slot = id; S.savedPlay = S.data.playTime; BB.Bus.emit('saved', id); }
       return ok;
     },
     autosave(reason) { const ok = S.saveTo('auto'); if (ok) BB.Bus.emit('autosaved', reason); return ok; },
@@ -94,11 +117,12 @@
         const o = JSON.parse(ls.get(KEY(id)));
         const d = migrate(o && o.data);
         if (!valid(d)) return false;
-        S.data = merge(fresh(), d); S.slot = id === 'auto' ? S.slot : id;
+        S.data = merge(fresh(), d); S.slot = id === 'auto' ? S.slot : id; S.savedPlay = S.data.playTime;
         return true;
       } catch (e) { return false; }
     },
     deleteSlot(id) { ls.del(KEY(id)); },
+    copySlot(from, to) { const raw = ls.get(KEY(from)); return !!raw && ls.set(KEY(to), raw); },
     // 예전(1단계) 저장 데이터를 자동 저장 슬롯으로 옮긴다
     migrateLegacy() {
       const raw = ls.get(LEGACY_KEY);
@@ -106,13 +130,13 @@
       try { const d = migrate(JSON.parse(raw)); if (valid(d)) { S.data = merge(fresh(), d); S.saveTo('auto'); } } catch (e) { /* 손상: 무시 */ }
       S.data = fresh();
     },
-    newGame() { S.data = fresh(); S.slot = null; },
+    newGame() { S.data = fresh(); S.slot = null; S.savedPlay = 0; },
 
     // ── 인벤토리 ──
     invFull() { return S.data.inventory.length >= S.data.invMax; },
     addItem(id, q = 2) {
       if (S.invFull()) { BB.Bus.emit('toast', '가방이 가득 찼습니다.'); return false; }
-      S.data.inventory.push({ id, q }); BB.Bus.emit('inv'); return true;
+      S.data.inventory.push({ id, q }); BB.Bus.emit('inv'); BB.Bus.emit('sfx', 'pickup'); return true;
     },
     removeAt(i) { const it = S.data.inventory.splice(i, 1)[0]; BB.Bus.emit('inv'); return it; },
     findItem(id) { return S.data.inventory.findIndex((it) => it.id === id); },
@@ -129,7 +153,23 @@
       if (d.log.length > 200) d.log.shift();
       BB.Bus.emit('money', amt);
     },
+    // 개인 지갑 (집 가구·치료비·개인 지출)
+    addWallet(amt, why) {
+      const d = S.data; d.wallet += amt;
+      d.log.push({ day: d.day, amt, why, wallet: true }); if (d.log.length > 200) d.log.shift();
+      BB.Bus.emit('money', amt);
+    },
+    // 가게 ↔ 지갑 이체 (가게 장부에는 '개인 인출/입금'으로 기록)
+    transfer(amt) {
+      const d = S.data;
+      if (amt > 0 ? d.money < amt : d.wallet < -amt) return false;
+      S.addMoney(-amt, amt > 0 ? '개인 인출' : '개인 입금', amt > 0 ? '개인 인출' : '개인 입금');
+      if (amt > 0) d.stats.spent -= amt; else d.stats.earned += amt;   // 이체는 손익 통계에서 제외
+      d.wallet += amt; BB.Bus.emit('money', 0);
+      return true;
+    },
     addRep(v) { S.data.reputation = Math.max(0, Math.min(100, S.data.reputation + v)); BB.Bus.emit('rep', v); },
     addFatigue(v) { S.data.fatigue = Math.max(0, Math.min(100, S.data.fatigue + v)); BB.Bus.emit('fatigue'); },
   });
+  S.loadSettings();
 })();

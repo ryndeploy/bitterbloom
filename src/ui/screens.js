@@ -1,0 +1,344 @@
+// 화면: 타이틀 · 일시정지 · 저장/불러오기 · 설정(그래픽/사운드/조작/게임플레이) · 크레딧 · 가방 · 퀘스트 · 마을 지도 · 대화 · 확인창
+// 키 입력 라우터: 맨 위에 열린 화면부터 차례로 입력을 처리한다
+(function () {
+  const S = BB.State, UI = BB.UI, $ = UI.$, esc = UI.esc, icon = UI.icon;
+  const VERSION = '0.4.0';
+  let menuView = null, panelView = null, setTab = 'graphics', subView = null, dlg = null, confirmCfg = null, invCat = 'all';
+
+  // ── 설정 항목 ──
+  const ONOFF = [[true, '켬'], [false, '끔']];
+  const OPTS = {
+    screenMode: [['window', '창 모드'], ['fullscreen', '전체 화면']],
+    screenSize: [['auto', '자동 (정수배)'], ['fill', '화면 맞춤'], ['1', '1×'], ['2', '2×'], ['3', '3×']],
+    ui: [[0.85, '작게'], [1, '보통'], [1.2, '크게'], [1.4, '아주 크게']],
+    dark: [[0.6, '약하게'], [0.8, '조금 약하게'], [1, '보통'], [1.2, '진하게']],
+    shake: ONOFF, envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
+    muteAll: [[false, '끔'], [true, '켬']], muteBgm: [[false, '끔'], [true, '켬']], reduceFx: [[false, '끔'], [true, '켬']],
+    textSpeed: [['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게'], ['instant', '즉시']],
+    timeDisplay: [['24h', '24시간'], ['12h', '12시간'], ['off', '숨김']],
+    autosave: [[30, '30초'], [60, '60초'], [120, '120초'], [0, '끔']],
+  };
+  const TABS = [['graphics', '그래픽', 'GRAPHICS'], ['sound', '사운드', 'SOUND'], ['controls', '조작', 'CONTROLS'], ['gameplay', '게임플레이', 'GAMEPLAY']];
+  const seg = (key, label, note) => `<div class="srow"><span class="lab">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span><div class="seg">${OPTS[key].map(([v, n], i) =>
+    `<button data-set="${key}" data-v="${i}" class="${S.settings[key] === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>`;
+  const range = (key, label) => `<div class="srow"><span class="lab">${esc(label)}</span><div class="rng"><input type="range" min="0" max="100" step="5" data-range="${key}" value="${Math.round(S.settings[key] * 100)}"><output>${Math.round(S.settings[key] * 100)}</output></div></div>`;
+
+  function settingsHTML() {
+    const s = S.settings, z = BB.Display ? BB.Display.zoom : 1;
+    let body = '';
+    if (setTab === 'graphics') {
+      body = seg('screenMode', '화면 모드', BB.Display && !BB.Display.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '')
+        + seg('screenSize', '화면 크기', `지금 ${Number.isInteger(z) ? z + '×' : z.toFixed(2) + '×'} · ${Math.round(BB.VIEW_W * z)}×${Math.round(BB.VIEW_H * z)} (기준 1280×720)`)
+        + seg('ui', 'UI 크기') + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
+    } else if (setTab === 'sound') {
+      const A = BB.Audio, cur = A && A.track && A.track.id;
+      body = range('master', '마스터 음량') + range('bgm', '배경음악') + range('sfx', '효과음') + range('amb', '환경음')
+        + seg('muteAll', '전체 음소거') + seg('muteBgm', '배경음악 음소거')
+        + `<p class="note">${A && A.unlocked ? '오디오 켜짐' : '오디오는 첫 키 입력이나 클릭 뒤에 켜집니다'}</p>`
+        + `<div class="srow col"><span class="lab">배경음악 미리 듣기</span><div class="seg wrap">${Object.entries(A ? A.TRACKS : {}).map(([k, t]) => `<button data-preview="${k}" class="${cur === k ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div></div>`
+        + `<div class="srow col"><span class="lab">효과음 확인</span><div class="seg wrap">${[['step', '발소리'], ['door', '문'], ['chop', '칼질'], ['cook', '조리'], ['oven', '오븐'], ['done', '요리 완성'], ['order', '주문'], ['pay', '계산'], ['pickup', '줍기'], ['npc', 'NPC']].map(([k, n]) => `<button data-sfx="${k}">${n}</button>`).join('')}</div></div>`;
+    } else if (setTab === 'controls') {
+      const I = BB.Input, k = I.keys();
+      body = `<p class="note">칸을 누른 뒤 원하는 키를 누르세요. 이미 쓰는 키는 다른 동작에서 빠집니다. (Esc 는 항상 메뉴 키로도 동작)</p>`
+        + I.ACTIONS.map(([a, n]) => `<div class="srow"><span class="lab">${esc(n)}</span><div class="seg">${[0, 1].map((i) => `<button data-bind="${a}:${i}">${esc(I.keyName(k[a][i]))}</button>`).join('')}</div></div>`).join('')
+        + `<div class="srow"><span class="lab">마우스</span><span class="note">물건·손님·NPC 클릭: 걸어가서 상호작용 · 바닥 클릭: 이동 · 오른쪽 클릭: 배치 취소</span></div>`
+        + `<button class="opt wide" data-act="resetkeys"><span class="t"><b>기본값으로 되돌리기</b></span></button>`;
+    } else {
+      body = seg('textSpeed', '대사 속도') + seg('tooltips', '툴팁 · 조작 안내') + seg('prompts', '상호작용 이름표', '꺼도 대상 위 화살표는 보임')
+        + seg('saveNotice', '자동 저장 알림') + seg('timeDisplay', '시간 표시') + seg('reduceFx', '효과 줄이기', '흔들림·불빛 깜빡임·빗방울 줄임') + seg('autosave', '자동 저장 간격', '날짜 변경 · 영업 종료 · 휴식 · 퀘스트 완료 때는 항상 저장');
+    }
+    return `<nav class="tabs">${TABS.map(([k, n, e]) => `<button data-tab="${k}" class="${setTab === k ? 'on' : ''}">${n}<em>${e}</em></button>`).join('')}</nav><div class="sbody">${body}</div>`;
+  }
+
+  // ── 저장 슬롯 ──
+  function slotButton(id, mode) {
+    const info = S.slotInfo(id), name = id === 'auto' ? '자동 저장' : `슬롯 ${id}`;
+    let sub, dis = '';
+    if (info.empty) { sub = '비어 있음'; if (mode !== 'save') dis = 'disabled'; }
+    else if (info.corrupt) { sub = '손상된 저장 데이터 — 불러올 수 없음 (다른 슬롯은 안전합니다)'; if (mode !== 'save') dis = 'disabled'; }
+    else { const m = info.meta; sub = `${m.day}일째 ${BB.Time.clock(m.minute)} · ${m.place || UI.mapName(m.map)} · 가게 ${m.money}냥${m.wallet != null ? ` · 지갑 ${m.wallet}냥` : ''} · 플레이 ${UI.fmtPlay(m.playTime)} · 저장 ${UI.fmtDate(m.savedAt)}`; }
+    return `<button class="opt slot-opt ${info.corrupt ? 'bad' : ''}" data-act="${mode}:${id}" ${dis}><span class="num">${id === 'auto' ? 'A' : id}</span><span class="t"><b>${name}</b><small>${esc(sub)}</small></span></button>`;
+  }
+  const opt = (act, title, sub, extra = '') => `<button class="opt" data-act="${act}" ${extra}><span class="t"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+
+  Object.assign(UI, {
+    overlay() { return !!(menuView || panelView || dlg || (confirmCfg && !UI.titleOn())); },
+    menuView: () => menuView,
+    // 일시정지: 메뉴·화면이 열려 있으면 맵 장면 전체(시간·손님·NPC·직원)를 멈춘다
+    syncPause() {
+      const g = BB.game; if (!g) return;
+      const sm = g.scene, want = UI.overlay();
+      if (want && sm.isActive('world')) { sm.pause('world'); BB.Input.clear(); }
+      else if (!want && sm.isPaused('world')) sm.resume('world');
+    },
+
+    // ── 확인창 ──
+    confirm(cfg) { confirmCfg = cfg; UI.renderConfirm(); UI.syncPause(); },
+    closeConfirm() { confirmCfg = null; UI.renderConfirm(); UI.markClosed(); UI.syncPause(); },
+    renderConfirm() {
+      const el = $('confirm'), c = confirmCfg;
+      el.hidden = !c; if (!c) return;
+      el.innerHTML = `<div class="panel confirm"><h2>${esc(c.title)}</h2><p class="desc">${esc(c.text)}</p><div class="cbtns">${c.buttons.map((b, i) => `<button class="opt ${b.danger ? 'danger' : ''}" data-cb="${i}"><span class="t"><b>${esc(b.label)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span></button>`).join('')}</div></div>`;
+      const f = el.querySelector('[data-cb]'); f && f.focus();
+    },
+
+    // ── 일시정지 메뉴 ──
+    menu(view = 'main') { menuView = view; UI.renderMenu(); UI.syncPause(); },
+    closeMenu() { menuView = null; $('menu').hidden = true; UI.markClosed(); UI.syncPause(); if (BB.scene) BB.scene.updateAudio && BB.scene.updateAudio(); },
+    renderMenu() {
+      const el = $('menu'); el.hidden = !menuView;
+      if (!menuView) return;
+      let body = '', title = '일시정지', cls = '';
+      if (menuView === 'main') {
+        const un = S.unsaved();
+        body = opt('resume', '계속하기', 'CONTINUE') + opt('view:save', '저장하기', 'SAVE GAME · 수동 슬롯 3개') + opt('view:load', '불러오기', 'LOAD GAME')
+          + opt('view:settings', '설정', 'SETTINGS') + opt('title', '타이틀로', `RETURN TO TITLE${un > 3 ? ` · 저장 안 된 진행 ${UI.fmtPlay(un)}` : ''}`);
+        body += `<p class="desc">일시정지 중 — 시간 · 손님 · NPC 가 모두 멈춰 있습니다. ${BB.Time.dateLabel()} ${BB.Time.clock()}</p>`;
+      } else if (menuView === 'save' || menuView === 'load') {
+        title = menuView === 'save' ? '저장하기' : '불러오기';
+        body = (menuView === 'save' ? ['1', '2', '3'] : S.SLOT_IDS).map((id) => slotButton(id, menuView)).join('') + opt('view:main', '← 돌아가기', '');
+      } else if (menuView === 'settings') { title = '설정'; cls = 'wide'; body = settingsHTML() + opt('view:main', '← 돌아가기', ''); }
+      el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="list">${body}</div></div>`;
+    },
+    rerender() {
+      if (menuView) UI.renderMenu();
+      if (subView && UI.titleOn()) UI.titleSub(subView);
+    },
+
+    // ── 타이틀 ──
+    showTitle() {
+      const t = $('title'); t.hidden = false; t.dataset.on = '1'; $('ui').classList.add('titling');
+      menuView = null; panelView = null; dlg = null; $('menu').hidden = true; $('panel').hidden = true; $('dialogue').hidden = true;
+      UI.applySettings();
+      const latest = S.latest();
+      const cont = t.querySelector('[data-t="continue"]');
+      cont.disabled = !latest;
+      $('t-card').innerHTML = latest
+        ? `<h3>최근 기록 <em>LAST SAVE</em></h3><p><b>${latest.id === 'auto' ? '자동 저장' : '슬롯 ' + latest.id}</b> · ${latest.meta.day}일째</p><p>${esc(latest.meta.place || UI.mapName(latest.meta.map))} · 가게 ${latest.meta.money}냥</p><p class="dim">플레이 ${UI.fmtPlay(latest.meta.playTime)} · ${UI.fmtDate(latest.meta.savedAt)}</p>`
+        : `<h3>최근 기록 <em>LAST SAVE</em></h3><p class="dim">아직 저장된 기록이 없습니다.<br>새 게임으로 식당의 불을 켜 보세요.</p>`;
+      UI.titleSub(null);
+      const f = t.querySelector('.strip:not(:disabled)'); f && f.focus({ preventScroll: true });
+      BB.Audio && BB.Audio.play('title');
+      BB.Audio && BB.Audio.setAmb({ rain: 1, wind: 0.5, night: 0.3 });
+    },
+    hideTitle() { const t = $('title'); t.hidden = true; delete t.dataset.on; $('ui').classList.remove('titling'); UI.closeConfirm(); UI.applySettings(); },
+    titleSub(view) {
+      subView = view;
+      const box = $('t-sub'); box.hidden = !view;
+      $('title').classList.toggle('sub', !!view);
+      if (!view) return;
+      let h = '';
+      if (view === 'load') h = `<header><h2>불러오기 <em>LOAD GAME</em></h2></header><div class="list">${S.SLOT_IDS.map((id) => slotButton(id, 'tload')).join('')}</div>`;
+      else if (view === 'settings') h = `<header><h2>설정 <em>CONFIG</em></h2></header><div class="list">${settingsHTML()}</div>`;
+      else if (view === 'credits') h = `<header><h2>크레딧 <em>CREDITS</em></h2></header><div class="credits">
+        <p><b>BITTERBLOOM</b> — 쓴꽃 골목의 작은 심야 식당 · 버전 ${VERSION}</p>
+        <h4>제작</h4><p>기획 · 디렉션: 플레이어 겸 제작자<br>코드 · 픽셀 아트 · 사운드: Claude 와 함께 제작</p>
+        <h4>사용한 것</h4><p>Phaser 3.80.1 — MIT License (phaser.io)<br>갈무리(Galmuri) 글꼴 — SIL Open Font License 1.1 (quiple)</p>
+        <h4>에셋 출처</h4><p>모든 그래픽(타일 · 가구 · 캐릭터 · 아이콘 · 빛)은 코드로 직접 찍은 픽셀 아트이며,<br>배경음악 · 효과음 · 환경음은 Web Audio 로 실시간 합성합니다. 외부 이미지·음원 파일은 없습니다.</p>
+        <h4>저장</h4><p>브라우저 LocalStorage 에 저장됩니다. 브라우저 데이터를 지우면 저장도 사라집니다.</p></div>`;
+      box.innerHTML = h + `<button class="opt" data-act="tback"><span class="t"><b>← 돌아가기</b></span></button>`;
+    },
+    titleAct(t) {
+      if (t === 'continue') { const l = S.latest(); if (l && S.loadFrom(l.id)) BB.startWorld(); else UI.toast('저장 데이터를 불러오지 못했습니다.'); }
+      else if (t === 'new') {
+        const any = S.slots().some((x) => x.meta);
+        if (!any) return BB.newGame();
+        const auto = S.slotInfo('auto'), empty = ['1', '2', '3'].find((id) => S.slotInfo(id).empty);
+        const buttons = [];
+        if (auto.meta && empty) buttons.push({ label: `자동 저장을 슬롯 ${empty}에 보관하고 시작`, sub: '지금 자동 저장 기록을 안전하게 옮겨 둡니다', fn: () => { S.copySlot('auto', empty); BB.newGame(); } });
+        buttons.push({ label: '새 게임 시작', sub: auto.meta ? '자동 저장 칸은 새 게임 진행으로 덮어써질 수 있습니다' : '', fn: () => BB.newGame() }, { label: '취소', fn: () => {} });
+        UI.confirm({ title: '새 게임을 시작할까요?', text: '수동 저장 슬롯 1~3 은 그대로 남습니다. 저장 데이터는 지워지지 않습니다.', buttons });
+      } else UI.titleSub(t);
+    },
+
+    // ── 가방 · 퀘스트 · 지도 ──
+    panel(view) { panelView = view; UI.renderPanel(); UI.syncPause(); },
+    closePanel() { panelView = null; $('panel').hidden = true; UI.markClosed(); UI.syncPause(); },
+    renderPanel() {
+      const el = $('panel'); el.hidden = !panelView; if (!panelView) return;
+      const head = (t, e, key) => `<header><h2>${t} <em>${e}</em></h2><button class="x" data-act="pclose">닫기 ${esc(BB.Input.label(key))}</button></header>`;
+      let h = '';
+      if (panelView === 'inventory') {
+        const d = S.data, CAT = { all: '전체', raw: '원재료', prep: '손질 재료', dish: '요리', other: '기타' };
+        const catOf = (it) => { const k = BB.Items[it.id].kind; return k === 'raw' || k === 'prep' || k === 'dish' ? k : 'other'; };
+        const list = d.inventory.map((it, i) => ({ it, i })).filter((x) => invCat === 'all' || catOf(x.it) === invCat);
+        const qtxt = (it) => { const k = BB.Items[it.id].kind; return k === 'dish' ? UI.stars(it.q) : k === 'prep' ? (it.q === 2 ? '깔끔한 손질' : '거친 손질') : ''; };
+        const st = (o) => Object.entries(o).filter(([, n]) => n > 0).map(([k, n]) => `${BB.Items[k].name} ${n}`).join(' · ') || '비어 있음';
+        h = head('가방', 'INVENTORY', 'inventory')
+          + `<nav class="tabs small">${Object.entries(CAT).map(([k, n]) => `<button data-cat="${k}" class="${invCat === k ? 'on' : ''}">${n} ${k === 'all' ? d.inventory.length : d.inventory.filter((it) => catOf(it) === k).length}</button>`).join('')}</nav>`
+          + `<div class="srow"><span class="lab">정렬</span><div class="seg">${[['kind', '종류순'], ['name', '이름순'], ['q', '품질순']].map(([k, n]) => `<button data-sort="${k}">${n}</button>`).join('')}</div></div>`
+          + `<div class="igrid">${list.length ? list.map(({ it }) => `<div class="icard" ${S.settings.tooltips ? `title="${esc(BB.Items[it.id].name)}"` : ''}>${icon(it.id)}<span><b>${esc(BB.Items[it.id].name)}</b><small>${esc(CAT[catOf(it)])}${qtxt(it) ? ' · ' + qtxt(it) : ''}</small></span></div>`).join('') : '<p class="dim">이 분류에 든 물건이 없습니다.</p>'}</div>`
+          + `<p class="desc">가방 ${d.inventory.length}/${d.invMax} · 가게 자금 ${d.money}냥 · 개인 지갑 ${d.wallet}냥</p>`
+          + `<p class="desc">냉장고: ${esc(st(d.storage.fridge))}<br>선반: ${esc(st(d.storage.shelf))}</p>`;
+      } else if (panelView === 'quest') {
+        const L = BB.Quests.list(), act = L.filter((q) => !q.st.done), done = L.filter((q) => q.st.done);
+        const card = (q) => `<div class="qcard ${q.st.done ? 'done' : ''}"><b>${esc(q.def.name)}</b>${q.st.done ? `<em>완료 · ${q.st.doneDay}일째</em>` : `<em>${q.p}/${q.def.need}</em>`}
+          <p>${esc(q.def.desc)}</p>${q.st.done ? '' : `<i class="bar"><em style="width:${(q.p / q.def.need) * 100}%"></em></i>`}<small>보상: ${esc(BB.Quests.rewardText(q.def.reward))}</small></div>`;
+        h = head('퀘스트 일지', 'QUEST', 'quest') + `<h4>진행 중 (${act.length})</h4>${act.map(card).join('') || '<p class="dim">진행 중인 퀘스트가 없습니다.</p>'}<h4>완료 (${done.length})</h4>${done.map(card).join('') || '<p class="dim">아직 없습니다.</p>'}`;
+      } else if (panelView === 'map') {
+        const T = BB.Time, here = BB.scene ? BB.scene.mapId : S.data.player.map, d = S.data;
+        const node = (id, x, y, name, info, locked) => `<div class="mnode ${here === id ? 'here' : ''} ${locked ? 'locked' : ''}" style="left:${x}%;top:${y}%"><b>${esc(name)}</b><small>${esc(info)}</small>${here === id ? '<i>현재 위치</i>' : ''}</div>`;
+        h = head('마을 지도', 'TOWN MAP', 'map') + `<div class="tmap"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M22 20 L50 34 L78 20 M50 34 L50 54 M50 54 L84 54" /></svg>`
+          + node('home', 6, 8, '나의 집', '침대 · 옷장 · 책상 · 상자')
+          + node('restaurant', 62, 8, '비터블룸 식당', `${d.open ? '영업 중' : T.isOpenHours('restaurant') ? '영업 가능' : '영업 전'} · ${T.hoursLabel('restaurant')}`)
+          + node('alley', 34, 38, '쓴꽃 골목', `노점 ${T.isOpenHours('market') ? '열림' : '닫힘'} · ${T.hoursLabel('market')}`)
+          + node('town', 34, 78, '마을 광장', '아직 길이 닫혀 있음', true) + node('forest', 70, 78, '숲길', '아직 갈 수 없음', true) + '</div>'
+          + `<p class="desc">${T.dateLabel()} ${T.clock()} (${T.phase()}) · 오늘의 일: ${d.dailyEvent ? esc(d.dailyEvent.name) : '없음'}</p>`;
+      }
+      el.innerHTML = `<div class="panel wide">${h}</div>`;
+    },
+
+    // ── 대화창 ──
+    // {name, role, portrait, lines[], then}
+    say(cfg) {
+      dlg = { ...cfg, i: 0, shown: 0 };
+      UI.syncPause(); UI.renderDialogue(); UI.typeLine();
+    },
+    renderDialogue() {
+      const el = $('dialogue'); el.hidden = !dlg; if (!dlg) return;
+      const purl = BB.PortraitURL && BB.PortraitURL[dlg.portrait];
+      el.innerHTML = `<div class="dbox ${purl ? 'has-p' : ''}">${purl ? `<div class="portrait"><img src="${purl}" alt=""></div>` : ''}<div class="dtext"><div class="dname"><b>${esc(dlg.name)}</b>${dlg.role ? `<small>${esc(dlg.role)}</small>` : ''}</div><p id="dline"></p><span class="dnext">▼ ${esc(BB.Input.label('interact'))} · 클릭</span></div></div>`;
+    },
+    typeLine() {
+      clearInterval(dlg.timer);
+      const line = dlg.lines[dlg.i], sp = { slow: 45, normal: 24, fast: 10, instant: 0 }[S.settings.textSpeed] ?? 24;
+      dlg.shown = 0; const p = $('dline');
+      if (!sp) { dlg.shown = line.length; p.textContent = line; return; }
+      dlg.timer = setInterval(() => {
+        dlg.shown++; p.textContent = line.slice(0, dlg.shown);
+        if (dlg.shown % 3 === 1) BB.Bus.emit('sfx', 'type');
+        if (dlg.shown >= line.length) clearInterval(dlg.timer);
+      }, sp);
+    },
+    advance() {
+      if (!dlg) return;
+      const line = dlg.lines[dlg.i];
+      if (dlg.shown < line.length) { clearInterval(dlg.timer); dlg.shown = line.length; $('dline').textContent = line; return; }
+      dlg.i++;
+      if (dlg.i < dlg.lines.length) return UI.typeLine();
+      const then = dlg.then; dlg = null; $('dialogue').hidden = true; UI.markClosed(); UI.syncPause();
+      then && then();
+    },
+  });
+
+  // ── 동작 ──
+  function setOption(key, i) {
+    const v = OPTS[key][i][0];
+    if (key === 'screenMode') return BB.Display.setFullscreen(v === 'fullscreen');
+    S.set(key, v);
+    if (key === 'screenSize' || key === 'ui') BB.Display.fit();
+    UI.applySettings(); UI.inv();
+  }
+  function rebind(a, slot, btn) {
+    btn.textContent = '키를 누르세요… (Esc: 취소)'; btn.classList.add('wait');
+    BB.Input.capture((code) => { if (code) BB.Input.rebind(a, slot, code); UI.applySettings(); UI.rerender(); });
+  }
+  function toTitleAsk() {
+    const un = S.unsaved();
+    if (un <= 3) return UI.confirm({ title: '타이틀로 돌아갈까요?', text: '진행 상황은 모두 저장되어 있습니다.', buttons: [{ label: '타이틀로', fn: () => BB.toTitle(false) }, { label: '취소', fn: () => {} }] });
+    UI.confirm({ title: '저장하지 않은 진행이 있습니다', text: `마지막 저장 이후 ${UI.fmtPlay(un)} 진행했습니다. 저장 슬롯은 지워지지 않습니다.`,
+      buttons: [{ label: '자동 저장 후 타이틀로', fn: () => BB.toTitle(true) }, { label: '저장하지 않고 타이틀로', danger: true, fn: () => BB.toTitle(false) }, { label: '취소', fn: () => {} }] });
+  }
+  function menuAct(act) {
+    const [a, b] = act.split(':');
+    if (a === 'resume') return UI.closeMenu();
+    if (a === 'view') return UI.menu(b);
+    if (a === 'pclose') return UI.closePanel();
+    if (a === 'tback') return UI.titleSub(null);
+    if (a === 'resetkeys') { BB.Input.reset(); UI.applySettings(); return UI.rerender(); }
+    if (a === 'title') return toTitleAsk();
+    if (a === 'save') {
+      const go = () => { if (S.saveTo(b)) { UI.toast(`슬롯 ${b}에 저장했습니다.`); UI.menu('save'); } else UI.toast('저장하지 못했습니다. (브라우저 저장소를 쓸 수 없음)'); };
+      const info = S.slotInfo(b);
+      if (!info.empty) return UI.confirm({ title: `슬롯 ${b}에 덮어쓸까요?`, text: info.meta ? `${info.meta.day}일째 · ${UI.fmtDate(info.meta.savedAt)} 기록이 지금 진행으로 바뀝니다.` : '손상된 기록을 새 기록으로 바꿉니다.', buttons: [{ label: '덮어쓰기', danger: true, fn: go }, { label: '취소', fn: () => {} }] });
+      return go();
+    }
+    if (a === 'load' || a === 'tload') {
+      const go = () => { if (!S.loadFrom(b)) return UI.toast('불러오지 못했습니다. 저장 데이터가 손상되었습니다. 다른 슬롯은 안전합니다.'); menuView = null; $('menu').hidden = true; UI.closeModal(); BB.startWorld(); UI.toast(`${b === 'auto' ? '자동 저장' : '슬롯 ' + b}을(를) 불러왔습니다.`); };
+      if (a === 'load' && S.unsaved() > 3) return UI.confirm({ title: '불러올까요?', text: `저장하지 않은 진행 ${UI.fmtPlay(S.unsaved())}은(는) 사라집니다.`, buttons: [{ label: '불러오기', danger: true, fn: go }, { label: '취소', fn: () => {} }] });
+      return go();
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return;
+    const ds = t.dataset;
+    BB.Bus.emit('sfx', 'click');
+    if (ds.cb !== undefined) { const b = confirmCfg.buttons[+ds.cb]; UI.closeConfirm(); return b.fn(); }
+    if (ds.close !== undefined) return UI.closeModal();
+    if (ds.i !== undefined) return UI.pick(+ds.i);
+    if (ds.t) return UI.titleAct(ds.t);
+    if (ds.tab) { setTab = ds.tab; return UI.rerender(); }
+    if (ds.set) { setOption(ds.set, +ds.v); return UI.rerender(); }
+    if (ds.bind) { const [a, s] = ds.bind.split(':'); return rebind(a, +s, t); }
+    if (ds.preview) { BB.Audio.unlock(); BB.Audio.play(ds.preview); return setTimeout(UI.rerender, 50); }
+    if (ds.sfx) { BB.Audio.unlock(); return BB.Audio.sfx(ds.sfx, { surface: 'wood' }); }
+    if (ds.cat) { invCat = ds.cat; return UI.renderPanel(); }
+    if (ds.sort) {
+      const key = ds.sort, ord = { raw: 0, prep: 1, dish: 2, plate: 3, trash: 4 }, I = BB.Items;
+      S.data.inventory.sort((x, y) => key === 'name' ? I[x.id].name.localeCompare(I[y.id].name, 'ko') : key === 'q' ? y.q - x.q : (ord[I[x.id].kind] - ord[I[y.id].kind]) || I[x.id].name.localeCompare(I[y.id].name, 'ko'));
+      BB.Bus.emit('inv'); return UI.renderPanel();
+    }
+    if (ds.act) return menuAct(ds.act);
+  });
+  document.addEventListener('input', (e) => {
+    const k = e.target.dataset && e.target.dataset.range; if (!k) return;
+    S.settings[k] = +e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value;
+    S.saveSettings();
+  });
+  document.addEventListener('pointerdown', (e) => { if (dlg && e.target.closest('#dialogue')) UI.advance(); });
+
+  // ── 키 라우터 ──
+  function focusMove(root, dir) {
+    const els = [...root.querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent);
+    if (!els.length) return;
+    let i = els.indexOf(document.activeElement);
+    i = i < 0 ? (dir > 0 ? 0 : els.length - 1) : (i + dir + els.length) % els.length;
+    els[i].focus();
+  }
+  function activate(root, e) {
+    const a = document.activeElement;
+    if (a && a.tagName === 'BUTTON' && root.contains(a)) { e.preventDefault(); a.click(); return true; }
+    return false;
+  }
+  BB.Input.on((a, e) => {
+    if (e.target && e.target.tagName === 'INPUT' && /Arrow/.test(e.code)) return true;
+    const nav = (root) => { if (a === 'up') focusMove(root, -1); else if (a === 'down') focusMove(root, 1); };
+    if (confirmCfg) {
+      if (a === 'menu') { const last = confirmCfg.buttons[confirmCfg.buttons.length - 1]; UI.closeConfirm(); last.fn(); }
+      else if (a === 'interact') activate($('confirm'), e);
+      else nav($('confirm'));
+      return true;
+    }
+    if (dlg) { if (a === 'interact' || a === 'space' || a === 'menu') { e.preventDefault(); UI.advance(); } return true; }
+    if (UI.titleOn()) {
+      const root = subView ? $('t-sub') : $('t-menu');
+      if (a === 'menu' && subView) UI.titleSub(null);
+      else if (a === 'interact') activate(root, e);
+      else nav(root);
+      return true;
+    }
+    if (UI.modalOpen()) {
+      if (a === 'menu' || (a === 'interact' && e.code !== 'Enter')) { UI.closeModal(); return true; }
+      if (a === 'interact') { activate($('modal'), e); return true; }
+      if (a.startsWith('digit')) { UI.pick(+a.slice(5) - 1); return true; }
+      nav($('modal')); return true;
+    }
+    if (menuView) {
+      if (a === 'menu') { if (menuView === 'main') UI.closeMenu(); else UI.menu('main'); }
+      else if (a === 'interact') activate($('menu'), e);
+      else nav($('menu'));
+      return true;
+    }
+    if (panelView) { if (a === 'menu' || a === panelView) UI.closePanel(); return true; }
+    const sc = BB.scene;
+    if (!sc || !BB.game.scene.isActive('world')) return false;
+    if (a === 'menu') { if (sc.placer.active) sc.placer.cancel(); else if (sc.kitchen.prep) sc.kitchen.cancelPrep(); else UI.menu(); return true; }
+    if (a === 'interact') { e.preventDefault(); sc.onAction(); return true; }
+    if (a === 'space') { if (sc.kitchen.prep) sc.kitchen.chop(); return true; }
+    if (a === 'inventory' || a === 'quest' || a === 'map') { if (!sc.busy && !sc.kitchen.prep && !sc.placer.active) { BB.Bus.emit('sfx', 'click'); UI.panel(a); } return true; }
+    return false;
+  });
+  BB.Bus.on('fullscreen', () => UI.rerender());
+  setInterval(() => { if (UI.titleOn()) { const c = $('t-clock'); if (c) c.textContent = `${BB.Time.dateLabel()} ${BB.Time.clock(BB.Time.realMinute(), '24h')} · 비 오는 밤의 골목`; } }, 1000);
+})();
