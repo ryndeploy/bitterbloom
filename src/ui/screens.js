@@ -9,7 +9,7 @@
   const ONOFF = [[true, '켬'], [false, '끔']];
   const OPTS = {
     screenMode: [['window', '창 모드'], ['fullscreen', '전체 화면']],
-    screenSize: [['auto', '자동 (정수배)'], ['fill', '화면 맞춤'], ['1', '1×'], ['2', '2×'], ['3', '3×']],
+    screenSize: [['auto', '자동 (최대 정수배)'], ['1', '1×'], ['2', '2×'], ['3', '3×'], ['4', '4×']],
     ui: [[0.85, '작게'], [1, '보통'], [1.2, '크게'], [1.4, '아주 크게']],
     dark: [[0.6, '약하게'], [0.8, '조금 약하게'], [1, '보통'], [1.2, '진하게']],
     shake: ONOFF, envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
@@ -28,7 +28,7 @@
     let body = '';
     if (setTab === 'graphics') {
       body = seg('screenMode', '화면 모드', BB.Display && !BB.Display.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '')
-        + seg('screenSize', '화면 크기', `지금 ${Number.isInteger(z) ? z + '×' : z.toFixed(2) + '×'} · ${Math.round(BB.VIEW_W * z)}×${Math.round(BB.VIEW_H * z)} (기준 1280×720)`)
+        + seg('screenSize', '화면 크기', `지금 ${BB.Display.px}× · 실제 ${BB.VIEW_W * BB.Display.px}×${BB.VIEW_H * BB.Display.px} 픽셀 (640×360 정수배, 남는 곳은 여백)`)
         + seg('ui', 'UI 크기') + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
       const A = BB.Audio, cur = A && A.track && A.track.id;

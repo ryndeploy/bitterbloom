@@ -10,7 +10,7 @@
       BB.buildFurniture(this);
       BB.buildFx(this);
       BB.buildIcons(this);
-      BB.buildCharacter(this, 'player', BB.CharacterLooks.player(0));
+      BB.buildHero(this, 'player', 0);
       for (let i = 0; i < BB.CUSTOMER_LOOKS; i++) BB.buildCharacter(this, 'cust' + i, BB.CharacterLooks.customer(i), BB.CUSTOMER_ANIMS);
       if (BB.buildNPCs) BB.buildNPCs(this);
       BB.bootScene = this;
@@ -25,7 +25,9 @@
     parent: 'game',
     width: BB.VIEW_W,
     height: BB.VIEW_H,
-    pixelArt: true,
+    pixelArt: true,          // NEAREST 필터 · 보간 없음
+    antialias: false,
+    antialiasGL: false,
     roundPixels: true,
     backgroundColor: '#07080f',
     scale: { mode: Phaser.Scale.NONE },
@@ -36,16 +38,23 @@
   const D = (BB.Display = {
     zoom: 1,
     canFull: !!(document.documentElement.requestFullscreen),
+    // 화면 배율: "실제 모니터 픽셀" 기준 정수배만 쓴다 (디스플레이 배율 125%·150% 에서도 픽셀 크기가 일정).
+    // 1280×720 → 2배, 1920×1080 → 3배, 2560×1440 → 4배. 남는 공간은 늘리지 않고 여백으로 둔다.
+    px: 1,
     fit() {
-      const s = S.settings.screenSize, w = window.innerWidth, h = window.innerHeight;
-      const max = Math.min(w / BB.VIEW_W, h / BB.VIEW_H), intMax = max >= 1 ? Math.floor(max) : max;
-      let z;
-      if (s === 'fill') z = max;
-      else if (s === 'auto') z = intMax;
-      else z = Math.min(+s, intMax);          // 창보다 큰 배율은 고르지 않음 → UI 가 잘리지 않는다
-      z = Math.max(0.25, z);
-      D.zoom = z;
-      game.scale.setZoom(z);
+      if (S.settings.screenSize === 'fill') S.settings.screenSize = 'auto';
+      const s = S.settings.screenSize, dpr = window.devicePixelRatio || 1;
+      const W = Math.floor(window.innerWidth * dpr), H = Math.floor(window.innerHeight * dpr);
+      const max = Math.max(1, Math.floor(Math.min(W / BB.VIEW_W, H / BB.VIEW_H)));
+      const n = s === 'auto' ? max : Math.min(+s || max, max);   // 창보다 큰 배율은 고르지 않음
+      D.px = n; D.zoom = n / dpr;
+      game.scale.setZoom(D.zoom);
+      // 캔버스 위치도 실제 픽셀 경계에 맞춘다 (가운데 정렬 시 0.5픽셀 어긋남 방지)
+      const cv = game.canvas;
+      if (cv) {
+        const l = Math.floor((W - BB.VIEW_W * n) / 2) / dpr, t = Math.floor((H - BB.VIEW_H * n) / 2) / dpr;
+        Object.assign(cv.style, { position: 'absolute', left: l + 'px', top: t + 'px', width: (BB.VIEW_W * n) / dpr + 'px', height: (BB.VIEW_H * n) / dpr + 'px', margin: '0' });
+      }
       setTimeout(() => BB.UI && BB.UI.layout(), 20);
     },
     setFullscreen(on) {
@@ -61,6 +70,8 @@
     setTimeout(D.fit, 60); BB.Bus.emit('fullscreen');
   });
   window.addEventListener('resize', D.fit);
+  // 브라우저 확대/축소·모니터 이동으로 devicePixelRatio 가 바뀌면 다시 맞춘다
+  (function watchDpr() { const m = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`); m.addEventListener('change', () => { D.fit(); watchDpr(); }, { once: true }); })();
   game.events.once('ready', D.fit);
   // 전체 화면 설정이 저장돼 있으면 첫 입력 때 다시 전체 화면으로 (브라우저 정책상 입력이 필요)
   let fsTried = false;
@@ -69,7 +80,7 @@
   // 상태(S.data)를 기준으로 맵 장면을 (다시) 시작한다
   BB.startWorld = function () {
     const boot = BB.bootScene;
-    BB.buildCharacter(boot, 'player', BB.CharacterLooks.player(S.data.player.outfit || 0));
+    BB.buildHero(boot, 'player', S.data.player.outfit || 0);
     BB.Time.sync();
     if (!S.data.market.day) BB.Time.restockMarket();
     BB.UI.hideTitle();

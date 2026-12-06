@@ -41,6 +41,9 @@
       const fs = Math.max(9, Math.round(5 * (r.width / BB.VIEW_W) * S.settings.ui));
       ui.style.fontSize = fs + 'px';
       ui.classList.toggle('small', fs < 12);
+      // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)
+      const dpr = window.devicePixelRatio || 1, ico = (em) => (16 * Math.max(1, Math.round((fs * em * dpr) / 16))) / dpr + 'px';
+      ui.style.setProperty('--ico', ico(1.6)); ui.style.setProperty('--ico-s', ico(1.2));
     },
     toUi(wx, wy) {
       const cam = scene.cameras.main, z = $('ui').getBoundingClientRect().width / BB.VIEW_W;

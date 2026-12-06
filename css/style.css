@@ -4,13 +4,13 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #05060b; overflow: hidden; }
 body { color: var(--c1); -webkit-font-smoothing: none; }
-#game { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#game { position: fixed; inset: 0; }
 #game canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: 'Galmuri11', 'Galmuri9', 'Malgun Gothic', sans-serif; font-size: 10px; line-height: 1.35; }
 #ui.small { font-family: 'Galmuri9', 'Galmuri11', 'Malgun Gothic', sans-serif; }
 #ui > * { pointer-events: auto; }
 [hidden] { display: none !important; }
-.ico { width: 1.6em; height: 1.6em; image-rendering: pixelated; vertical-align: middle; }
+.ico { width: var(--ico, 1.6em); height: var(--ico, 1.6em); image-rendering: pixelated; vertical-align: middle; }
 kbd { display: inline-block; font: inherit; font-size: .9em; padding: 0 .3em; margin: 0 .25em; border: 1px solid var(--c0); border-bottom-width: 2px; background: var(--n1); color: var(--y3); line-height: 1.2; }
 button { font: inherit; color: inherit; }
 .dim { color: var(--c0); }
@@ -53,7 +53,7 @@ button { font: inherit; color: inherit; }
 /* HUD */
 #hud { position: absolute; left: .5em; top: .5em; padding: .4em .7em; display: grid; gap: .15em; pointer-events: none; }
 #hud .row { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
-#hud .ico { width: 1.2em; height: 1.2em; }
+#hud .ico { width: var(--ico-s, 1.2em); height: var(--ico-s, 1.2em); }
 #hud .clock { color: var(--y3); }
 #hud .ph, #hud .lbl { color: var(--c0); }
 #hud .wallet { color: var(--c2); }

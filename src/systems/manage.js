@@ -105,7 +105,7 @@
       });
     }
     wardrobeMenu() {
-      const items = BB.Outfits.map((o, i) => ({ label: o.name + (S.data.player.outfit === i ? ' (입는 중)' : ''), disabled: S.data.player.outfit === i, onPick: () => {
+      const items = BB.HeroOutfits.map((o, i) => ({ label: o.name + (S.data.player.outfit === i ? ' (입는 중)' : ''), disabled: S.data.player.outfit === i, onPick: () => {
         S.data.player.outfit = i; this.scene.rebuildPlayerLook(); this.player.act('interact', 0.4); BB.Bus.emit('toast', o.name + '(으)로 갈아입었습니다.');
       } }));
       BB.UI.modal({ title: '옷장', desc: '작업복을 고릅니다.', items });

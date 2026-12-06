@@ -1,6 +1,8 @@
 // 바닥 · 벽 · 외벽 텍스처 (중간 밀도 쿼터뷰 픽셀아트, 코드 생성 임시 에셋)
 (function () {
   const P = BB.px, C = BB.C;
+  // 무늬 해시: 가로 3픽셀 덩어리 단위 (1픽셀 노이즈 방지)
+  const nz = (x, y, s) => P.hash(Math.floor(x / 3), y, s);
   BB.TexOrigin = BB.TexOrigin || {}; // key -> [ox, oy]  스프라이트 원점(타일 중심 기준)
 
   const inD = (x, y, cx, cy, hw, hh) => Math.abs(x - cx) / hw + Math.abs(y - cy) / hh <= 1;
@@ -11,7 +13,7 @@
   const floorWood = (seed) => {
     const R = P.rng(seed), joints = [R(), R(), R(), R()].map((v) => v * 0.7 + 0.15);
     return floor((x, y, u, v) => {
-      const b = Math.floor(v * 4), fv = v * 4 - b, n = P.hash(x, y, seed);
+      const b = Math.floor(v * 4), fv = v * 4 - b, n = nz(x, y, seed);
       if (fv < 0.1) return C.w0;
       if (Math.abs(u - joints[b & 3]) < 0.022) return C.w0;
       if (fv > 0.86) return n > 0.4 ? C.w4 : C.w3;
@@ -21,7 +23,7 @@
     });
   };
   const floorKitchen = (seed) => floor((x, y, u, v) => {
-    const cu = Math.floor(u * 2), cv = Math.floor(v * 2), fu = u * 2 - cu, fv = v * 2 - cv, n = P.hash(x, y, seed);
+    const cu = Math.floor(u * 2), cv = Math.floor(v * 2), fu = u * 2 - cu, fv = v * 2 - cv, n = nz(x, y, seed);
     if (fu < 0.06 || fv < 0.06) return C.n1;
     const dark = (cu + cv) % 2 === 0;
     let c = dark ? C.t1 : C.s3;
@@ -31,7 +33,7 @@
     return c;
   });
   const floorStone = (seed, mossy) => floor((x, y, u, v) => {
-    const row = Math.floor(v * 2), cu = u * 2 + (row % 2 ? 0.5 : 0), cell = Math.floor(cu), fu = cu - cell, fv = v * 2 - row, n = P.hash(x, y, seed);
+    const row = Math.floor(v * 2), cu = u * 2 + (row % 2 ? 0.5 : 0), cell = Math.floor(cu), fu = cu - cell, fv = v * 2 - row, n = nz(x, y, seed);
     if (fu < 0.07 || fv < 0.08) return mossy && n > 0.55 ? (n > 0.8 ? C.m2 : C.m1) : C.n1;
     const h = P.hash(cell, row, seed + 7);
     let c = h < 0.33 ? C.s1 : h < 0.75 ? C.s2 : C.t1;
@@ -40,7 +42,7 @@
   });
   // 바깥 돌길: 둥근 자갈 + 틈새 이끼
   const floorCobble = (seed) => floor((x, y, u, v) => {
-    const n = P.hash(x, y, seed), su = u * 5, sv = v * 5;
+    const n = nz(x, y, seed), su = u * 5, sv = v * 5;
     let best = 9, second = 9, id = 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
       const cu = Math.floor(su) + a, cv = Math.floor(sv) + b;
@@ -55,7 +57,7 @@
     return c;
   });
   const floorGrass = (seed) => floor((x, y) => {
-    const n = P.hash(x, y, seed), m = P.hash(x >> 2, y >> 1, seed + 3);
+    const n = nz(x, y, seed), m = P.hash(x >> 2, y >> 1, seed + 3);
     if (n > 0.93) return C.m3;
     if (n > 0.8) return C.m2;
     if (m < 0.2) return C.t0;
@@ -64,7 +66,7 @@
   const rugTile = (mask) => {
     const g = P.make(64, 32);
     P.fill(g, (x, y) => inD(x, y, 32, 16, 30, 15), (x, y) => {
-      const [u, v] = tileUV(x, y), n = P.hash(x, y, 31);
+      const [u, v] = tileUV(x, y), n = nz(x, y, 31);
       const e = Math.min(mask & 1 ? u : 1, mask & 2 ? 1 - u : 1, mask & 4 ? v : 1, mask & 8 ? 1 - v : 1);
       if (e < 0.08) return C.r0;
       if (e < 0.16) return n > 0.3 ? C.y0 : C.r0;
@@ -78,7 +80,7 @@
     const g = P.make(64, 48);
     const col = (x, y, s, dark) => {
       if (s < 0.14) return outdoor ? (dark ? C.m0 : C.m1) : dark ? C.w1 : C.w2;
-      const n = P.hash(x, y, 5);
+      const n = nz(x, y, 5);
       if (y % 5 === 0 || n < 0.06) return C.n0;
       return outdoor ? (dark ? C.w0 : C.w1) : dark ? (n > 0.7 ? C.s1 : C.s0) : n > 0.7 ? C.s2 : C.s1;
     };
@@ -96,7 +98,7 @@
     const R = P.rng(seed), vines = [];
     for (let i = 0; i < 3; i++) if (R() > (style === 'paper' ? 0.85 : 0.45)) vines.push({ t: R() * 0.9 + 0.05, len: 0.2 + R() * 0.5, side: R() > 0.5 ? 'L' : 'R' });
     const face = (side, dark) => (x, y, t, s) => {
-      const deco = side === 'L' ? decoL : decoR, sy = s * h, n = P.hash(x, y, seed);
+      const deco = side === 'L' ? decoL : decoR, sy = s * h, n = nz(x, y, seed);
       const d = decoPix(deco, x, y, t, sy, h, n, seed);
       if (d) return d;
       for (const vn of vines) if (vn.side === side && Math.abs(t - vn.t) < 0.03 + (P.hash(Math.floor(sy), 3, seed) > 0.7 ? 0.03 : 0) && s < vn.len) return n > 0.5 ? C.m2 : C.m1;
@@ -106,7 +108,7 @@
     };
     P.box(g, { cx: 32, by: H - 16, hw: 32, hh: 16, h, left: face('L', false), right: face('R', true),
       top: (x, y, u, v) => {
-        const n = P.hash(x, y, seed + 2);
+        const n = nz(x, y, seed + 2);
         if (style === 'paper') return u < 0.08 || v < 0.08 || u > 0.92 || v > 0.92 ? C.w4 : (u * 4) % 1 < 0.1 ? C.w2 : n > 0.9 ? C.w4 : C.w3;
         if (style === 'facade') return n > 0.85 ? C.n3 : C.n2;
         if (u < 0.06 || v < 0.06 || u > 0.94 || v > 0.94) return C.s2;

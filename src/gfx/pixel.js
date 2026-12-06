@@ -154,9 +154,28 @@
         for (let k = 0; k < 4; k++) dst.d[b + k] = src.d[a + k];
       }
     },
+    // 고립 픽셀 제거: 상하좌우 4칸 중 3칸 이상이 같은 색인데 혼자 다른 점(노이즈)을 그 색으로 바꾼다.
+    // 선·테두리처럼 이어진 픽셀은 이웃이 같은 색이라 남는다.
+    despeckle(g, passes = 2) {
+      const W = g.w, H = g.h, d = g.d;
+      for (let pass = 0; pass < passes; pass++) {
+        const src = new Uint8ClampedArray(d), key = (i) => (src[i] << 24) | (src[i + 1] << 16) | (src[i + 2] << 8) | src[i + 3];
+        let changed = 0;
+        for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+          const i = (y * W + x) * 4; if (src[i + 3] < 255) continue;
+          const me = key(i), nb = [i - 4, i + 4, i - W * 4, i + W * 4];
+          if (nb.some((j) => src[j + 3] < 255)) continue;
+          const ks = nb.map(key); if (ks.includes(me)) continue;
+          for (const k of ks) if (ks.filter((q) => q === k).length >= 3) { const j = nb[ks.indexOf(k)]; d[i] = src[j]; d[i + 1] = src[j + 1]; d[i + 2] = src[j + 2]; changed++; break; }
+        }
+        if (!changed) break;
+      }
+      return g;
+    },
     commit(g) { g.ctx.putImageData(g.img, 0, 0); return g; },
     // Phaser 텍스처로 등록하고 에셋 목록에 '임시 생성' 으로 기록
     register(scene, key, g, kind = 'generated') {
+      if (/tile|furniture|prop/.test(kind)) P.despeckle(g);
       P.commit(g);
       if (scene.textures.exists(key)) scene.textures.remove(key);
       const tex = scene.textures.addCanvas(key, g.c);

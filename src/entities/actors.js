@@ -7,7 +7,7 @@
     constructor(scene, key, u, v, dir = 'down') {
       this.scene = scene; this.key = key; this.u = u; this.v = v; this.dir = dir; this.lift = 0; this.depthBias = 0;
       this.shadow = scene.add.image(0, 0, 'shadow').setAlpha(0.42);
-      this.spr = scene.add.sprite(0, 0, key, BB.frameOf('idle', dir)).setOrigin(0.5, 46 / 48);
+      this.spr = scene.add.sprite(0, 0, key, BB.frameOf('idle', dir)).setOrigin(...(BB.CharFrame[key] ? [BB.CharFrame[key].ox, BB.CharFrame[key].oy] : [0.5, 46 / 48]));
       this.state = 'idle';
       this.sync();
     }

@@ -265,7 +265,7 @@
       });
     }
     rebuildPlayerLook() {
-      BB.buildCharacter(this, 'player', BB.CharacterLooks.player(S.data.player.outfit));
+      BB.buildHero(this, 'player', S.data.player.outfit || 0);
       const p = this.player; p.spr.anims.stop(); p.spr.setTexture('player', BB.frameOf('idle', p.dir)); p.play('idle');
     }
 
@@ -278,7 +278,7 @@
       const warm = this.lights.filter((l) => l.kind !== 'cold');
       for (let i = 0; i < Math.min(14, warm.length * 2); i++) {
         const l = warm[i % warm.length];
-        const m = this.add.image(0, 0, 'px').setScale(0.5).setTint(0xffe08a).setDepth(19500).setAlpha(0);
+        const m = this.add.image(0, 0, 'px1').setTint(0xffe08a).setDepth(19500).setAlpha(0);
         m.base = { x: l.x, y: l.y }; m.ph = Math.random() * 6; this.motes.push(m);
       }
     }
@@ -314,8 +314,9 @@
       }
     }
     puff(x, y, dark) {
-      const p = this.add.image(x, y, 'px').setTint(dark ? 0x2a2c35 : 0x767a84).setDepth(9050).setScale(1.5).setAlpha(0.7);
-      this.tweens.add({ targets: p, y: y - 20, alpha: 0, scale: 3, duration: 1400, onComplete: () => p.destroy() });
+      // 크기는 정수배(1→3)로만 바뀐다: 중간 배율에서 픽셀이 뭉개지지 않게
+      const p = this.add.image(Math.round(x), Math.round(y), 'px').setTint(dark ? 0x2a2c35 : 0x767a84).setDepth(9050).setAlpha(0.7);
+      this.tweens.addCounter({ from: 0, to: 1, duration: 1400, onUpdate: (tw) => { const k = tw.getValue(); p.y = Math.round(y - 20 * k); p.alpha = 0.7 * (1 - k); p.setScale(1 + Math.floor(k * 2.99)); }, onComplete: () => p.destroy() });
     }
 
     // ── 상호작용 ──

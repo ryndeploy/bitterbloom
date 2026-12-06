@@ -1,7 +1,8 @@
 // 가구 · 주방 시설 · 집 가구 · 야외 소품 텍스처 (코드 생성 임시 에셋)
 (function () {
   const P = BB.px, C = BB.C;
-  const h = (x, y, s) => P.hash(x, y, s);
+  // 무늬용 해시: 1픽셀 점이 아니라 가로 3픽셀 덩어리(결) 단위로 바뀐다 → 노이즈 대신 정돈된 픽셀 클러스터
+  const h = (x, y, s) => P.hash(Math.floor(x / 3), y, s);
 
   // 1×1 타일 캔버스: 타일 (0,0) 꼭짓점 = (32, H-32), 중심 = (32, H-16)
   const T = (H, W = 64, cu = 32, cy = H - 32) => ({ g: P.make(W, H), ox: cu, oy: cy });
@@ -13,8 +14,9 @@
 
   const wood = (x, y, f, t, s) => { const n = h(x, y, 4); const d = f.nu > f.nv; if (s < 0.1) return d ? C.w2 : C.w4; return d ? (n > 0.8 ? C.w2 : C.w1) : n > 0.85 ? C.w3 : C.w2; };
   const woodTop = (x, y, u, v) => { const n = h(x, y, 4); if ((u * 4) % 1 < 0.08) return C.w2; return n > 0.9 ? C.w5 : n < 0.08 ? C.w3 : C.w4; };
-  const steel = (x, y, f, t, s) => { const n = h(x, y, 7); const d = f.nu > f.nv; if (s < 0.08) return d ? C.k1 : C.k2; return d ? (n > 0.85 ? C.k1 : C.k0) : n > 0.85 ? C.k2 : C.k1; };
-  const steelTop = (x, y) => (h(x, y, 2) > 0.85 ? C.k2 : h(x, y, 2) < 0.1 ? C.k0 : C.k1);
+  // 금속: 노이즈 없이 윗 모서리 하이라이트 · 아랫단 그림자 · 대각 반사선 한 줄
+  const steel = (x, y, f, t, s) => { const d = f.nu > f.nv; if (s < 0.08) return d ? C.k1 : C.k2; if (s > 0.9) return d ? C.o : C.k0; return d ? C.k0 : (t > 0.15 && t < 0.22 ? C.k2 : C.k1); };
+  const steelTop = (x, y, u, v) => { if (u === undefined) return C.k1; if (u < 0.05 || v < 0.05) return C.k2; if (u > 0.95 || v > 0.95) return C.k0; const r = (u * 2.2 + v * 0.8) % 1; return r < 0.05 ? C.k2 : C.k1; };
 
   // ── 주방 시설 ───────────────────────────────────────────
   function stove() {

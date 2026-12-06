@@ -12,6 +12,7 @@
   BB.buildFx = function (scene) {
     const sh = P.make(24, 10); P.ellipse(sh, 12, 5, 11, 4, '#000000'); P.register(scene, 'shadow', sh, 'fx');
     const px = P.make(2, 2); P.rect(px, 0, 0, 2, 2, '#ffffff'); P.register(scene, 'px', px, 'fx');
+    const px1 = P.make(1, 1); P.rect(px1, 0, 0, 1, 1, '#ffffff'); P.register(scene, 'px1', px1, 'fx');
     // 어둠을 지우는 마스크(단계형 그라디언트)와 더해지는 빛
     for (const r of [28, 40, 56, 80]) {
       const m = P.make(r * 2, r * 2); P.radial(m, r, r, r, '#ffffff', [1, 0.8, 0.55, 0.3, 0.12]); P.register(scene, 'lightmask' + r, m, 'fx');
