@@ -25,6 +25,7 @@
     pie_fish(g) { plate(g); P.ellipse(g, 8, 9, 5.5, 3, (x, y) => (y < 9 ? C.y2 : C.y1)); P.line(g, 4, 8, 12, 9, C.y0); P.set(g, 8, 7, C.w3); },
     bread_meat(g) { P.ellipse(g, 8, 9, 6.5, 4.5, (x, y) => (y < 8 ? C.w5 : C.w3)); P.line(g, 4, 7, 7, 10, C.w2); P.line(g, 8, 6, 11, 9, C.w2); P.set(g, 10, 11, C.r2); },
     burnt(g) { P.ellipse(g, 8, 10, 5.5, 3.5, (x, y) => (P.hash(x, y, 2) > 0.7 ? C.s0 : C.o)); P.set(g, 6, 4, C.s2); P.set(g, 7, 2, C.s3); P.set(g, 10, 5, C.s2); P.set(g, 9, 3, C.s1); },
+    dirty_plate(g) { plate(g); P.set(g, 6, 10, C.w2); P.set(g, 9, 11, C.w3); P.set(g, 10, 10, C.w2); P.rect(g, 7, 9, 2, 1, C.s2); },
     coin(g) { P.ellipse(g, 8, 8, 5.5, 5.5, (x, y) => (x + y < 14 ? C.y3 : C.y2)); P.rect(g, 7, 5, 2, 6, C.y0); },
     star(g) { P.poly(g, [[8, 1], [10, 6], [15, 6], [11, 9], [13, 15], [8, 11], [3, 15], [5, 9], [1, 6], [6, 6]], C.y2); },
     bubble(g) { P.rect(g, 1, 1, 20, 18, C.c1); P.rect(g, 1, 1, 20, 1, C.c2); P.poly(g, [[8, 19], [14, 19], [10, 24]], C.c1); },

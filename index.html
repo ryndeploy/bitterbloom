@@ -9,21 +9,27 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="ui">
+<div id="ui" class="small">
   <div id="hud" class="box"></div>
-  <div id="keys" class="box"><kbd>WASD</kbd> 이동 <kbd>E</kbd> 상호작용 <kbd>Esc</kbd> 메뉴</div>
+  <div id="keys" class="box"><kbd>WASD</kbd>이동 <kbd>Shift</kbd>달리기 <kbd>E</kbd>상호작용 <kbd>Esc</kbd>메뉴</div>
   <div id="toasts"></div>
+  <div id="savemark"></div>
   <div id="prompt" hidden></div>
   <div id="bag"><div id="invname"></div><div id="inv"></div></div>
   <div id="prep" class="box" hidden></div>
   <div id="modal" hidden></div>
-  <div id="pause" hidden></div>
-  <div id="title">
+  <div id="menu" hidden></div>
+  <div id="title" data-on="1">
     <div class="card">
       <h1>BITTERBLOOM</h1>
       <p>쓴꽃이 피는 골목, 오래된 심야 식당의 불을 다시 켭니다.</p>
-      <div class="btns"><button id="btn-continue" hidden>이어하기</button><button id="btn-start">시작하기</button></div>
-      <small>WASD 이동 · E 상호작용 · Esc 메뉴</small>
+      <div class="btns">
+        <button id="btn-continue" hidden>이어하기<small></small></button>
+        <button id="btn-new">새 게임</button>
+        <button id="btn-load">불러오기</button>
+      </div>
+      <div id="title-load" class="panel" hidden></div>
+      <small class="help">WASD 이동 · Shift 달리기 · E 상호작용 · Esc 메뉴</small>
     </div>
   </div>
 </div>
@@ -31,18 +37,23 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <script src="src/core/config.js"></script>
 <script src="src/core/state.js"></script>
+<script src="src/core/time.js"></script>
 <script src="src/gfx/pixel.js"></script>
 <script src="src/gfx/tiles.js"></script>
+<script src="src/gfx/furniture.js"></script>
+<script src="src/gfx/fx.js"></script>
 <script src="src/gfx/characters.js"></script>
 <script src="src/gfx/icons.js"></script>
 <script src="src/data/items.js"></script>
-<script src="src/data/map_restaurant.js"></script>
+<script src="src/data/maps.js"></script>
 <script src="src/world/grid.js"></script>
 <script src="src/entities/actors.js"></script>
-<script src="src/systems/cooking.js"></script>
+<script src="src/systems/kitchen.js"></script>
 <script src="src/systems/customers.js"></script>
+<script src="src/systems/manage.js"></script>
+<script src="src/systems/placement.js"></script>
 <script src="src/ui/ui.js"></script>
-<script src="src/scenes/restaurant.js"></script>
+<script src="src/scenes/world.js"></script>
 <script src="src/main.js"></script>
 </body>
 </html>

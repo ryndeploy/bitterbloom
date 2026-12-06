@@ -1,46 +1,56 @@
-// 손님 시스템: 입장 → 빈 자리 탐색 → 주문 → 대기 → 서빙 → 식사 → 결제 → 퇴장
+// 손님 시스템: 입장 → 자리 → 주문 → (뷔페에서 직접 가져오기 | 테이블 서빙) → 식사 → 빈 접시 남김 → 계산대 결제 → 퇴장
+// 손님은 주방(직원 전용 구역)과 주방 문을 절대 지나가지 않는다.
 (function () {
   const S = BB.State;
-  const FACE = { r: 'right', l: 'left', d: 'down', u: 'up' };
+  const iname = (id) => BB.Items[id].name;
 
   class Customer {
     constructor(sys, seat, look) {
       this.sys = sys; this.scene = sys.scene; this.seat = seat; seat.occupant = this;
-      const door = sys.door;
-      this.w = new BB.Walker(this.scene, 'cust' + look, door.x + 0.5, door.y + 0.5);
+      const sp = sys.spawn;
+      this.w = new BB.Walker(this.scene, 'cust' + look, sp.x + 0.5, sp.y + 0.5);
+      this.w.speed = 1.9 + Math.random() * 0.4;
       this.w.spr.setAlpha(0); this.scene.tweens.add({ targets: this.w.spr, alpha: 1, duration: 400 });
-      this.state = 'in'; this.timer = 0; this.order = null; this.patience = 0; this.maxPat = 1;
-      const path = this.scene.grid.path(door.x, door.y, seat.x, seat.y);
-      if (!path) { this.leave(false); return; }
-      this.w.walkTo(path, () => this.sit());
+      this.state = 'in'; this.timer = 0; this.order = null; this.patience = 1; this.maxPat = 1; this.checkT = 0;
       this.bubble = this.scene.add.container(0, 0).setDepth(9100).setVisible(false);
-      this.bubble.add(this.scene.add.image(0, 0, 'icon_bubble').setOrigin(0.5, 1));
-      this.icon = this.scene.add.image(0, -15, 'icon_stew_mush').setOrigin(0.5);
+      this.icon = this.scene.add.image(0, -15, 'icon_stew_mush');
       this.bar = this.scene.add.graphics();
-      this.bubble.add([this.icon, this.bar]);
+      this.bubble.add([this.scene.add.image(0, 0, 'icon_bubble').setOrigin(0.5, 1), this.icon, this.bar]);
+      if (!this.goTo(seat.x, seat.y, () => this.sit())) this.leave(false);
     }
+    goTo(x, y, cb) {
+      const path = this.scene.grid.path(Math.floor(this.w.u), Math.floor(this.w.v), x, y, { customer: true });
+      if (!path) return false;
+      this.w.walkTo(path, cb); if (!path.length) cb && cb(true);
+      return true;
+    }
+    standUp() { this.w.sitting = false; this.w.lift = 0; this.w.depthBias = 0; }
     sit() {
-      this.state = 'think'; this.timer = 1.4; this.w.lift = 5; this.w.depthBias = 0.6; this.w.face(FACE[this.seat.face]); this.w.sync();
+      this.w.sitting = true; this.w.lift = 3; this.w.depthBias = 0.6;
+      this.w.faceTo(this.seat.table.x + 0.5, this.seat.table.y + 0.5); this.w.sync();
+      if (this.state === 'in') { this.state = 'think'; this.timer = 1.4; }
+      else if (this.state === 'back') this.startEating();
     }
     update(dt) {
       this.w.step(dt);
       if (this.state === 'think' && (this.timer -= dt) <= 0) {
         const ids = Object.keys(BB.Recipes);
         this.order = ids[Math.floor(Math.random() * ids.length)];
-        this.maxPat = this.patience = 80 + S.data.reputation * 0.2;
+        this.maxPat = this.patience = this.sys.patience();
         this.icon.setTexture('icon_' + this.order);
         this.state = 'wait'; this.bubble.setVisible(true);
         BB.Bus.emit('order', this);
       } else if (this.state === 'wait') {
         this.patience -= dt;
-        if (this.patience <= 0) {
+        // 주문한 요리가 뷔페에 있으면 직접 가지러 간다
+        if ((this.checkT -= dt) <= 0) { this.checkT = 1; if (S.data.kitchen.buffet.some((it) => it.id === this.order)) this.fetch(); }
+        if (this.state === 'wait' && this.patience <= 0) {
           BB.Bus.emit('toast', '기다리다 지친 손님이 떠났습니다. (평판 -3)');
           S.addRep(-3); S.data.stats.left++;
           this.leave(true);
         }
-      } else if (this.state === 'eat' && (this.timer -= dt) <= 0) this.pay();
-      // 말풍선
-      if (this.bubble?.visible) {
+      } else if (this.state === 'eat' && (this.timer -= dt) <= 0) this.finishMeal();
+      if (this.bubble.visible) {
         const p = this.w.screenPos();
         this.bubble.setPosition(Math.round(p.x), Math.round(p.y - 2));
         const f = Math.max(0, this.patience / this.maxPat);
@@ -48,58 +58,108 @@
           .fillStyle(f > 0.5 ? 0x7a9040 : f > 0.25 ? 0xe8b44a : 0xb5463a, 1).fillRect(-10, -5, Math.round(20 * f), 3);
       }
     }
-    label() { return `손님 · ${BB.Items[this.order].name} 서빙`; }
+    // 뷔페 진열대까지 걸어가서 요리를 집어 온다
+    fetch() {
+      const spot = this.sys.nearestBuffetSpot(this.w.u, this.w.v); if (!spot) return;
+      this.state = 'fetch'; this.bubble.setVisible(false); this.standUp();
+      const ok = this.goTo(spot.x, spot.y, () => {
+        const tile = this.sys.buffetTileNear(spot); if (tile) this.w.faceTo(tile.x + 0.5, tile.y + 0.5);
+        const it = this.scene.kitchen.takeFromBuffet(this.order);
+        if (!it) { this.state = 'back'; this.goTo(this.seat.x, this.seat.y, () => { this.w.sitting = true; this.w.lift = 3; this.w.depthBias = 0.6; this.state = 'wait'; this.bubble.setVisible(true); }); return; }
+        this.q = it.q; this.w.play('interact');
+        this.scene.time.delayedCall(450, () => {
+          if (this.dead) return;
+          this.w.carry = true; this.state = 'back';
+          if (!this.goTo(this.seat.x, this.seat.y, () => { this.w.carry = false; this.sit(); })) { this.w.carry = false; this.startEating(); }
+        });
+      });
+      if (!ok) { this.state = 'wait'; this.bubble.setVisible(true); }
+    }
+    label() { return `손님 · ${iname(this.order)} 서빙`; }
     serve() {
       const inv = S.data.inventory;
       let best = -1;
       inv.forEach((it, i) => { if (it.id === this.order && (best < 0 || it.q > inv[best].q)) best = i; });
-      if (best < 0) return BB.Bus.emit('toast', `주문한 '${BB.Items[this.order].name}'이(가) 가방에 없습니다.`);
+      if (best < 0) return BB.Bus.emit('toast', `주문한 '${iname(this.order)}'이(가) 가방에 없습니다.`);
       this.q = S.removeAt(best).q;
-      this.state = 'eat'; this.timer = 6; this.bubble.setVisible(false);
-      const t = this.seat.table, c = BB.Iso.toScreen(t.x + 0.5, t.y + 0.5);
-      this.plate = this.scene.add.image(Math.round(c.x + (this.seat.face === 'l' || this.seat.face === 'u' ? 7 : -7)), Math.round(c.y - 24), 'icon_' + this.order).setDepth(BB.Iso.depth(t.x + 1, t.y + 1) + 0.2);
+      this.scene.player.act('interact', 0.35);
+      this.startEating();
       BB.Bus.emit('toast', '서빙 완료!');
     }
+    startEating() {
+      this.state = 'eat'; this.timer = 6; this.bubble.setVisible(false);
+      const t = this.seat.table, c = BB.Iso.toScreen(t.x + 0.5, t.y + 0.5);
+      const side = this.seat.dir === 'l' || this.seat.dir === 'u' ? 7 : -7;
+      this.plate = this.scene.add.image(Math.round(c.x + side), Math.round(c.y - 24), 'icon_' + this.order).setDepth(BB.Iso.depth(t.x + 0.5, t.y + 0.5) + 6);
+    }
+    // 식사를 마치면 빈 접시를 테이블에 남기고 계산대로 간다
+    finishMeal() {
+      this.plate && this.plate.destroy(); this.plate = null;
+      S.data.kitchen.dirty.push(this.seat.table.x + ',' + this.seat.table.y);
+      this.scene.kitchen.refreshVisuals();
+      this.state = 'pay'; this.standUp();
+      if (this.seat.occupant === this) this.seat.occupant = null;
+      const pay = this.sys.paySpot;
+      if (!this.goTo(pay.x, pay.y, () => this.pay())) this.pay();
+    }
     pay() {
+      const reg = this.sys.register; if (reg) this.w.faceTo(reg.x + 0.5, reg.y + 0.5);
+      this.w.play('interact');
       const r = BB.Recipes[this.order], mult = [0, 0.7, 1, 1.3][this.q];
       const price = Math.round(r.price * mult), tip = Math.round(r.price * 0.3 * Math.max(0, this.patience / this.maxPat));
-      S.addMoney(price + tip, BB.Items[this.order].name + ' 판매');
+      S.addMoney(price + tip, iname(this.order) + ' 판매', '요리 판매');
       S.addRep([0, -1, 1, 2][this.q]); S.data.stats.served++;
       const p = this.w.screenPos();
       BB.UI.float(`+${price + tip}냥${tip ? ` (팁 ${tip})` : ''}`, p.x, p.y, 'gold');
-      this.plate && this.plate.destroy();
-      S.save();
-      this.leave(false);
+      this.scene.time.delayedCall(500, () => this.leave(false));
     }
     leave(angry) {
-      this.state = 'leave'; this.bubble && this.bubble.setVisible(false);
+      this.state = 'leave'; this.bubble.setVisible(false); this.w.carry = false;
       if (angry) { const p = this.w.screenPos(); BB.UI.float('화남!', p.x, p.y, 'bad'); }
       if (this.seat.occupant === this) this.seat.occupant = null;
-      this.w.lift = 0; this.w.depthBias = 0;
-      const d = this.sys.door;
-      const path = this.scene.grid.path(Math.floor(this.w.u), Math.floor(this.w.v), d.x, d.y) || [];
-      this.w.walkTo(path, () => this.despawn());
-      if (!path.length) this.despawn();
+      this.plate && this.plate.destroy();
+      this.standUp();
+      const sp = this.sys.spawn;
+      if (!this.goTo(sp.x, sp.y, () => this.despawn())) this.despawn();
     }
     despawn() {
       if (this.dead) return; this.dead = true;
-      this.scene.tweens.add({ targets: [this.w.spr, this.w.shadow], alpha: 0, duration: 350, onComplete: () => { this.w.destroy(); this.bubble && this.bubble.destroy(); } });
+      this.scene.tweens.add({ targets: [this.w.spr, this.w.shadow], alpha: 0, duration: 350, onComplete: () => { this.w.destroy(); this.bubble.destroy(); } });
     }
   }
 
   BB.Customers = class {
-    constructor(scene, door) { this.scene = scene; this.door = door; this.seats = []; this.list = []; this.timer = 4; }
-    addSeat(x, y, face, table) { this.seats.push({ x, y, face, table, occupant: null }); }
-    interval() { return (24 - S.data.reputation * 0.12) * (0.7 + Math.random() * 0.6); }
+    constructor(scene, map) {
+      this.scene = scene; this.spawn = map.spawn; this.paySpot = map.pay; this.buffetSpots = map.buffetSpots || [];
+      this.register = map.objects.find((o) => o.id === 'register');
+      this.seats = []; this.list = []; this.timer = 3;
+    }
+    addSeat(x, y, dir, table) { this.seats.push({ x, y, dir, table, occupant: null }); }
+    nearestBuffetSpot(u, v) {
+      let best = null, bd = 1e9;
+      for (const s of this.buffetSpots) { const d = Math.hypot(s.x + 0.5 - u, s.y + 0.5 - v); if (d < bd) { bd = d; best = s; } }
+      return best;
+    }
+    buffetTileNear(spot) { return (this.scene.buffetTiles || []).find((t) => Math.abs(t.x - spot.x) + Math.abs(t.y - spot.y) === 1); }
+    // 인테리어 분위기 점수
+    ambience() { return S.data.decor.restaurant.reduce((a, d) => a + ((BB.Decor[d.type] || {}).amb || 0), 0); }
+    patience() {
+      const ev = S.data.dailyEvent && S.data.dailyEvent.id;
+      return (80 + S.data.reputation * 0.2 + Math.min(30, this.ambience() * 1.5)) * (ev === 'rain' ? 1.3 : 1);
+    }
+    interval() {
+      const ev = S.data.dailyEvent && S.data.dailyEvent.id;
+      return (24 - S.data.reputation * 0.12) * (ev === 'rush' ? 0.65 : 1) * (1 - 0.12 * S.data.upgrades.sign) * (0.7 + Math.random() * 0.6);
+    }
     update(dt) {
-      if (S.data.open) {
+      if (S.data.open && BB.Time.isOpenHours('restaurant')) {
         this.timer -= dt;
-        if (this.timer <= 0) { this.timer = this.interval(); this.spawn(); }
+        if (this.timer <= 0) { this.timer = this.interval(); this.spawnOne(); }
       }
       for (const c of this.list) c.update(dt);
       this.list = this.list.filter((c) => !c.dead);
     }
-    spawn() {
+    spawnOne() {
       const free = this.seats.filter((s) => !s.occupant);
       if (!free.length) return null;
       const seat = free[Math.floor(Math.random() * free.length)];
@@ -108,5 +168,6 @@
       return c;
     }
     waiting() { return this.list.filter((c) => c.state === 'wait'); }
+    active() { return this.list.filter((c) => !c.dead && c.state !== 'leave'); }
   };
 })();

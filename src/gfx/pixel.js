@@ -99,6 +99,32 @@
       if (o.hi) { P.line(g, Wt[0] + 1, Wt[1], St[0], St[1] - 1, o.hi); P.line(g, St[0], St[1] - 1, Et[0] - 1, Et[1], o.hi); }
       if (o.edge && h > 2) P.line(g, St[0], St[1], S[0], S[1] - 1, o.edge);
     },
+    // 임의의 사각 바닥면(타일 uv 좌표)을 가진 쿼터뷰 기둥. ox,oy = 타일 (0,0) 꼭짓점의 화면 위치.
+    // side(x,y,face,t,s): face = {nu,nv} 바깥 법선, t: 가로 0..1, s: 위→아래 0..1
+    prism(g, o) {
+      const pts = o.pts, n = pts.length;
+      const pr = (u, v, z) => [o.ox + (u - v) * 32, o.oy + (u + v) * 16 - z];
+      const cu = pts.reduce((a, p) => a + p[0], 0) / n, cv = pts.reduce((a, p) => a + p[1], 0) / n;
+      const H = o.z1 - o.z0;
+      if (o.side && H > 0) for (let i = 0; i < n; i++) {
+        const a = pts[i], b = pts[(i + 1) % n];
+        let nu = b[1] - a[1], nv = -(b[0] - a[0]);
+        const mu = (a[0] + b[0]) / 2 - cu, mv = (a[1] + b[1]) / 2 - cv;
+        if (nu * mu + nv * mv < 0) { nu = -nu; nv = -nv; }
+        if (nu + nv <= 0.001) continue;
+        const A1 = pr(a[0], a[1], o.z1), B1 = pr(b[0], b[1], o.z1), B0 = pr(b[0], b[1], o.z0), A0 = pr(a[0], a[1], o.z0);
+        const xl = Math.min(A1[0], B1[0]), xr = Math.max(A1[0], B1[0]);
+        P.poly(g, [A1, B1, B0, A0], (x, y) => {
+          const t = xr > xl ? (x + 0.5 - xl) / (xr - xl) : 0.5;
+          const ty = A1[0] < B1[0] ? A1[1] + (B1[1] - A1[1]) * t : B1[1] + (A1[1] - B1[1]) * t;
+          return pick(o.side, x, y, { nu, nv }, t, (y + 0.5 - ty) / H);
+        });
+      }
+      if (o.top) P.poly(g, pts.map((p) => pr(p[0], p[1], o.z1)), (x, y) => {
+        const X = x + 0.5 - o.ox, Y = y + 0.5 - o.oy + o.z1;
+        return pick(o.top, x, y, (X / 32 + Y / 16) / 2, (Y / 16 - X / 32) / 2);
+      });
+    },
     // 단계(band)가 있는 원형 그라디언트 — 픽셀아트 조명용
     radial(g, cx, cy, r, col, alphas) {
       const [R, G, B] = rgba(col);
