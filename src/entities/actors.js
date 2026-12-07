@@ -34,6 +34,7 @@
   }
   BB.Actor = Actor;
 
+  const WALK = 3.8, RUN = 5.6;   // 플레이어 이동 속도(칸/초)
   BB.Player = class extends Actor {
     constructor(scene, u, v, dir) { super(scene, 'player', u, v, dir); this.r = 0.24; this.locked = false; this.action = null; this.turnT = 0; this.wantDir = dir; this.seat = null; }
     // 작업 동작: anim 재생 후 dur 초 뒤 해제
@@ -74,13 +75,16 @@
       if (want !== this.wantDir) { this.wantDir = want; if (OPP[this.dir] === want) { this.dir = VIA[want]; this.turnT = 0.07; } }
       if (this.turnT > 0) this.turnT -= dt; else this.dir = want;
       const tired = S.data.fatigue >= 75, running = I.isDown('run') && S.data.fatigue < 95 && !carry;
-      const speed = (running ? 4.2 : 2.6) * (tired ? 0.85 : 1);   // 칸/초
+      const speed = (running ? RUN : WALK) * (tired ? 0.85 : 1);   // 칸/초
       if (running) S.addFatigue(dt * 0.25);
       // 화면 방향 → 타일 방향 (대각선 입력은 정확히 타일 축을 따라 이동: 문·통로를 곧게 지난다)
       let tu = sx + sy, tv = sy - sx;
       const len = Math.hypot(tu, tv); tu /= len; tv /= len;
       const du = tu * speed * dt, dv = tv * speed * dt;
       const g = this.scene.grid;
+      // 문 칸 쪽으로 걸어 들어가면 바로 나간다
+      const fx = Math.floor(this.u + tu * 0.6), fy = Math.floor(this.v + tv * 0.6);
+      if (this.scene.walkIntoDoor && this.scene.walkIntoDoor(fx, fy)) { this.play('walk'); this.sync(); return; }
       const mu = !g.collides(this.u + du, this.v, this.r), mv = !g.collides(this.u, this.v + dv, this.r);
       if (mu) this.u += du;
       if (mv) this.v += dv;
@@ -95,13 +99,13 @@
       if (!mu && Math.abs(du) > 0.001) nudge('u', du);
       if (!mv && Math.abs(dv) > 0.001) nudge('v', dv);
       // 애니메이션 속도를 실제 이동 속도에 맞춘다
-      this.play(carry ? 'carrywalk' : running ? 'run' : 'walk', speed / (running ? 4.2 : 2.6));
+      this.play(carry ? 'carrywalk' : running ? 'run' : 'walk', speed / (running ? 4.2 : 2.6));   // 걸음 애니도 빨라진 속도에 맞춰 재생
       this.sync();
     }
     followRoute(dt) {
       const S = BB.State, carry = S.carrying(), g = this.scene.grid;
       const t = this.route[0], tu = t.x + 0.5, tv = t.y + 0.5, du = tu - this.u, dv = tv - this.v, dist = Math.hypot(du, dv);
-      const speed = 2.6 * (S.data.fatigue >= 75 ? 0.85 : 1), mv = speed * dt;
+      const speed = WALK * (S.data.fatigue >= 75 ? 0.85 : 1), mv = speed * dt;
       if (g.blocked(t.x, t.y)) { this.play(carry ? 'carry' : 'idle'); this.sync(); return; }   // 문이 열리기를 기다림
       if (dist > 0.01) this.faceTo(tu, tv);
       if (dist <= mv) { this.u = tu; this.v = tv; this.route.shift(); }
