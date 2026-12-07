@@ -57,42 +57,29 @@
       for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) if (!has(px, py)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (has(px + dx, py + dy)) { put(px, py, [8, 11, 20]); break; }
       x.putImageData(img, 0, 0); return cv.toDataURL();
     },
-    // BITTERBLOOM 로고: 갈무리 글꼴을 정수 크기로 찍은 뒤 외곽선 · 위아래 색띠 · 그림자
+    // BITTERBLOOM 로고: 올드블랙풍 굵은 블랙레터 픽셀 글자(쐐기 세리프 · 각진 획)를 직접 찍고 외곽선만 두른다. 입체·그림자 없음
     logo() {
-      const txt = 'BITTERBLOOM', fs = 20, pad = 5;
-      const [t, tx] = mk(260, 36); tx.font = `${fs}px Galmuri11, monospace`; tx.textBaseline = 'top'; tx.fillStyle = '#fff';
-      let ls = 1, X = 0; for (const ch of txt) { tx.fillText(ch, X, 4); X += Math.ceil(tx.measureText(ch).width) + ls; }
-      const w = X + pad * 2, h = 36 + pad * 2;
-      const src = tx.getImageData(0, 0, 260, 36), [cv, x] = mk(w, h), out = x.createImageData(w, h);
-      const on = (px, py) => px >= 0 && py >= 0 && px < 260 && py < 36 && src.data[(py * 260 + px) * 4 + 3] > 100;
-      const put = (px, py, col) => { const i = (py * w + px) * 4; out.data[i] = col[0]; out.data[i + 1] = col[1]; out.data[i + 2] = col[2]; out.data[i + 3] = 255; };
-      const bands = [[246, 252, 255], [208, 236, 255], [154, 204, 240], [104, 156, 214], [66, 104, 170], [44, 66, 122]];
-      let top = 99, bot = 0; for (let py = 0; py < 36; py++) for (let px = 0; px < 260; px++) if (on(px, py)) { top = Math.min(top, py); bot = Math.max(bot, py); }
-      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-        const sx = px - pad, sy = py - pad;
-        if (on(sx, sy)) { const k = Math.min(bands.length - 1, Math.floor(((sy - top) / (bot - top + 1)) * bands.length)); put(px, py, bands[k]); }
-      }
-      // 아래 면 어둡게(두께) · 외곽선 · 그림자
-      const base = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) base[i] = out.data[i * 4 + 3] ? 1 : 0;
-      const dark = [24, 36, 76];
-      for (let py = h - 2; py >= 0; py--) for (let px = 0; px < w; px++) if (!base[py * w + px] && base[(py - 1) * w + px] === 1 && py > 0) { /* 두께 */ }
-      const solid = (px, py) => px >= 0 && py >= 0 && px < w && py < h && out.data[(py * w + px) * 4 + 3] > 0;
-      const snap = Uint8ClampedArray.from(out.data);
-      const has = (px, py) => px >= 0 && py >= 0 && px < w && py < h && snap[(py * w + px) * 4 + 3] > 0;
-      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const G = {
+        B: ['#########...', '.##########.', '..####.#####', '..####..####', '..####..####', '..####.####.', '..#######...', '..########..', '..####.####.', '..####..####', '..####..####', '..####..####', '..####.####.', '.#########..', '#########...'],
+        I: ['######.', '.######', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.', '..####.', '.######', '######.'],
+        T: ['#############', '#############', '##...####..##', '#....####...#', '.....####....', '.....####....', '.....####....', '.....####....', '.....####....', '.....####....', '.....####....', '.....####....', '.....####....', '....######...', '...######....'],
+        E: ['###########.', '.###########', '..####...###', '..####....##', '..####.....#', '..####.#....', '..######....', '..######....', '..####.#....', '..####.....#', '..####....##', '..####...###', '..####..####', '.###########', '###########.'],
+        R: ['#########....', '.##########..', '..####.#####.', '..####..####.', '..####..####.', '..####.####..', '..#######....', '..########...', '..####.####..', '..####..####.', '..####..####.', '..####...####', '..####...####', '.######..####', '######....###'],
+        L: ['######......', '.######.....', '..####......', '..####......', '..####......', '..####......', '..####......', '..####......', '..####......', '..####......', '..####.....#', '..####....##', '..####...###', '.###########', '###########.'],
+        O: ['...#######..', '.##########.', '#####..#####', '####....####', '####....####', '####....####', '####....####', '####....####', '####....####', '####....####', '####....####', '####....####', '#####..#####', '.##########.', '..#######...'],
+        M: ['####..####..####....', '.#################..', '..################..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..####..####..####..', '..#####.#####.#####.', '...####..####..####.'],
+      };
+      const txt = 'BITTERBLOOM', gap = 1, pad = 2, GH = 15;
+      let X = 0; const cells = [];
+      for (const ch of txt) { const g = G[ch]; g.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') cells.push([X + x, y]); }); X += g[0].length + gap; }
+      const w = X - gap + pad * 2, h = GH + pad * 2, [cv, x] = mk(w, h), out = x.createImageData(w, h);
+      const put = (px, py, col, a = 255) => { const i = (py * w + px) * 4; out.data[i] = col[0]; out.data[i + 1] = col[1]; out.data[i + 2] = col[2]; out.data[i + 3] = a; };
+      const bands = [[246, 252, 255], [214, 238, 255], [170, 212, 244], [128, 176, 226], [92, 134, 196], [66, 100, 164]];
+      for (const [cx, cy] of cells) put(cx + pad, cy + pad, bands[Math.min(bands.length - 1, Math.floor((cy / GH) * bands.length))]);
+      const snap = Uint8ClampedArray.from(out.data), has = (px, py) => px >= 0 && py >= 0 && px < w && py < h && snap[(py * w + px) * 4 + 3] > 0;
+      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {   // 검정 외곽선 1칸
         if (has(px, py)) continue;
-        if (has(px, py - 1) || has(px, py - 2)) put(px, py, dark);                       // 2칸 두께(아래쪽)
-      }
-      const snap2 = Uint8ClampedArray.from(out.data);
-      const has2 = (px, py) => px >= 0 && py >= 0 && px < w && py < h && snap2[(py * w + px) * 4 + 3] > 0;
-      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-        if (has2(px, py)) continue;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (has2(px + dx, py + dy)) { put(px, py, [11, 13, 22]); break; }
-      }
-      const snap3 = Uint8ClampedArray.from(out.data);
-      for (let py = h - 1; py > 0; py--) for (let px = 1; px < w; px++) {   // 오른쪽 아래 그림자
-        const i = (py * w + px) * 4; if (snap3[i + 3]) continue;
-        const j = ((py - 2) * w + (px - 2)) * 4; if (py >= 2 && px >= 2 && snap3[j + 3] && snap3[j] < 20) { out.data[i] = 4; out.data[i + 1] = 5; out.data[i + 2] = 10; out.data[i + 3] = 180; }
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (has(px + dx, py + dy)) { put(px, py, [11, 13, 22]); break; }
       }
       x.putImageData(out, 0, 0);
       return { url: cv.toDataURL(), w, h };
