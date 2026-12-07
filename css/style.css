@@ -197,3 +197,13 @@ button { font: inherit; color: inherit; }
 #ui.tiny #t-menu { top: 36%; bottom: 5%; width: 12em; }
 #ui.tiny #t-sub { left: 30%; top: 20%; width: 67%; max-height: 76%; }
 #ui.tiny .sv { height: 4.2em; }
+
+/* 설정 창: 탭을 바꿔도 크기가 변하지 않는 고정 크기 + 내용만 스크롤 */
+#ui { word-break: keep-all; overflow-wrap: break-word; }
+.panel.settings, #t-sub.settings { display: flex; flex-direction: column; height: min(36em, 88%); overflow: hidden; }
+#t-sub.settings { height: 76%; }
+.sets { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sets .sbody { overflow-y: auto; flex: 1; min-height: 0; padding-right: .4em; scrollbar-width: thin; scrollbar-color: var(--w4) var(--n1); }
+.sets .tabs { flex-wrap: nowrap; flex: none; }
+.tabs button { white-space: nowrap; flex: 1 1 auto; font-size: .95em; }
+.panel.settings > .foot, #t-sub.settings > .foot { flex: none; }

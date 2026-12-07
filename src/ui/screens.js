@@ -18,7 +18,7 @@
     timeDisplay: [['24h', '24시간'], ['12h', '12시간'], ['off', '숨김']],
     autosave: [[30, '30초'], [60, '60초'], [120, '120초'], [0, '끔']],
   };
-  const TABS = [['graphics', '화면 설정'], ['sound', '사운드 설정'], ['controls', '조작 설정'], ['gameplay', '게임플레이 설정'], ['guide', '게임 가이드']];
+  const TABS = [['graphics', '화면'], ['sound', '사운드'], ['controls', '조작'], ['gameplay', '게임플레이'], ['guide', '게임 가이드']];
   const seg = (key, label, note) => `<div class="srow"><span class="lab">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span><div class="seg">${OPTS[key].map(([v, n], i) =>
     `<button data-set="${key}" data-v="${i}" class="${S.settings[key] === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>`;
   const range = (key, label) => `<div class="srow"><span class="lab">${esc(label)}</span><div class="rng"><input type="range" min="0" max="100" step="5" data-range="${key}" value="${Math.round(S.settings[key] * 100)}"><output>${Math.round(S.settings[key] * 100)}</output></div></div>`;
@@ -132,8 +132,8 @@
       } else if (menuView === 'save' || menuView === 'load') {
         title = menuView === 'save' ? '저장하기' : '불러오기';
         cls = 'wide'; body = slotScreen(menuView);
-      } else if (menuView === 'settings') { title = '설정'; cls = 'wide'; body = settingsHTML() + (menuFromGear ? opt('resume', '닫기') : opt('view:main', '돌아가기')); }
-      el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="${menuView === 'save' || menuView === 'load' ? 'body' : 'list'}">${body}</div></div>`;
+      } else if (menuView === 'settings') { title = '설정'; cls = 'wide settings'; body = settingsHTML() + (menuFromGear ? '' : `<div class="foot"><button class="btn" data-act="view:main">일시정지 메뉴로</button></div>`); }
+      el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="${menuView === 'save' || menuView === 'load' ? 'body' : menuView === 'settings' ? 'list sets' : 'list'}">${body}</div></div>`;
       if (selSlot) { const f = el.querySelector('[data-act="doload"]'); f && f.focus(); }
     },
     rerender() {
@@ -156,12 +156,12 @@
     titleSub(view) {
       if (view !== subView) selSlot = null;
       subView = view;
-      const box = $('t-sub'); box.hidden = !view;
+      const box = $('t-sub'); box.hidden = !view; box.classList.toggle('settings', view === 'settings');
       $('title').classList.toggle('sub', !!view);
       if (!view) return;
       let h = '';
       if (view === 'load') h = `<header><h2>불러오기</h2></header><div class="body">${slotScreen('load')}</div>`;
-      else if (view === 'settings') h = `<header><h2>설정</h2></header><div class="list">${settingsHTML()}</div>`;
+      else if (view === 'settings') h = `<header><h2>설정</h2></header><div class="list sets">${settingsHTML()}</div>`;
       else if (view === 'credits') h = `<header><h2>크레딧</h2></header><div class="credits">
         <p><b>BITTERBLOOM</b> — 쓴꽃 골목의 작은 심야 식당 · 버전 ${VERSION}</p>
         <h4>제작</h4><p>기획 · 디렉션: 플레이어 겸 제작자<br>코드 · 픽셀 아트 · 사운드: Claude 와 함께 제작</p>
