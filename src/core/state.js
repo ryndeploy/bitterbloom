@@ -1,6 +1,6 @@
 // 게임 상태(단일 출처) · 저장 슬롯 · 설정 · 이벤트 버스
 (function () {
-  const VERSION = 3;
+  const VERSION = 4;
   const MANUAL = ['1', '2', '3', '4', '5'];
   const SLOT_IDS = ['auto', ...MANUAL];
   const KEY = (id) => 'bitterbloom.slot.' + id;
@@ -52,6 +52,11 @@
       d.wallet = 0; d.npcs = d.npcs && Object.keys(d.npcs).length ? d.npcs : { vendor: { met: false, talks: 0, affinity: 0 } };
       d.quests = d.quests || {}; d.staff = Array.isArray(d.staff) ? d.staff : [];
       d.version = 3;
+    }
+    if (d.version === 3) {                        // 식당 맵 교체: 식당 안에 있던 플레이어는 새 입구로
+      if (d.player && d.player.map === 'restaurant') { d.player.x = 20.5; d.player.y = 1.5; d.player.dir = 'down'; }
+      if (d.lastPos) delete d.lastPos.restaurant;
+      d.version = 4;
     }
     return d.version === VERSION ? d : null;
   }
@@ -108,7 +113,6 @@
       return { version: VERSION, day: d.day, minute: Math.floor(d.minute), playTime: Math.floor(d.playTime), savedAt: Date.now(), map: d.player.map, place: BB.Maps[d.player.map] ? BB.Maps[d.player.map].name : d.player.map, money: d.money, wallet: d.wallet };
     },
     saveTo(id) {
-      if (BB.NOSAVE) return false;   // ?map=v2 미리보기: 저장 슬롯을 건드리지 않는다
       const ok = ls.set(KEY(id), JSON.stringify({ meta: S.meta(), data: S.data }));
       if (ok) { if (id !== 'auto') S.slot = id; S.savedPlay = S.data.playTime; BB.Bus.emit('saved', id); }
       return ok;

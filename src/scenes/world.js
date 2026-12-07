@@ -58,6 +58,10 @@
       this.cameras.main.fadeIn(350, 0, 0, 0);
 
       this.buildLighting();
+      if (map.restaurant) {   // 이 맵에 없는 테이블 자리의 빈 접시는 빈 테이블로 옮긴다
+        const tables = [...new Set(this.customers.seats.map((r) => r.table.x + ',' + r.table.y))], dirty = S.data.kitchen.dirty;
+        dirty.forEach((k, i) => { if (!this.tableTop[k]) { const t = tables.find((x) => !dirty.includes(x)); if (t) dirty[i] = t; } });
+      }
       this.kitchen.refreshVisuals();
 
       // 키 입력은 BB.Input(UI 라우터)에서 받는다. 마우스: 가리키면 강조, 클릭하면 걸어가서 상호작용 / 바닥 클릭은 이동
@@ -199,10 +203,14 @@
     }
     buildDecor() {
       this.handles.decor.forEach((hd) => this.removeHandle(hd)); this.handles.decor = [];
-      for (const d of S.data.decor[this.mapId] || []) {
-        if (this.grid.get(d.x, d.y) !== 0) continue;
+      const list = S.data.decor[this.mapId] || [], keep = [];
+      for (const d of list) {
+        // 놓을 수 없는 칸(맵이 바뀌었거나 업그레이드 가구와 겹침)의 장식은 보관함으로 돌린다
+        if (!BB.Decor[d.type] || this.grid.get(d.x, d.y) !== 0) { if (BB.Decor[d.type]) S.data.decorStock[d.type] = (S.data.decorStock[d.type] || 0) + 1; continue; }
+        keep.push(d);
         this.addObject({ type: d.type, x: d.x, y: d.y, decor: true }, this.handles.decor);
       }
+      if (keep.length < list.length) { S.data.decor[this.mapId] = keep; BB.Bus.emit('toast', `놓을 자리가 없는 장식 ${list.length - keep.length}개를 보관함으로 옮겼습니다.`); }
     }
 
     // ── 상호작용 정의 ──
@@ -517,7 +525,7 @@
       if (this.busy) return;
       const ps = S.data.player; ps.x = +p.u.toFixed(2); ps.y = +p.v.toFixed(2); ps.dir = p.dir; ps.map = this.mapId;
       const iv = S.settings.autosave;
-      if (iv > 0 && !BB.NOSAVE && (this.autoT += dt) >= iv) { this.autoT = 0; S.autosave('주기'); }
+      if (iv > 0 && (this.autoT += dt) >= iv) { this.autoT = 0; S.autosave('주기'); }
     }
   };
 })();

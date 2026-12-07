@@ -37,54 +37,8 @@ BB.Maps = {
   // 문자: # 돌벽 · P 벽지벽(홀) · I 칸막이벽 · K 주방 문 · D 출입문(벽지벽) · d 출입문(돌벽)
   //       v 돌벽 창문 · w 벽지벽 창문 · s 돌벽 선반 · f 벽지벽 액자
   //       , 주방 타일 · . 나무 바닥 · F 외벽 · l 불 켜진 창 외벽 · R 식당 문 · H 집 문 · c 자갈길 · g 풀밭
+  // 식당: i 안쪽 벽(두께 있음) · K 주방/창고 문 칸
   restaurant: {
-    name: '비터블룸 식당', interior: true, restaurant: true,
-    rows: [
-      '##s#v####PfPwPfPDPwP',
-      '#,,,,,,,I...........',
-      '#,,,,,,,I...........',
-      'v,,,,,,,I...........',
-      '#,,,,,,,K...........',
-      's,,,,,,,I...........',
-      '#,,,,,,,I...........',
-      '#,,,,,,,I...........',
-      '#IIIIIIII...........',
-      'P...................',
-      'P...................',
-      'w...................',
-      'P...................',
-      'f...................',
-      'P...................',
-    ],
-    kitchen: { x0: 1, y0: 1, x1: 7, y1: 7 },
-    objects: [
-      { type: 'fridge', x: 1, y: 1, id: 'fridge' }, { type: 'shelf', x: 2, y: 1, id: 'shelf' }, { type: 'toolrack', x: 3, y: 1, id: 'toolrack' },
-      { type: 'sink', x: 4, y: 1, id: 'sink' }, { type: 'worktable', x: 5, y: 1, id: 'work1' }, { type: 'barrel', x: 6, y: 1 }, { type: 'crate', x: 7, y: 1 },
-      { type: 'stove', x: 1, y: 2, id: 'stove' }, { type: 'oven', x: 1, y: 3, id: 'oven' }, { type: 'worktable', x: 1, y: 4, id: 'work2' },
-      { type: 'cutting', x: 1, y: 5, id: 'cut1' }, { type: 'trash', x: 1, y: 6, id: 'trash' }, { type: 'barrel', x: 1, y: 7 },
-      { type: 'cutting', x: 4, y: 4, id: 'cut2' }, { type: 'worktable', x: 4, y: 5, id: 'work3' },
-      { type: 'kdoor', x: 8, y: 4, id: 'kdoor' },
-      { type: 'register', x: 12, y: 1, id: 'register' }, { type: 'sign', x: 17, y: 1, id: 'sign' },
-      { type: 'buffet', x: 10, y: 5, id: 'buffet' }, { type: 'buffet', x: 10, y: 6, id: 'buffet' },
-      { type: 'table', x: 14, y: 4 }, { type: 'stool', x: 13, y: 4, seat: 'r' }, { type: 'stool', x: 15, y: 4, seat: 'l' },
-      { type: 'table', x: 18, y: 4 }, { type: 'stool', x: 17, y: 4, seat: 'r' }, { type: 'stool', x: 19, y: 4, seat: 'l' },
-      { type: 'table', x: 14, y: 8 }, { type: 'stool', x: 13, y: 8, seat: 'r' }, { type: 'stool', x: 15, y: 8, seat: 'l' },
-      { type: 'table', x: 18, y: 8 }, { type: 'stool', x: 17, y: 8, seat: 'r' }, { type: 'stool', x: 19, y: 8, seat: 'l' },
-      { type: 'table', x: 4, y: 11 }, { type: 'stool', x: 3, y: 11, seat: 'r' }, { type: 'stool', x: 5, y: 11, seat: 'l' },
-      // 업그레이드로 추가되는 테이블
-      { type: 'table', x: 14, y: 12, req: ['tables', 1] }, { type: 'stool', x: 13, y: 12, seat: 'r', req: ['tables', 1] }, { type: 'stool', x: 15, y: 12, seat: 'l', req: ['tables', 1] },
-      { type: 'table', x: 18, y: 12, req: ['tables', 2] }, { type: 'stool', x: 17, y: 12, seat: 'r', req: ['tables', 2] }, { type: 'stool', x: 19, y: 12, seat: 'l', req: ['tables', 2] },
-      { type: 'bookshelf', x: 9, y: 1 }, { type: 'plant', x: 19, y: 1 }, { type: 'candelabra', x: 11, y: 9 },
-      { type: 'bloomvase', x: 9, y: 13 }, { type: 'barrel', x: 1, y: 14 }, { type: 'plant', x: 8, y: 9 },
-    ],
-    rugs: [{ x: 12, y: 6, w: 8, h: 1 }, { x: 2, y: 10, w: 5, h: 3 }],
-    lanterns: [{ x: 5, y: 0 }, { x: 0, y: 2 }, { x: 11, y: 0 }, { x: 15, y: 0 }, { x: 0, y: 10 }, { x: 0, y: 14 }],
-    doors: [{ x: 16, y: 0, to: 'alley', at: { x: 4, y: 1 }, label: '골목으로 나가기' }],
-    spawn: { x: 16, y: 1 }, pay: { x: 12, y: 2 }, buffetSpots: [{ x: 11, y: 5 }, { x: 11, y: 6 }],
-    start: { x: 3.5, y: 3.5 },
-  },
-  // 새 식당 (시험 중: ?map=v2 로만 들어온다). i 안쪽 벽(두께 있음) · K 주방/창고 문 칸
-  restaurant_v2: {
     name: '비터블룸 식당', interior: true, restaurant: true, playerSeats: true,
     rows: [
       '###s##v###sPPPPfPwPPDPPwPf',
@@ -196,7 +150,7 @@ BB.Maps = {
       { type: 'barrel', x: 1, y: 1 }, { type: 'crate', x: 7, y: 1 }, { type: 'plant', x: 16, y: 1 }, { type: 'fence', x: 0, y: 3 }, { type: 'fence', x: 0, y: 2 },
     ],
     doors: [
-      { x: 4, y: 0, to: 'restaurant', at: { x: 16, y: 1 }, label: '비터블룸 식당' },
+      { x: 4, y: 0, to: 'restaurant', at: { x: 20, y: 1 }, label: '비터블룸 식당' },
       { x: 14, y: 0, to: 'home', at: { x: 8, y: 1 }, label: '나의 집' },
       { x: 8, y: 9, to: null, label: '마을로 가는 길', edge: true },
     ],
