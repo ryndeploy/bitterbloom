@@ -3,7 +3,7 @@
 (function () {
   const S = BB.State, UI = BB.UI, $ = UI.$, esc = UI.esc, icon = UI.icon;
   const VERSION = '0.4.0';
-  let menuView = null, panelView = null, setTab = 'graphics', subView = null, dlg = null, confirmCfg = null, invCat = 'all';
+  let menuFromGear = false, menuView = null, panelView = null, setTab = 'graphics', subView = null, dlg = null, confirmCfg = null, invCat = 'all';
 
   // ── 설정 항목 ──
   const ONOFF = [[true, '켬'], [false, '끔']];
@@ -18,11 +18,25 @@
     timeDisplay: [['24h', '24시간'], ['12h', '12시간'], ['off', '숨김']],
     autosave: [[30, '30초'], [60, '60초'], [120, '120초'], [0, '끔']],
   };
-  const TABS = [['graphics', '그래픽', 'GRAPHICS'], ['sound', '사운드', 'SOUND'], ['controls', '조작', 'CONTROLS'], ['gameplay', '게임플레이', 'GAMEPLAY']];
+  const TABS = [['graphics', '화면 설정'], ['sound', '사운드 설정'], ['controls', '조작 설정'], ['gameplay', '게임플레이 설정'], ['guide', '게임 가이드']];
   const seg = (key, label, note) => `<div class="srow"><span class="lab">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span><div class="seg">${OPTS[key].map(([v, n], i) =>
     `<button data-set="${key}" data-v="${i}" class="${S.settings[key] === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>`;
   const range = (key, label) => `<div class="srow"><span class="lab">${esc(label)}</span><div class="rng"><input type="range" min="0" max="100" step="5" data-range="${key}" value="${Math.round(S.settings[key] * 100)}"><output>${Math.round(S.settings[key] * 100)}</output></div></div>`;
 
+  function guideHTML() {
+    const I = BB.Input, k = (a) => `<kbd>${esc(I.label(a))}</kbd>`;
+    return `<div class="guide">
+      <h4>이동과 조작</h4>
+      <p>${k('up')}${k('left')}${k('down')}${k('right')} 이동 · ${k('run')} 달리기 · ${k('interact')} 또는 클릭: 상호작용 · 바닥 클릭: 그 위치로 이동</p>
+      <p>${k('inventory')} 가방 · ${k('map')} 마을 지도 · ${k('quest')} 퀘스트 일지 · ${k('menu')} 일시정지 메뉴 (키는 조작 설정에서 바꿀 수 있습니다)</p>
+      <h4>식당 운영</h4>
+      <p>1. 영업시간 안에 문 앞 표지판을 돌려 영업을 시작합니다.<br>2. 냉장고·선반에서 재료를 꺼내 도마에서 손질하고 조리대에서 요리합니다.<br>3. 손님의 주문에 맞는 요리를 가져다 줍니다. 손님이 나간 자리는 접시를 치웁니다.<br>4. 영업이 끝나면 정산 화면에서 매출과 지출을 확인합니다.</p>
+      <h4>생활과 관리</h4>
+      <p>피로가 쌓이면 집에서 쉬세요. 시장에서 재료와 가구를 사고, 인테리어를 배치하고, 직원을 관리할 수 있습니다. 퀘스트를 완료하면 보상을 받습니다.</p>
+      <h4>저장</h4>
+      <p>일시정지 메뉴에서 수동 슬롯 5개에 저장할 수 있습니다. 자동 저장은 별도 칸에 보관되어 수동 기록을 덮어쓰지 않습니다. 저장 데이터는 브라우저에 보관됩니다.</p>
+    </div>`;
+  }
   function settingsHTML() {
     const s = S.settings, z = BB.Display ? BB.Display.zoom : 1;
     let body = '';
@@ -39,15 +53,17 @@
         + `<div class="srow col"><span class="lab">효과음 확인</span><div class="seg wrap">${[['step', '발소리'], ['door', '문'], ['chop', '칼질'], ['cook', '조리'], ['oven', '오븐'], ['done', '요리 완성'], ['order', '주문'], ['pay', '계산'], ['pickup', '줍기'], ['npc', 'NPC']].map(([k, n]) => `<button data-sfx="${k}">${n}</button>`).join('')}</div></div>`;
     } else if (setTab === 'controls') {
       const I = BB.Input, k = I.keys();
-      body = `<p class="note">칸을 누른 뒤 원하는 키를 누르세요. 이미 쓰는 키는 다른 동작에서 빠집니다. (Esc 는 항상 메뉴 키로도 동작)</p>`
-        + I.ACTIONS.map(([a, n]) => `<div class="srow"><span class="lab">${esc(n)}</span><div class="seg">${[0, 1].map((i) => `<button data-bind="${a}:${i}">${esc(I.keyName(k[a][i]))}</button>`).join('')}</div></div>`).join('')
+      body = `<p class="note">키 칸을 누른 뒤 원하는 키를 누르세요. 이미 쓰는 키면 교체할지 물어봅니다. Esc 를 누르면 취소합니다. 바꾼 키는 바로 적용되고 자동 저장됩니다.</p>`
+        + I.ACTIONS.map(([a, n]) => `<div class="srow"><span class="lab">${esc(n)}</span><div class="seg">${[0, 1].map((i) => `<button data-bind="${a}:${i}" ${a === 'menu' && i === 0 ? 'title="Esc 는 항상 메뉴 키로도 동작합니다"' : ''}>${esc(I.keyName(k[a][i]))}</button>`).join('')}</div></div>`).join('')
         + `<div class="srow"><span class="lab">마우스</span><span class="note">물건·손님·NPC 클릭: 걸어가서 상호작용 · 바닥 클릭: 이동 · 오른쪽 클릭: 배치 취소</span></div>`
-        + `<button class="opt wide" data-act="resetkeys"><span class="t"><b>기본값으로 되돌리기</b></span></button>`;
+        + `<button class="btn wide" data-act="resetkeys"><b>기본 조작키 복원</b></button>`;
+    } else if (setTab === 'guide') {
+      body = guideHTML();
     } else {
       body = seg('textSpeed', '대사 속도') + seg('tooltips', '툴팁 · 조작 안내') + seg('prompts', '상호작용 이름표', '꺼도 대상 위 화살표는 보임')
         + seg('saveNotice', '자동 저장 알림') + seg('timeDisplay', '시간 표시') + seg('reduceFx', '효과 줄이기', '흔들림·불빛 깜빡임·빗방울 줄임') + seg('autosave', '자동 저장 간격', '날짜 변경 · 영업 종료 · 휴식 · 퀘스트 완료 때는 항상 저장');
     }
-    return `<nav class="tabs">${TABS.map(([k, n, e]) => `<button data-tab="${k}" class="${setTab === k ? 'on' : ''}">${n}<em>${e}</em></button>`).join('')}</nav><div class="sbody">${body}</div>`;
+    return `<nav class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${setTab === k ? 'on' : ''}">${n}</button>`).join('')}</nav><div class="sbody">${body}</div>`;
   }
 
   // ── 저장 슬롯 ──
@@ -97,8 +113,13 @@
     },
 
     // ── 일시정지 메뉴 ──
-    menu(view = 'main') { if (view !== menuView) selSlot = null; menuView = view; UI.renderMenu(); UI.syncPause(); },
-    closeMenu() { menuView = null; $('menu').hidden = true; UI.markClosed(); UI.syncPause(); if (BB.scene) BB.scene.updateAudio && BB.scene.updateAudio(); },
+    menu(view = 'main') { if (view === 'main') menuFromGear = false; if (view !== menuView) selSlot = null; menuView = view; UI.renderMenu(); UI.syncPause(); },
+    openSettings() {
+      if (UI.titleOn() || UI.overlay() || UI.modalOpen() || confirmCfg) return;
+      const sc = BB.scene; if (sc && (sc.busy || (sc.kitchen && sc.kitchen.prep) || (sc.placer && sc.placer.active))) return;
+      menuFromGear = true; setTab = 'graphics'; UI.menu('settings');
+    },
+    closeMenu() { menuFromGear = false; menuView = null; $('menu').hidden = true; UI.markClosed(); UI.syncPause(); if (BB.scene) BB.scene.updateAudio && BB.scene.updateAudio(); },
     renderMenu() {
       const el = $('menu'); el.hidden = !menuView;
       if (!menuView) return;
@@ -111,7 +132,7 @@
       } else if (menuView === 'save' || menuView === 'load') {
         title = menuView === 'save' ? '저장하기' : '불러오기';
         cls = 'wide'; body = slotScreen(menuView);
-      } else if (menuView === 'settings') { title = '설정'; cls = 'wide'; body = settingsHTML() + opt('view:main', '돌아가기'); }
+      } else if (menuView === 'settings') { title = '설정'; cls = 'wide'; body = settingsHTML() + (menuFromGear ? opt('resume', '닫기') : opt('view:main', '돌아가기')); }
       el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="${menuView === 'save' || menuView === 'load' ? 'body' : 'list'}">${body}</div></div>`;
       if (selSlot) { const f = el.querySelector('[data-act="doload"]'); f && f.focus(); }
     },
@@ -242,8 +263,17 @@
     UI.applySettings(); UI.inv();
   }
   function rebind(a, slot, btn) {
-    btn.textContent = '키를 누르세요… (Esc: 취소)'; btn.classList.add('wait');
-    BB.Input.capture((code) => { if (code) BB.Input.rebind(a, slot, code); UI.applySettings(); UI.rerender(); });
+    btn.textContent = '키를 누르세요…'; btn.classList.add('wait');
+    const I = BB.Input, nm = (x) => (I.ACTIONS.find((r) => r[0] === x) || [0, x])[1];
+    I.capture((code) => {
+      if (!code) { UI.toast('키 변경을 취소했습니다.'); return UI.rerender(); }
+      const c = I.conflict(a, slot, code);
+      if (!c) { I.assign(a, slot, code); UI.toast(`${nm(a)}: ${I.keyName(code)}`); return UI.rerender(); }
+      UI.rerender();
+      UI.confirm({ title: '이미 사용 중인 키입니다', text: `${I.keyName(code)} 키는 '${nm(c.a)}'에 지정되어 있습니다. 두 동작의 키를 서로 바꿀까요?`,
+        buttons: [{ label: '키 교체', sub: `${nm(a)} ↔ ${nm(c.a)}`, fn: () => { const r = I.assign(a, slot, code, true); UI.toast(r === 'ok' ? `${nm(a)}: ${I.keyName(code)}` : `교체할 수 없습니다. '${nm(c.a)}'에는 키가 하나 이상 있어야 합니다.`); UI.applySettings(); UI.rerender(); } },
+          { label: '기존 키 유지', fn: () => UI.toast('기존 키를 유지했습니다.') }] });
+    });
   }
   function toTitleAsk() {
     const un = S.unsaved();
@@ -257,7 +287,7 @@
     if (a === 'view') return UI.menu(b);
     if (a === 'pclose') return UI.closePanel();
     if (a === 'tback') return UI.titleSub(null);
-    if (a === 'resetkeys') { BB.Input.reset(); UI.applySettings(); return UI.rerender(); }
+    if (a === 'resetkeys') { BB.Input.reset(); UI.applySettings(); UI.toast('기본 조작키로 복원했습니다.'); return UI.rerender(); }
     if (a === 'title') return toTitleAsk();
     if (a === 'save') {
       const go = () => { if (S.saveTo(b)) { UI.toast(`슬롯 ${b}에 저장했습니다.`); UI.menu('save'); } else UI.toast('저장하지 못했습니다. (브라우저 저장소를 쓸 수 없음)'); };
@@ -279,6 +309,7 @@
     const t = e.target.closest('button'); if (!t || t.disabled) return;
     const ds = t.dataset;
     BB.Bus.emit('sfx', 'click');
+    if (t.id === 'gear') return UI.openSettings();
     if (ds.cb !== undefined) { const b = confirmCfg.buttons[+ds.cb]; UI.closeConfirm(); return b.fn(); }
     if (ds.close !== undefined) return UI.closeModal();
     if (ds.i !== undefined) return UI.pick(+ds.i);
@@ -340,7 +371,7 @@
       nav($('modal')); return true;
     }
     if (menuView) {
-      if (a === 'menu') { if (menuView === 'main') UI.closeMenu(); else UI.menu('main'); }
+      if (a === 'menu') { if (menuView === 'main' || menuFromGear) UI.closeMenu(); else UI.menu('main'); }
       else if (a === 'interact') activate($('menu'), e);
       else nav($('menu'));
       return true;

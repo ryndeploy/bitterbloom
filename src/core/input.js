@@ -8,9 +8,16 @@
   ];
   const DEFAULTS = {
     up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-    run: ['ShiftLeft', 'ShiftRight'], interact: ['KeyE', 'Enter'], inventory: ['KeyI', 'Tab'], quest: ['KeyJ', null],
-    map: ['KeyM', null], menu: ['Escape', null],
+    run: ['ShiftLeft', 'ShiftRight'], interact: ['KeyE', 'Enter'], inventory: ['KeyB', null], quest: ['KeyQ', null],
+    map: ['Tab', null], menu: ['Escape', null],
   };
+  // 예전 기본값(1~3단계): 저장된 설정이 이 값 그대로면 새 기본값으로 옮긴다 (직접 바꾼 키는 건드리지 않음)
+  const OLD = { inventory: ['KeyI', 'Tab'], quest: ['KeyJ', null], map: ['KeyM', null] };
+  (function migrate() {
+    const st = S.settings; if (!st || (st.keysVer || 0) >= 2) return;
+    if (st.keys) for (const a in OLD) { const cur = st.keys[a]; if (cur && cur[0] === OLD[a][0] && (cur[1] || null) === OLD[a][1]) st.keys[a] = DEFAULTS[a].slice(); }
+    st.keysVer = 2; S.saveSettings();
+  })();
   const NAMES = { Escape: 'Esc', ShiftLeft: '왼Shift', ShiftRight: '오른Shift', ControlLeft: '왼Ctrl', ControlRight: '오른Ctrl', AltLeft: '왼Alt', AltRight: '오른Alt',
     ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', CapsLock: 'Caps' };
   const keyName = (c) => (!c ? '—' : NAMES[c] || c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num'));
@@ -37,6 +44,33 @@
       if (!out.menu[0]) out.menu[0] = 'Escape';
       S.settings.keys = out; S.saveSettings();
     },
+    // 이 키를 이미 쓰는 다른 칸: {a, slot} 또는 null (Esc 는 메뉴 전용이라 따로 처리)
+    conflict(a, slot, code) {
+      const k = I.keys();
+      for (const [x] of ACTIONS) for (const i of [0, 1]) if (k[x][i] === code && !(x === a && i === slot)) return { a: x, slot: i };
+      return null;
+    },
+    // 키 지정. 충돌이 있으면 swap=true 일 때 서로의 키를 맞바꾼다. 반환: 'ok' | 'conflict' | 'last' (상대가 키를 하나도 못 갖게 되는 경우)
+    assign(a, slot, code, swap) {
+      const k = I.keys(), out = {};
+      for (const x in k) out[x] = k[x].slice();
+      const c = I.conflict(a, slot, code);
+      if (c && !swap) return 'conflict';
+      if (c) {
+        out[c.a][c.slot] = out[a][slot];
+        if (!out[c.a].some(Boolean)) return 'last';
+      }
+      out[a][slot] = code;
+      if (!out[a].some(Boolean) || !out.menu[0]) out.menu[0] = out.menu[0] || 'Escape';
+      S.settings.keys = out; S.saveSettings();
+      return 'ok';
+    },
+    // 브라우저가 가로채는 키 (새로고침 · 개발자 도구 · 창 전환 · 단축키 조합)
+    reserved(e) {
+      if (/^F\d+$/.test(e.code) || /^(Meta|OS)/.test(e.code) || e.code === 'ContextMenu' || e.code === 'PrintScreen') return true;
+      const mod = /^(Control|Alt)/.test(e.code);
+      return !mod && (e.ctrlKey || e.altKey || e.metaKey);
+    },
     reset() { S.settings.keys = null; S.saveSettings(); },
     capture(fn) { capture = fn; },
     capturing() { return !!capture; },
@@ -50,6 +84,8 @@
     BB.Bus.emit('input');                            // 첫 입력: 오디오 잠금 해제 등
     if (capture) {
       e.preventDefault(); e.stopPropagation();
+      if (e.repeat) return;
+      if (I.reserved(e)) { BB.Bus.emit('toast', '브라우저가 쓰는 키라 지정할 수 없습니다. 다른 키를 눌러 주세요.'); return; }
       const fn = capture; capture = null;
       fn(e.code === 'Escape' && !e.shiftKey ? null : e.code);
       return;

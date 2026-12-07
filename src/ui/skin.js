@@ -22,12 +22,12 @@
     build() {
       const base = { o: '#0b0d16' };
       const sets = {
-        btn:     Object.assign({ fill: '#3a2216', hi: '#8e5c36', lo: '#1c0f09', mid: '#552f1c', line: '#552f1c', rivet: '#b8863a', rivetHi: '#ffe08a' }, base),
-        btnHot:  Object.assign({ fill: '#5c3720', hi: '#ffe08a', lo: '#2a170d', mid: '#b8863a', line: '#e8b44a', rivet: '#ffe08a', rivetHi: '#ffffff' }, base),
-        btnOff:  Object.assign({ fill: '#221a1a', hi: '#4a4040', lo: '#120d0d', mid: '#2e2626', line: '#2e2626', rivet: '#4a4040', rivetHi: '#5a5050' }, base),
-        btnSel:  Object.assign({ fill: '#263a52', hi: '#9ad0ff', lo: '#101c2c', mid: '#4a7aa8', line: '#6aa6d8', rivet: '#9ad0ff', rivetHi: '#ffffff' }, base),
-        panel:   Object.assign({ fill: '#1a1218', hi: '#71452a', lo: '#0b0708', mid: '#3a2216', line: '#e8b44a', rivet: '#e8b44a', rivetHi: '#ffe08a' }, base),
-        slot:    Object.assign({ fill: '#2e1e16', hi: '#8e5c36', lo: '#150d0a', mid: '#552f1c', line: '#552f1c', rivet: '#b8863a', rivetHi: '#ffe08a' }, base),
+        btn:     Object.assign({ fill: '#243146', hi: '#6a88ac', lo: '#0c121c', mid: '#34475f', line: '#34475f', rivet: '#8fb0d0', rivetHi: '#dff2ff' }, base),
+        btnHot:  Object.assign({ fill: '#35527a', hi: '#bfe6ff', lo: '#101a2a', mid: '#6aa6d8', line: '#9ad0ff', rivet: '#dff2ff', rivetHi: '#ffffff' }, base),
+        btnOff:  Object.assign({ fill: '#1a212c', hi: '#3a4656', lo: '#0e1218', mid: '#242c38', line: '#242c38', rivet: '#3a4656', rivetHi: '#4a5666' }, base),
+        btnSel:  Object.assign({ fill: '#1f5a70', hi: '#aef0ff', lo: '#0c202c', mid: '#4aa0c0', line: '#7ad0e8', rivet: '#aef0ff', rivetHi: '#ffffff' }, base),
+        panel:   Object.assign({ fill: '#101822', hi: '#46607f', lo: '#06090e', mid: '#1c2a3c', line: '#6fb4e0', rivet: '#6fb4e0', rivetHi: '#bfe6ff' }, base),
+        slot:    Object.assign({ fill: '#1c2838', hi: '#5a7898', lo: '#0c121a', mid: '#2e4058', line: '#2e4058', rivet: '#7898b8', rivetHi: '#cfe8ff' }, base),
       };
       for (const k in sets) SK.urls[k] = `url(${frame(k === 'panel' ? 16 : 14, sets[k]).toDataURL()})`;
       SK.slice = { btn: 6, panel: 7, slot: 6 };
@@ -35,6 +35,27 @@
     apply(ui, z) {
       for (const k in SK.urls) ui.style.setProperty('--sk-' + k, SK.urls[k]);
       ui.style.setProperty('--z', z);
+    },
+    // 톱니바퀴 아이콘 18×18: 위쪽 왼쪽 빛, 아래쪽 오른쪽 그림자, 검정 외곽선
+    gear() {
+      const n = 18, [cv, x] = mk(n, n), c = (n - 1) / 2, img = x.createImageData(n, n);
+      const put = (px, py, col) => { const i = (py * n + px) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255; };
+      const inside = (px, py) => {
+        const dx = px - c, dy = py - c, r = Math.hypot(dx, dy), ang = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+        const tooth = Math.abs(((ang + 22.5) % 45) - 22.5) < 11;
+        return r <= (tooth ? 7.6 : 5.9) && r >= 2.6;
+      };
+      const mask = []; for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) mask[py * n + px] = inside(px, py);
+      const at = (px, py) => px >= 0 && py >= 0 && px < n && py < n && mask[py * n + px];
+      for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+        if (at(px, py)) {
+          const lit = !at(px - 1, py - 1) || !at(px, py - 1) || !at(px - 1, py), sh = !at(px + 1, py + 1) || !at(px + 1, py) || !at(px, py + 1);
+          put(px, py, lit && !sh ? [223, 242, 255] : sh && !lit ? [70, 96, 130] : (px + py < c * 2 ? [159, 184, 216] : [118, 146, 182]));
+        }
+      }
+      const snap = Uint8ClampedArray.from(img.data), has = (px, py) => px >= 0 && py >= 0 && px < n && py < n && snap[(py * n + px) * 4 + 3] > 0;
+      for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) if (!has(px, py)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (has(px + dx, py + dy)) { put(px, py, [8, 11, 20]); break; }
+      x.putImageData(img, 0, 0); return cv.toDataURL();
     },
     // BITTERBLOOM 로고: 갈무리 글꼴을 정수 크기로 찍은 뒤 외곽선 · 위아래 색띠 · 그림자
     logo() {
@@ -45,7 +66,7 @@
       const src = tx.getImageData(0, 0, 260, 36), [cv, x] = mk(w, h), out = x.createImageData(w, h);
       const on = (px, py) => px >= 0 && py >= 0 && px < 260 && py < 36 && src.data[(py * 260 + px) * 4 + 3] > 100;
       const put = (px, py, col) => { const i = (py * w + px) * 4; out.data[i] = col[0]; out.data[i + 1] = col[1]; out.data[i + 2] = col[2]; out.data[i + 3] = 255; };
-      const bands = [[255, 238, 160], [255, 224, 138], [240, 190, 90], [216, 150, 62], [181, 106, 52], [138, 64, 44]];
+      const bands = [[246, 252, 255], [208, 236, 255], [154, 204, 240], [104, 156, 214], [66, 104, 170], [44, 66, 122]];
       let top = 99, bot = 0; for (let py = 0; py < 36; py++) for (let px = 0; px < 260; px++) if (on(px, py)) { top = Math.min(top, py); bot = Math.max(bot, py); }
       for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
         const sx = px - pad, sy = py - pad;
@@ -53,7 +74,7 @@
       }
       // 아래 면 어둡게(두께) · 외곽선 · 그림자
       const base = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) base[i] = out.data[i * 4 + 3] ? 1 : 0;
-      const dark = [90, 36, 36];
+      const dark = [24, 36, 76];
       for (let py = h - 2; py >= 0; py--) for (let px = 0; px < w; px++) if (!base[py * w + px] && base[(py - 1) * w + px] === 1 && py > 0) { /* 두께 */ }
       const solid = (px, py) => px >= 0 && py >= 0 && px < w && py < h && out.data[(py * w + px) * 4 + 3] > 0;
       const snap = Uint8ClampedArray.from(out.data);

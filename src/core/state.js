@@ -80,7 +80,7 @@
       // 사운드
       master: 0.8, bgm: 0.6, sfx: 0.8, amb: 0.6, muteAll: false, muteBgm: false,
       // 조작 (null = 기본값)
-      keys: null,
+      keys: null, keysVer: 0,
       // 게임플레이
       textSpeed: 'normal', tooltips: true, prompts: true, saveNotice: true, timeDisplay: '24h', reduceFx: false, autosave: 60,
     },

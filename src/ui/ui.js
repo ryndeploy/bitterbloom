@@ -25,13 +25,8 @@
     markClosed() { closedAt = performance.now(); },
 
     applySettings() {
-      const s = S.settings;
-      $('keys').hidden = !s.tooltips || UI.titleOn();
-      UI.keysHelp(); UI.layout(); UI.hud(true);
-    },
-    keysHelp() {
-      const I = BB.Input, k = (a) => `<kbd>${esc(I.label(a))}</kbd>`;
-      $('keys').innerHTML = `${k('up')}${k('left')}${k('down')}${k('right')}이동 ${k('run')}달리기 ${k('interact')}·클릭 상호작용 ${k('inventory')}가방 ${k('quest')}퀘스트 ${k('map')}지도 ${k('menu')}메뉴`;
+      $('gear').dataset.tip = `설정 · ${BB.Input.label('menu')}`;
+      UI.layout(); UI.hud(true);
     },
     // 캔버스 위치·크기에 UI 레이어를 맞춘다. 글자 크기 = 캔버스 배율 × UI 크기 설정
     layout() {
@@ -40,11 +35,12 @@
       Object.assign(ui.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
       const fs = Math.max(9, Math.round(5 * (r.width / BB.VIEW_W) * S.settings.ui));
       ui.style.fontSize = fs + 'px';
-      ui.classList.toggle('small', fs < 12);
+      ui.classList.toggle('small', fs < 12); ui.classList.toggle('tiny', r.width < 900);
       // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)
       const dpr = window.devicePixelRatio || 1, ico = (em) => (16 * Math.max(1, Math.round((fs * em * dpr) / 16))) / dpr + 'px';
       const z = (BB.Display && BB.Display.zoom) || r.width / BB.VIEW_W;
       if (BB.Skin) { if (!BB.Skin.urls.btn) BB.Skin.build(); BB.Skin.apply(ui, r.width / BB.VIEW_W); const lg = $('t-logo-img'); if (lg && !lg.src) { const L = BB.Skin.logo(); lg.src = L.url; lg.dataset.w = L.w; } if (lg && lg.dataset.w) lg.style.width = lg.dataset.w * 1.7 * (r.width / BB.VIEW_W) + 'px'; }
+      const gi = $('gear').firstChild; if (gi && !gi.src && BB.Skin) gi.src = BB.Skin.gear();
       ui.style.setProperty('--ico', ico(1.6)); ui.style.setProperty('--ico-s', ico(1.2));
     },
     toUi(wx, wy) {
