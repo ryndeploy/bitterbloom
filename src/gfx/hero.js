@@ -1,6 +1,6 @@
 // 플레이어 · 직원 스프라이트 (48×72 프레임, 캐릭터 키 64px) — 원화 기반 도트 시트
 // 시트 구성: 행 = BB.DIRS(down·left·right·up), 열 = BB.ANIMS 순서 (BB.frameOf 와 같은 번호 체계)
-// 원본 PNG: assets/sprites/{player,staff}/ , 생성 도구: tools/sprite/sheet.py
+// 원본 PNG: assets/sprites/{player,staff,npc}/ , 초상화: assets/portraits/ → tools/sprite/embed.py 로 sprite_sheets.js 생성
 (function () {
   const FW = 48, FH = 72, FOOT = 67;          // 발바닥 y (원점)
   BB.CharFrame = BB.CharFrame || {};
@@ -47,5 +47,11 @@
   BB.buildStaff = function (scene) { for (const k of BB.STAFF_SPRITES) buildSheet(scene, k, k); };
   // NPC(상인·젊은 여성·노인): 같은 31프레임 레이아웃. 지금은 idle·walk 만 고유 프레임, 나머지 동작은 확장용
   BB.NPC_SPRITES = ['npc_merchant', 'npc_woman', 'npc_elder'];
-  BB.buildNPCSheets = function (scene) { for (const k of BB.NPC_SPRITES) buildSheet(scene, k, k); };
+  BB.buildNPCSheets = function (scene) {
+    for (const k of BB.NPC_SPRITES) buildSheet(scene, k, k);
+    buildSheet(scene, 'vendor', 'npc_merchant');   // 골목 노점상 로웬 = 상인 시트
+  };
+  // 대화창 초상화 (BB.UI.say 의 portrait 키 → 이미지 URL)
+  const PT = BB.PORTRAITS || {};
+  BB.PortraitURL = { hero: PT.hero, vendor: PT.merchant, merchant: PT.merchant, woman: PT.woman, elder: PT.elder };
 })();
