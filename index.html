@@ -22,21 +22,16 @@
   <div id="dialogue" hidden></div>
   <div id="menu" class="dim" hidden></div>
   <div id="title" data-on="1">
-    <div class="t-logo">
-      <i class="bloom" aria-hidden="true"></i>
-      <h1>BITTERBLOOM</h1>
-      <p class="t-sub">쓴꽃 골목의 작은 심야 식당</p>
-    </div>
+    <div class="t-logo"><img id="t-logo-img" alt="BITTERBLOOM" draggable="false"><p class="t-sub">쓴꽃 골목의 작은 심야 식당</p></div>
     <nav id="t-menu">
-      <button class="strip" data-t="new"><b>새 게임</b><em>NEW</em></button>
-      <button class="strip" data-t="continue"><b>이어하기</b><em>CONTINUE</em></button>
-      <button class="strip" data-t="load"><b>불러오기</b><em>LOAD</em></button>
-      <button class="strip" data-t="settings"><b>설정</b><em>CONFIG</em></button>
-      <button class="strip" data-t="credits"><b>크레딧</b><em>CREDITS</em></button>
+      <button class="btn" data-t="new">새 게임</button>
+      <button class="btn" data-t="continue">이어하기</button>
+      <button class="btn" data-t="load">불러오기</button>
+      <button class="btn" data-t="settings">설정</button>
+      <button class="btn" data-t="credits">크레딧</button>
     </nav>
-    <aside id="t-card" class="paper"></aside>
     <div id="t-sub" class="panel" hidden></div>
-    <footer><span id="t-clock"></span><span>VERSION 0.4.0</span></footer>
+    <footer>v0.4.0</footer>
   </div>
   <div id="confirm" class="dim" hidden></div>
 </div>
@@ -63,6 +58,7 @@
 <script src="src/systems/manage.js"></script>
 <script src="src/systems/placement.js"></script>
 <script src="src/systems/quests.js"></script>
+<script src="src/ui/skin.js"></script>
 <script src="src/ui/ui.js"></script>
 <script src="src/ui/screens.js"></script>
 <script src="src/scenes/world.js"></script>

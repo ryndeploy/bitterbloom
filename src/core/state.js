@@ -1,7 +1,8 @@
 // 게임 상태(단일 출처) · 저장 슬롯 · 설정 · 이벤트 버스
 (function () {
   const VERSION = 3;
-  const SLOT_IDS = ['auto', '1', '2', '3'];
+  const MANUAL = ['1', '2', '3', '4', '5'];
+  const SLOT_IDS = ['auto', ...MANUAL];
   const KEY = (id) => 'bitterbloom.slot.' + id;
   const SETTINGS_KEY = 'bitterbloom.settings';
   const LEGACY_KEY = 'bitterbloom.save.v1';
@@ -70,7 +71,7 @@
   };
 
   const S = (BB.State = {
-    data: fresh(), fresh, VERSION, SLOT_IDS, slot: null, dirty: false,
+    data: fresh(), fresh, VERSION, SLOT_IDS, MANUAL, slot: null, dirty: false,
     savedPlay: 0,                                 // 마지막 저장/불러오기 시점의 플레이 시간(초)
     settings: null,
     DEFAULT_SETTINGS: {

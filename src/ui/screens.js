@@ -51,15 +51,29 @@
   }
 
   // ── 저장 슬롯 ──
-  function slotButton(id, mode) {
-    const info = S.slotInfo(id), name = id === 'auto' ? '자동 저장' : `슬롯 ${id}`;
-    let sub, dis = '';
-    if (info.empty) { sub = '비어 있음'; if (mode !== 'save') dis = 'disabled'; }
-    else if (info.corrupt) { sub = '손상된 저장 데이터 — 불러올 수 없음 (다른 슬롯은 안전합니다)'; if (mode !== 'save') dis = 'disabled'; }
-    else { const m = info.meta; sub = `${m.day}일째 ${BB.Time.clock(m.minute)} · ${m.place || UI.mapName(m.map)} · 가게 ${m.money}냥${m.wallet != null ? ` · 지갑 ${m.wallet}냥` : ''} · 플레이 ${UI.fmtPlay(m.playTime)} · 저장 ${UI.fmtDate(m.savedAt)}`; }
-    return `<button class="opt slot-opt ${info.corrupt ? 'bad' : ''}" data-act="${mode}:${id}" ${dis}><span class="num">${id === 'auto' ? 'A' : id}</span><span class="t"><b>${name}</b><small>${esc(sub)}</small></span></button>`;
+  let selSlot = null;
+  function slotRow(id, mode) {
+    const info = S.slotInfo(id), name = id === 'auto' ? '자동' : id;
+    const sel = mode === 'load' && selSlot === id ? ' sel' : '';
+    let body, dis = '';
+    if (info.empty) { body = '<span class="si"><b class="empty">EMPTY</b></span><span class="sr"></span>'; if (mode === 'load') dis = 'disabled'; }
+    else if (info.corrupt) { body = '<span class="si"><b>손상된 저장 데이터</b><small>다른 슬롯은 안전합니다</small></span><span class="sr"></span>'; if (mode === 'load') dis = 'disabled'; }
+    else {
+      const m = info.meta;
+      body = `<span class="si"><b>${m.day}일째 ${BB.Time.clock(m.minute)}</b><small>${esc(m.place || UI.mapName(m.map))} · 가게 ${m.money}냥</small></span><span class="sr"><b>플레이 ${UI.fmtPlay(m.playTime)}</b><small>${UI.fmtDate(m.savedAt)}</small></span>`;
+    }
+    if (mode === 'save' && id === 'auto') dis = 'disabled';
+    return `<button class="sv${sel}${info.empty ? ' blank' : ''}" data-act="${mode === 'save' ? 'save' : 'pick'}:${id}" ${dis}><span class="sn${id === 'auto' ? ' au' : ''}">${name}</span>${body}</button>`;
   }
-  const opt = (act, title, sub, extra = '') => `<button class="opt" data-act="${act}" ${extra}><span class="t"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+  function slotScreen(mode) {
+    const ids = mode === 'save' ? S.MANUAL : S.SLOT_IDS, back = UI.titleOn() ? 'tback' : 'view:main';
+    const note = mode === 'save' ? '이미 기록이 있는 슬롯에 저장하면 덮어씁니다. 자동 저장은 수동 슬롯과 별도로 보관됩니다.'
+      : '불러오면 지금 진행 중인 게임은 사라질 수 있습니다. 저장하지 않은 진행은 되돌릴 수 없습니다.';
+    const foot = mode === 'save' ? `<button class="btn" data-act="${back}">돌아가기</button>`
+      : `<button class="btn" data-act="doload" ${selSlot ? '' : 'disabled'}>불러오기</button><button class="btn" data-act="${back}">취소</button>`;
+    return `<div class="svs">${ids.map((id) => slotRow(id, mode)).join('')}</div><p class="note">${note}</p><div class="foot">${foot}</div>`;
+  }
+  const opt = (act, title, sub, extra = '') => `<button class="btn" data-act="${act}" ${extra}><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
 
   Object.assign(UI, {
     overlay() { return !!(menuView || panelView || dlg || (confirmCfg && !UI.titleOn())); },
@@ -83,7 +97,7 @@
     },
 
     // ── 일시정지 메뉴 ──
-    menu(view = 'main') { menuView = view; UI.renderMenu(); UI.syncPause(); },
+    menu(view = 'main') { if (view !== menuView) selSlot = null; menuView = view; UI.renderMenu(); UI.syncPause(); },
     closeMenu() { menuView = null; $('menu').hidden = true; UI.markClosed(); UI.syncPause(); if (BB.scene) BB.scene.updateAudio && BB.scene.updateAudio(); },
     renderMenu() {
       const el = $('menu'); el.hidden = !menuView;
@@ -91,14 +105,15 @@
       let body = '', title = '일시정지', cls = '';
       if (menuView === 'main') {
         const un = S.unsaved();
-        body = opt('resume', '계속하기', 'CONTINUE') + opt('view:save', '저장하기', 'SAVE GAME · 수동 슬롯 3개') + opt('view:load', '불러오기', 'LOAD GAME')
-          + opt('view:settings', '설정', 'SETTINGS') + opt('title', '타이틀로', `RETURN TO TITLE${un > 3 ? ` · 저장 안 된 진행 ${UI.fmtPlay(un)}` : ''}`);
+        body = opt('resume', '계속하기') + opt('view:save', '저장하기') + opt('view:load', '불러오기')
+          + opt('view:settings', '설정') + opt('title', '타이틀로', un > 3 ? `저장 안 된 진행 ${UI.fmtPlay(un)}` : '');
         body += `<p class="desc">일시정지 중 — 시간 · 손님 · NPC 가 모두 멈춰 있습니다. ${BB.Time.dateLabel()} ${BB.Time.clock()}</p>`;
       } else if (menuView === 'save' || menuView === 'load') {
         title = menuView === 'save' ? '저장하기' : '불러오기';
-        body = (menuView === 'save' ? ['1', '2', '3'] : S.SLOT_IDS).map((id) => slotButton(id, menuView)).join('') + opt('view:main', '← 돌아가기', '');
-      } else if (menuView === 'settings') { title = '설정'; cls = 'wide'; body = settingsHTML() + opt('view:main', '← 돌아가기', ''); }
-      el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="list">${body}</div></div>`;
+        cls = 'wide'; body = slotScreen(menuView);
+      } else if (menuView === 'settings') { title = '설정'; cls = 'wide'; body = settingsHTML() + opt('view:main', '돌아가기'); }
+      el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="${menuView === 'save' || menuView === 'load' ? 'body' : 'list'}">${body}</div></div>`;
+      if (selSlot) { const f = el.querySelector('[data-act="doload"]'); f && f.focus(); }
     },
     rerender() {
       if (menuView) UI.renderMenu();
@@ -110,44 +125,41 @@
       const t = $('title'); t.hidden = false; t.dataset.on = '1'; $('ui').classList.add('titling');
       menuView = null; panelView = null; dlg = null; $('menu').hidden = true; $('panel').hidden = true; $('dialogue').hidden = true;
       UI.applySettings();
-      const latest = S.latest();
-      const cont = t.querySelector('[data-t="continue"]');
-      cont.disabled = !latest;
-      $('t-card').innerHTML = latest
-        ? `<h3>최근 기록 <em>LAST SAVE</em></h3><p><b>${latest.id === 'auto' ? '자동 저장' : '슬롯 ' + latest.id}</b> · ${latest.meta.day}일째</p><p>${esc(latest.meta.place || UI.mapName(latest.meta.map))} · 가게 ${latest.meta.money}냥</p><p class="dim">플레이 ${UI.fmtPlay(latest.meta.playTime)} · ${UI.fmtDate(latest.meta.savedAt)}</p>`
-        : `<h3>최근 기록 <em>LAST SAVE</em></h3><p class="dim">아직 저장된 기록이 없습니다.<br>새 게임으로 식당의 불을 켜 보세요.</p>`;
+      t.querySelector('[data-t="continue"]').disabled = !S.latest();
       UI.titleSub(null);
-      const f = t.querySelector('.strip:not(:disabled)'); f && f.focus({ preventScroll: true });
+      const f = t.querySelector('#t-menu .btn:not(:disabled)'); f && f.focus({ preventScroll: true });
       BB.Audio && BB.Audio.play('title');
       BB.Audio && BB.Audio.setAmb({ rain: 1, wind: 0.5, night: 0.3 });
     },
     hideTitle() { const t = $('title'); t.hidden = true; delete t.dataset.on; $('ui').classList.remove('titling'); UI.closeConfirm(); UI.applySettings(); },
     titleSub(view) {
+      if (view !== subView) selSlot = null;
       subView = view;
       const box = $('t-sub'); box.hidden = !view;
       $('title').classList.toggle('sub', !!view);
       if (!view) return;
       let h = '';
-      if (view === 'load') h = `<header><h2>불러오기 <em>LOAD GAME</em></h2></header><div class="list">${S.SLOT_IDS.map((id) => slotButton(id, 'tload')).join('')}</div>`;
-      else if (view === 'settings') h = `<header><h2>설정 <em>CONFIG</em></h2></header><div class="list">${settingsHTML()}</div>`;
-      else if (view === 'credits') h = `<header><h2>크레딧 <em>CREDITS</em></h2></header><div class="credits">
+      if (view === 'load') h = `<header><h2>불러오기</h2></header><div class="body">${slotScreen('load')}</div>`;
+      else if (view === 'settings') h = `<header><h2>설정</h2></header><div class="list">${settingsHTML()}</div>`;
+      else if (view === 'credits') h = `<header><h2>크레딧</h2></header><div class="credits">
         <p><b>BITTERBLOOM</b> — 쓴꽃 골목의 작은 심야 식당 · 버전 ${VERSION}</p>
         <h4>제작</h4><p>기획 · 디렉션: 플레이어 겸 제작자<br>코드 · 픽셀 아트 · 사운드: Claude 와 함께 제작</p>
         <h4>사용한 것</h4><p>Phaser 3.80.1 — MIT License (phaser.io)<br>갈무리(Galmuri) 글꼴 — SIL Open Font License 1.1 (quiple)</p>
         <h4>에셋 출처</h4><p>모든 그래픽(타일 · 가구 · 캐릭터 · 아이콘 · 빛)은 코드로 직접 찍은 픽셀 아트이며,<br>배경음악 · 효과음 · 환경음은 Web Audio 로 실시간 합성합니다. 외부 이미지·음원 파일은 없습니다.</p>
         <h4>저장</h4><p>브라우저 LocalStorage 에 저장됩니다. 브라우저 데이터를 지우면 저장도 사라집니다.</p></div>`;
-      box.innerHTML = h + `<button class="opt" data-act="tback"><span class="t"><b>← 돌아가기</b></span></button>`;
+      box.innerHTML = h + (view === 'load' ? '' : `<div class="foot"><button class="btn" data-act="tback">돌아가기</button></div>`);
+      if (selSlot) { const f = box.querySelector('[data-act="doload"]'); f && f.focus(); }
     },
     titleAct(t) {
       if (t === 'continue') { const l = S.latest(); if (l && S.loadFrom(l.id)) BB.startWorld(); else UI.toast('저장 데이터를 불러오지 못했습니다.'); }
       else if (t === 'new') {
         const any = S.slots().some((x) => x.meta);
         if (!any) return BB.newGame();
-        const auto = S.slotInfo('auto'), empty = ['1', '2', '3'].find((id) => S.slotInfo(id).empty);
+        const auto = S.slotInfo('auto'), empty = S.MANUAL.find((id) => S.slotInfo(id).empty);
         const buttons = [];
         if (auto.meta && empty) buttons.push({ label: `자동 저장을 슬롯 ${empty}에 보관하고 시작`, sub: '지금 자동 저장 기록을 안전하게 옮겨 둡니다', fn: () => { S.copySlot('auto', empty); BB.newGame(); } });
         buttons.push({ label: '새 게임 시작', sub: auto.meta ? '자동 저장 칸은 새 게임 진행으로 덮어써질 수 있습니다' : '', fn: () => BB.newGame() }, { label: '취소', fn: () => {} });
-        UI.confirm({ title: '새 게임을 시작할까요?', text: '수동 저장 슬롯 1~3 은 그대로 남습니다. 저장 데이터는 지워지지 않습니다.', buttons });
+        UI.confirm({ title: '새 게임을 시작할까요?', text: '수동 저장 슬롯 1~5 는 그대로 남습니다. 저장 데이터는 지워지지 않습니다.', buttons });
       } else UI.titleSub(t);
     },
 
@@ -156,7 +168,7 @@
     closePanel() { panelView = null; $('panel').hidden = true; UI.markClosed(); UI.syncPause(); },
     renderPanel() {
       const el = $('panel'); el.hidden = !panelView; if (!panelView) return;
-      const head = (t, e, key) => `<header><h2>${t} <em>${e}</em></h2><button class="x" data-act="pclose">닫기 ${esc(BB.Input.label(key))}</button></header>`;
+      const head = (t, e, key) => `<header><h2>${t}</h2><button class="x" data-act="pclose">닫기 ${esc(BB.Input.label(key))}</button></header>`;
       let h = '';
       if (panelView === 'inventory') {
         const d = S.data, CAT = { all: '전체', raw: '원재료', prep: '손질 재료', dish: '요리', other: '기타' };
@@ -253,12 +265,15 @@
       if (!info.empty) return UI.confirm({ title: `슬롯 ${b}에 덮어쓸까요?`, text: info.meta ? `${info.meta.day}일째 · ${UI.fmtDate(info.meta.savedAt)} 기록이 지금 진행으로 바뀝니다.` : '손상된 기록을 새 기록으로 바꿉니다.', buttons: [{ label: '덮어쓰기', danger: true, fn: go }, { label: '취소', fn: () => {} }] });
       return go();
     }
-    if (a === 'load' || a === 'tload') {
-      const go = () => { if (!S.loadFrom(b)) return UI.toast('불러오지 못했습니다. 저장 데이터가 손상되었습니다. 다른 슬롯은 안전합니다.'); menuView = null; $('menu').hidden = true; UI.closeModal(); BB.startWorld(); UI.toast(`${b === 'auto' ? '자동 저장' : '슬롯 ' + b}을(를) 불러왔습니다.`); };
-      if (a === 'load' && S.unsaved() > 3) return UI.confirm({ title: '불러올까요?', text: `저장하지 않은 진행 ${UI.fmtPlay(S.unsaved())}은(는) 사라집니다.`, buttons: [{ label: '불러오기', danger: true, fn: go }, { label: '취소', fn: () => {} }] });
+    if (a === 'pick') { selSlot = b; return titleLike() ? UI.titleSub('load') : UI.renderMenu(); }
+    if (a === 'doload') {
+      const id = selSlot; if (!id) return;
+      const go = () => { if (!S.loadFrom(id)) return UI.toast('불러오지 못했습니다. 저장 데이터가 손상되었습니다. 다른 슬롯은 안전합니다.'); menuView = null; $('menu').hidden = true; UI.closeModal(); BB.startWorld(); UI.toast(`${id === 'auto' ? '자동 저장' : '슬롯 ' + id}을(를) 불러왔습니다.`); };
+      if (!titleLike()) return UI.confirm({ title: '불러올까요?', text: S.unsaved() > 3 ? `저장하지 않은 진행 ${UI.fmtPlay(S.unsaved())}이(가) 사라집니다. 지금 진행 중인 게임은 불러온 기록으로 바뀝니다.` : '지금 진행 중인 게임은 불러온 기록으로 바뀝니다.', buttons: [{ label: '불러오기', danger: true, fn: go }, { label: '취소', fn: () => {} }] });
       return go();
     }
   }
+  const titleLike = () => UI.titleOn();
 
   document.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || t.disabled) return;
@@ -340,5 +355,4 @@
     return false;
   });
   BB.Bus.on('fullscreen', () => UI.rerender());
-  setInterval(() => { if (UI.titleOn()) { const c = $('t-clock'); if (c) c.textContent = `${BB.Time.dateLabel()} ${BB.Time.clock(BB.Time.realMinute(), '24h')} · 비 오는 밤의 골목`; } }, 1000);
 })();

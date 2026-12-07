@@ -43,6 +43,8 @@
       ui.classList.toggle('small', fs < 12);
       // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)
       const dpr = window.devicePixelRatio || 1, ico = (em) => (16 * Math.max(1, Math.round((fs * em * dpr) / 16))) / dpr + 'px';
+      const z = (BB.Display && BB.Display.zoom) || r.width / BB.VIEW_W;
+      if (BB.Skin) { if (!BB.Skin.urls.btn) BB.Skin.build(); BB.Skin.apply(ui, r.width / BB.VIEW_W); const lg = $('t-logo-img'); if (lg && !lg.src) { const L = BB.Skin.logo(); lg.src = L.url; lg.dataset.w = L.w; } if (lg && lg.dataset.w) lg.style.width = lg.dataset.w * 1.7 * (r.width / BB.VIEW_W) + 'px'; }
       ui.style.setProperty('--ico', ico(1.6)); ui.style.setProperty('--ico-s', ico(1.2));
     },
     toUi(wx, wy) {
