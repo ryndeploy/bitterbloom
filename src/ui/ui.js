@@ -35,7 +35,7 @@
       const zoom = (BB.Display && BB.Display.zoom) || 1;           // 논리 픽셀 1개 = CSS 픽셀 zoom 개
       Object.assign(ui.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
       const r = { width: R.width, zoom };
-      const fs = Math.max(9, Math.round(5 * zoom * S.settings.ui));
+      const fs = Math.max(9, Math.round(5 * zoom));
       ui.style.fontSize = fs + 'px';
       ui.classList.toggle('small', fs < 12); ui.classList.toggle('tiny', r.width < 900);
       // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)

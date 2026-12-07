@@ -46,15 +46,13 @@
     px: 1,
     // 가로 화면(16:9~21:9)을 창에 가득: 배율 n(정수)을 정하고 논리 해상도를 그 영역에 맞춘다 (늘리지 않고 시야를 넓힌다).
     fit() {
-      if (S.settings.screenSize === 'fill') S.settings.screenSize = 'auto';
-      const s = S.settings.screenSize, dpr = window.devicePixelRatio || 1;
+      const dpr = window.devicePixelRatio || 1;
       const VW = Math.max(1, Math.floor(window.innerWidth * dpr)), VH = Math.max(1, Math.floor(window.innerHeight * dpr));
       // PC 가로 화면: 항상 16:9. 창이 더 세로로 길면 위아래, 더 넓으면 좌우에 어두운 띠
       const W = Math.min(VW, Math.floor(VH * 16 / 9)), H = Math.min(VH, Math.floor(W * 9 / 16));
       // 기준(640×360)에 가장 가까운 정수배. 다만 시야가 너무 좁아지지 않게 가로 500 · 세로 280 이상은 유지
-      const near = Math.round(Math.min(W / BB.BASE_W, H / BB.BASE_H) - 0.05);   // 2.5배 같은 중간값은 아래로
-      const max = Math.max(1, Math.min(near, Math.floor(H / 280), Math.floor(W / 500)));
-      const n = s === 'auto' ? max : Math.max(1, Math.min(+s || max, Math.floor(Math.min(W / 320, H / 180))));
+      // 배율은 2배 고정 (화면 배율 설정 없음). 고해상도 화면에서는 실제 픽셀 기준으로 맞추고, 창이 아주 작을 때만 줄인다
+      const n = Math.max(1, Math.min(Math.round(2 * dpr), Math.floor(Math.min(W / 320, H / 180))));
       D.px = n; D.zoom = n / dpr;
       const w = Math.floor(W / n), h = Math.floor(H / n);
       const l = Math.floor((VW - w * n) / 2), t = Math.floor((VH - h * n) / 2);

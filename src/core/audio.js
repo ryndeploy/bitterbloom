@@ -153,10 +153,11 @@
       const c = A.ctx, t = c.currentTime + 0.005, o = A.bus.sfx, r = Math.random();
       switch (name) {
         case 'step': {
-          const surf = opt.surface || 'wood', v = (opt.run ? 0.16 : 0.11);
-          if (surf === 'grass') A.noiseBurst(t, 0.07, v * 0.8, o, 'lowpass', 700 + r * 200);
-          else if (surf === 'stone') { A.noiseBurst(t, 0.05, v, o, 'bandpass', 1800 + r * 600, 1.2); A.osc('sine', 120 + r * 20, t, 0.04, v * 0.6, o); }
-          else { A.noiseBurst(t, 0.06, v, o, 'bandpass', 700 + r * 250, 1.5); A.osc('sine', 90 + r * 15, t, 0.06, v * 0.9, o); }
+          // 낮고 둔한 발소리: 고음을 걸러 내고 살짝 늦게 올라오게 · 왼발/오른발 음높이를 조금 다르게
+          const surf = opt.surface || 'wood', v = (opt.run ? 0.09 : 0.065), lr = (A.stepLR = !A.stepLR) ? 1 : 0.9;
+          if (surf === 'grass') A.noiseBurst(t, 0.1, v * 0.8, o, 'lowpass', (320 + r * 80) * lr, 0.7, 0.012);
+          else if (surf === 'stone') { A.noiseBurst(t, 0.07, v * 0.8, o, 'lowpass', (650 + r * 150) * lr, 0.8, 0.008); A.osc('sine', (78 + r * 8) * lr, t, 0.08, v * 0.9, o, 0.01); }
+          else { A.noiseBurst(t, 0.09, v * 0.75, o, 'lowpass', (420 + r * 90) * lr, 0.9, 0.01); A.osc('sine', (64 + r * 6) * lr, t, 0.11, v * 1.1, o, 0.012); }
           break;
         }
         case 'door': A.osc('sine', 70, t, 0.25, 0.3, o); A.noiseBurst(t, 0.15, 0.1, o, 'lowpass', 500); { const s = A.osc('sawtooth', 320, t + 0.05, 0.35, 0.025, o, 0.05); s.frequency.exponentialRampToValueAtTime(180, t + 0.4); } break;

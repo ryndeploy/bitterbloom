@@ -45,7 +45,7 @@
     standUp() { const ex = this.seat.exit; if (this.seat.rec && this.seat.rec.occupant === 'player') this.seat.rec.occupant = null; this.seat = null; this.lift = 0; this.depthBias = 0; if (ex) { this.u = ex.x + 0.5; this.v = ex.y + 0.5; } }
     footstep(dist, running) {
       this.stepAcc = (this.stepAcc || 0) + dist;
-      if (this.stepAcc >= (running ? 0.78 : 0.62)) { this.stepAcc = 0; BB.Audio && BB.Audio.sfx('step', { surface: this.scene.surfaceAt(this.u, this.v), run: running }); }
+      if (this.stepAcc >= (running ? 1.05 : 0.9)) { this.stepAcc = 0; BB.Audio && BB.Audio.sfx('step', { surface: this.scene.surfaceAt(this.u, this.v), run: running }); }
     }
     update(dt) {
       const S = BB.State, I = BB.Input;

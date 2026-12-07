@@ -9,8 +9,6 @@
   const ONOFF = [[true, '켬'], [false, '끔']];
   const OPTS = {
     screenMode: [['window', '창 모드'], ['fullscreen', '전체 화면']],
-    screenSize: [['auto', '자동 (최대 정수배)'], ['1', '1×'], ['2', '2×'], ['3', '3×'], ['4', '4×']],
-    ui: [[0.85, '작게'], [1, '보통'], [1.2, '크게'], [1.4, '아주 크게']],
     dark: [[0.6, '약하게'], [0.8, '조금 약하게'], [1, '보통'], [1.2, '진하게']],
     shake: ONOFF, envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
     muteAll: [[false, '끔'], [true, '켬']], muteBgm: [[false, '끔'], [true, '켬']], reduceFx: [[false, '끔'], [true, '켬']],
@@ -42,10 +40,9 @@
     let body = '';
     if (setTab === 'graphics') {
       body = seg('screenMode', '화면 모드', BB.Display && !BB.Display.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '')
-        + seg('screenSize', '화면 크기', `지금 ${BB.Display.px}× · 화면 ${BB.VIEW_W}×${BB.VIEW_H} (항상 16:9 가로 화면, 남는 곳은 검은 띠)`)
-        + seg('ui', 'UI 크기') + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
+        + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
-      const A = BB.Audio, cur = A && A.track && A.track.id;
+      const A = BB.Audio, cur = A && (A.nextId || (A.track && A.track.id));
       body = range('master', '마스터 음량') + range('bgm', '배경음악') + range('sfx', '효과음') + range('amb', '환경음')
         + seg('muteAll', '전체 음소거') + seg('muteBgm', '배경음악 음소거')
         + `<p class="note">${A && A.unlocked ? '오디오 켜짐' : '오디오는 첫 키 입력이나 클릭 뒤에 켜집니다'}</p>`
@@ -136,9 +133,12 @@
       el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="${menuView === 'save' || menuView === 'load' ? 'body' : menuView === 'settings' ? 'list sets' : 'list'}">${body}</div></div>`;
       if (selSlot) { const f = el.querySelector('[data-act="doload"]'); f && f.focus(); }
     },
-    rerender() {
+    rerender() {   // 다시 그려도 설정 목록의 스크롤 위치는 그대로 둔다
+      const keep = [...document.querySelectorAll('.sets')].map((e) => e.scrollTop), sb = [...document.querySelectorAll('.sbody')].map((e) => e.scrollTop);
       if (menuView) UI.renderMenu();
       if (subView && UI.titleOn()) UI.titleSub(subView);
+      document.querySelectorAll('.sets').forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; });
+      document.querySelectorAll('.sbody').forEach((e, i) => { if (sb[i]) e.scrollTop = sb[i]; });
     },
 
     // ── 타이틀 ──
@@ -259,7 +259,6 @@
     const v = OPTS[key][i][0];
     if (key === 'screenMode') return BB.Display.setFullscreen(v === 'fullscreen');
     S.set(key, v);
-    if (key === 'screenSize' || key === 'ui') BB.Display.fit();
     UI.applySettings(); UI.inv();
   }
   function rebind(a, slot, btn) {
@@ -314,10 +313,10 @@
     if (ds.close !== undefined) return UI.closeModal();
     if (ds.i !== undefined) return UI.pick(+ds.i);
     if (ds.t) return UI.titleAct(ds.t);
-    if (ds.tab) { setTab = ds.tab; return UI.rerender(); }
+    if (ds.tab) { setTab = ds.tab; UI.rerender(); document.querySelectorAll('.sets, .sbody').forEach((e) => (e.scrollTop = 0)); return; }
     if (ds.set) { setOption(ds.set, +ds.v); return UI.rerender(); }
     if (ds.bind) { const [a, s] = ds.bind.split(':'); return rebind(a, +s, t); }
-    if (ds.preview) { BB.Audio.unlock(); BB.Audio.play(ds.preview); return setTimeout(UI.rerender, 50); }
+    if (ds.preview) { BB.Audio.unlock(); BB.Audio.play(ds.preview); document.querySelectorAll('[data-preview]').forEach((b) => b.classList.toggle('on', b.dataset.preview === ds.preview)); return; }   // 창을 다시 그리지 않고 표시만 바꾼다 (스크롤·창이 흔들리지 않게)
     if (ds.sfx) { BB.Audio.unlock(); return BB.Audio.sfx(ds.sfx, { surface: 'wood' }); }
     if (ds.cat) { invCat = ds.cat; return UI.renderPanel(); }
     if (ds.sort) {

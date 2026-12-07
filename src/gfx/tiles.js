@@ -133,14 +133,17 @@
       if (Math.abs(tt - 0.5) < 0.06 || Math.abs(ss - 0.5) < 0.05) return C.w1;
       return n > 0.8 ? C.y3 : ss < 0.5 ? C.y2 : C.y1; // 따뜻한 창문 불빛
     }
-    if (deco === 'door' && t > 0.24 && t < 0.78 && sy > h - 72) { // 문 높이 72 (캐릭터 64px)
-      const tt = (t - 0.24) / 0.54, ss = (sy - (h - 72)) / 72;
-      if (ss < 0.12 && Math.abs(tt - 0.5) > Math.sqrt(Math.max(0, 0.25 - ((0.12 - ss) / 0.12) ** 2 * 0.25))) return null;
-      if (tt < 0.08 || tt > 0.92) return C.w0;
-      if (Math.abs(ss - 0.3) < 0.025 || Math.abs(ss - 0.78) < 0.025) return C.k0;
-      if (tt > 0.74 && tt < 0.8 && Math.abs(ss - 0.55) < 0.03) return C.y2;
-      const pl = Math.floor(tt * 4);
-      return tt * 4 - pl < 0.12 ? C.w1 : n > 0.85 ? C.w4 : C.w3;
+    if (deco === 'door' && t > 0.06 && t < 0.94 && sy > h - 74) { // 문: 벽 한 칸 거의 전체 폭 · 높이 74 (캐릭터 64px) · 나무 문틀 + 문지방
+      const tt = (t - 0.06) / 0.88, ss = (sy - (h - 74)) / 74;
+      if (ss < 0.1 && Math.abs(tt - 0.5) > Math.sqrt(Math.max(0, 0.25 - ((0.1 - ss) / 0.1) ** 2 * 0.25))) return null;   // 위쪽 둥근 아치
+      if (tt < 0.05 || tt > 0.95) return C.w0;                                     // 문틀 바깥선
+      if (tt < 0.13 || tt > 0.87 || ss < 0.05) return n > 0.8 ? C.w3 : C.w2;      // 문틀
+      if (ss > 0.965) return C.w1;                                                 // 문지방
+      const it = (tt - 0.13) / 0.74;                                               // 문짝 안쪽 좌표
+      if (Math.abs(ss - 0.3) < 0.022 || Math.abs(ss - 0.78) < 0.022) return C.k0;  // 쇠띠
+      if (it > 0.76 && it < 0.86 && Math.abs(ss - 0.55) < 0.03) return C.y2;      // 손잡이
+      const pl = Math.floor(it * 4);
+      return it * 4 - pl < 0.12 ? C.w1 : n > 0.85 ? C.w4 : C.w3;
     }
     if (deco === 'shelf' && t > 0.15 && t < 0.85 && sy > top + 10 && sy < top + 30) {
       const ss = sy - top - 10;

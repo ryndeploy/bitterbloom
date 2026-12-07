@@ -86,7 +86,7 @@ BB.Maps = {
       { type: 'barstool', x: 10, y: 11, seat: 'u' }, { type: 'barstool', x: 11, y: 11, seat: 'u' },
       // 홀
       { type: 'sign', x: 19, y: 1, id: 'sign' }, { type: 'clock', x: 14, y: 1 }, { type: 'plant', x: 25, y: 1 }, { type: 'bigplant', x: 13, y: 16 },
-      { type: 'candelabra', x: 18, y: 1 }, { type: 'candelabra', x: 25, y: 12 }, { type: 'sideboard', x: 25, y: 16 },
+      { type: 'sideboard', x: 25, y: 16 },
       { type: 'rtable', x: 16, y: 4 }, { type: 'chair', x: 15, y: 4, seat: 'r' }, { type: 'chair', x: 17, y: 4, seat: 'l' }, { type: 'chair', x: 16, y: 3, seat: 'd' }, { type: 'chair', x: 16, y: 5, seat: 'u' },
       { type: 'rtable', x: 23, y: 5 }, { type: 'chair', x: 22, y: 5, seat: 'r' }, { type: 'chair', x: 24, y: 5, seat: 'l' }, { type: 'chair', x: 23, y: 6, seat: 'u' },
       { type: 'rtable', x: 16, y: 9 }, { type: 'chair', x: 15, y: 9, seat: 'r' }, { type: 'chair', x: 17, y: 9, seat: 'l' }, { type: 'chair', x: 16, y: 8, seat: 'd' }, { type: 'chair', x: 16, y: 10, seat: 'u' },
