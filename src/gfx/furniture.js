@@ -422,18 +422,199 @@
   }
 
   // ── 주방 문 (닫힘 → 열림 3프레임) ──────────────────────────
-  function kdoor(frame) {   // 기둥·상인방은 캐릭터(64px)보다 높게, 문짝은 허리~가슴 높이의 스윙 도어
+  function kdoor(frame, rot) {   // 기둥·상인방은 캐릭터(64px)보다 높게, 문짝은 허리~가슴 높이의 스윙 도어
     const t = T(124);
+    const sw = (q) => (rot ? q.map(([u, v]) => [v, u]) : q);
+    const cube = (t, u0, v0, u1, v1, z0, z1, top, side) => P.prism(t.g, { ox: t.ox, oy: t.oy, pts: sw([[u0, v0], [u1, v0], [u1, v1], [u0, v1]]), z0, z1, top, side });
+    const leafP = (pts, z0, z1, top, side) => P.prism(t.g, { ox: t.ox, oy: t.oy, pts: sw(pts), z0, z1, top, side });
     const post = (x, y, f, tt, s) => (f.nu > f.nv ? C.w1 : h(x, y, 2) > 0.85 ? C.w4 : C.w3);
     cube(t, 0.3, 0.0, 0.7, 0.12, 0, 76, C.w4, post);
     cube(t, 0.3, 0.88, 0.7, 1.0, 0, 76, C.w4, post);
     cube(t, 0.3, 0.0, 0.7, 1.0, 70, 76, (x, y) => (h(x, y, 3) > 0.8 ? C.w5 : C.w4), (x, y, f, tt, s) => (s < 0.2 ? C.w4 : f.nu > f.nv ? C.w1 : C.w2));
     const leaf = (x, y, f, tt, s) => { if (f.nu < 0.01 && f.nv < 0.01) return C.w2; const n = h(x, y, 4); if (Math.abs(s - 0.25) < 0.04 || Math.abs(s - 0.75) < 0.04) return C.k0; return (tt * 3) % 1 < 0.1 ? C.w1 : f.nu > f.nv ? (n > 0.8 ? C.w3 : C.w2) : n > 0.8 ? C.w4 : C.w3; };
     const z0 = 10, z1 = 46;
-    if (frame === 0) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.46, 0.12], [0.54, 0.12], [0.54, 0.88], [0.46, 0.88]], z0, z1, top: C.w3, side: leaf });
-    if (frame === 1) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.46, 0.12], [0.54, 0.12], [0.98, 0.62], [0.9, 0.66]], z0, z1, top: C.w3, side: leaf });
-    if (frame === 2) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.5, 0.12], [1.22, 0.12], [1.22, 0.2], [0.5, 0.2]], z0, z1, top: C.w3, side: leaf });
+    if (frame === 0) leafP([[0.46, 0.12], [0.54, 0.12], [0.54, 0.88], [0.46, 0.88]], z0, z1, C.w3, leaf);
+    if (frame === 1) leafP([[0.46, 0.12], [0.54, 0.12], [0.98, 0.62], [0.9, 0.66]], z0, z1, C.w3, leaf);
+    if (frame === 2) leafP([[0.5, 0.12], [1.22, 0.12], [1.22, 0.2], [0.5, 0.2]], z0, z1, C.w3, leaf);
     P.outline(t.g); return t.g;
+  }
+
+
+  // ── 식당 v2 가구 ─────────────────────────────────────────
+  const circle = (cu, cv, r, n = 16) => Array.from({ length: n }, (_, i) => [cu + Math.cos((i / n) * Math.PI * 2) * r, cv + Math.sin((i / n) * Math.PI * 2) * r]);
+  const candle = (t, z) => {
+    const p = scr(t, 0.5, 0.5, z);
+    P.rect(t.g, p[0] - 2, p[1] - 8, 4, 7, (x) => (x > p[0] ? C.c0 : C.c1));
+    P.rect(t.g, p[0] - 4, p[1] - 1, 8, 2, C.k1); P.set(t.g, p[0] + 1, p[1] - 6, C.c2);
+  };
+  // 둥근 테이블: 가운데 기둥 + 둥근 상판
+  function rtable() {
+    const t = T(70);
+    P.prism(t.g, { ox: t.ox, oy: t.oy, pts: circle(0.5, 0.5, 0.2, 10), z0: 0, z1: 3, top: C.w1, side: sh(C.w1, C.w0) });
+    cube(t, 0.45, 0.45, 0.55, 0.55, 3, 17, null, sh(C.w2, C.w0));
+    P.prism(t.g, { ox: t.ox, oy: t.oy, pts: circle(0.5, 0.5, 0.44), z0: 17, z1: 21,
+      top: (x, y, u, v) => { const d = Math.hypot(u - 0.5, v - 0.5); return d > 0.4 ? C.w3 : (u * 5) % 1 < 0.07 ? C.w3 : h(x, y, 4) > 0.9 ? C.w5 : C.w4; },
+      side: (x, y, f, tt, s) => (s < 0.3 ? C.w3 : f.nu > f.nv ? C.w1 : C.w2) });
+    candle(t, 21);
+    P.outline(t.g); return t.g;
+  }
+  // 천 덮은 사각 테이블 (별실)
+  function ltable() {
+    const t = T(70);
+    cube(t, 0.08, 0.08, 0.92, 0.92, 2, 20,
+      (x, y, u, v) => (Math.abs(u - v) < 0.14 ? (Math.abs(u - v) > 0.1 ? C.y1 : C.r1) : h(x, y, 2) > 0.92 ? C.c1 : C.c2),
+      (x, y, f, tt, s) => { if (s > 0.86) return f.nu > f.nv ? C.r0 : C.r1; if ((tt * 6) % 1 < 0.12) return C.c0; return f.nu > f.nv ? C.c0 : C.c1; });
+    for (const [a, b] of [[0.1, 0.1], [0.84, 0.1], [0.1, 0.84], [0.84, 0.84]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 2, null, sh(C.w1, C.w0));
+    candle(t, 20);
+    P.outline(t.g); return t.g;
+  }
+  // 의자: dir = 테이블 쪽 방향. 등받이는 반대편
+  function chair(dir, staff) {
+    const t = T(76);
+    const seat = staff ? C.w3 : C.r2, seatD = staff ? C.w1 : C.r0;
+    const back = { r: [0.18, 0.2, 0.28, 0.8], l: [0.72, 0.2, 0.82, 0.8], d: [0.2, 0.18, 0.8, 0.28], u: [0.2, 0.72, 0.8, 0.82] }[dir];
+    const drawBack = () => {
+      cube(t, back[0], back[1], back[2], back[3], 15, 40, C.w3, (x, y, f, tt, s) => (s < 0.12 ? C.w4 : staff ? (f.nu > f.nv ? C.w1 : C.w2) : s < 0.7 && s > 0.2 && tt > 0.2 && tt < 0.8 ? C.r1 : f.nu > f.nv ? C.w1 : C.w2));
+    };
+    const behind = dir === 'r' || dir === 'd';
+    if (behind) drawBack();
+    for (const [a, b] of [[0.2, 0.2], [0.74, 0.2], [0.2, 0.74], [0.74, 0.74]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 14, null, sh(C.w2, C.w0));
+    cube(t, 0.18, 0.18, 0.82, 0.82, 14, 18, (x, y) => (h(x, y, 3) > 0.88 ? C.r3 : seat), sh(staff ? C.w2 : C.r1, seatD));
+    if (!behind) { // 앞쪽 등받이는 낮게 (앉은 손님을 가리지 않게)
+      cube(t, back[0], back[1], back[2], back[3], 18, 28, C.w3, (x, y, f, tt, s) => (s < 0.15 ? C.w4 : f.nu > f.nv ? C.w1 : C.w2));
+    }
+    P.outline(t.g); return t.g;
+  }
+  // 바 의자: 높은 둥근 좌석
+  function barstool() {
+    const g = P.make(64, 64), by = 48;
+    [[27, by - 1], [37, by - 1], [30, by + 2], [34, by + 2]].forEach(([x, y]) => P.rect(g, x, y - 24, 2, 24, (xx) => (xx % 2 ? C.w0 : C.w1)));
+    P.rect(g, 27, by - 10, 12, 1, C.w2);
+    P.ellipse(g, 32, by - 25, 8, 4, C.w1);
+    P.ellipse(g, 32, by - 27, 8, 4, (x, y) => (x < 30 ? C.r3 : h(x, y, 3) > 0.85 ? C.r3 : C.r2));
+    P.outline(g); return g;
+  }
+  // 바 카운터: along = 'v'(세로로 이어짐) | 'u'(가로) | 'c'(모서리)
+  function counter(along) {
+    const t = T(80);
+    const [u0, v0, u1, v1] = along === 'v' ? [0.12, 0, 0.88, 1] : along === 'u' ? [0, 0.12, 1, 0.88] : [0, 0, 0.88, 0.88];
+    cube(t, u0 + 0.04, v0 + (along === 'u' ? 0.04 : 0), u1 - 0.04, v1 - (along === 'u' ? 0.04 : 0), 0, 28, null, (x, y, f, tt, s) => {
+      if (s > 0.9) return C.w0;
+      const pl = (tt * 2) % 1;
+      if (pl < 0.08 || pl > 0.92 || s < 0.12 || s > 0.82) return f.nu > f.nv ? C.w0 : C.w1;
+      return f.nu > f.nv ? (h(x, y, 2) > 0.85 ? C.w2 : C.w1) : h(x, y, 2) > 0.85 ? C.w3 : C.w2;
+    });
+    cube(t, u0, v0, u1, v1, 28, 32, (x, y, u, v) => (h(x, y, 6) > 0.93 ? C.w4 : ((along === 'u' ? v : u) * 6) % 1 < 0.08 ? C.w1 : C.w2), (x, y, f, tt, s) => (s < 0.4 ? C.y0 : f.nu > f.nv ? C.w0 : C.w1));
+    P.outline(t.g); return t.g;
+  }
+  // 그릇장: 유리문 안에 접시
+  function dishcab() {
+    const t = T(110);
+    cube(t, 0.08, 0.2, 0.92, 0.85, 0, 70, (x, y) => (h(x, y, 2) > 0.85 ? C.w3 : C.w2), (x, y, f, tt, s) => {
+      if (f.nu > f.nv) return (s * 4) % 1 < 0.06 ? C.w0 : C.w1;
+      if (s < 0.06) return C.w4;
+      if (s > 0.62) { if (s > 0.94 || Math.abs(tt - 0.5) < 0.03 || (s - 0.62) * 3 % 1 < 0.06) return C.w1; return Math.abs(tt - 0.45) < 0.03 && s > 0.7 && s < 0.8 ? C.y2 : C.w2; }
+      if (tt < 0.07 || tt > 0.93 || Math.abs(tt - 0.5) < 0.025) return C.w1;
+      const row = Math.floor((s - 0.06) / 0.19), fs = ((s - 0.06) / 0.19) % 1;
+      if (fs > 0.86) return C.w3;                                    // 선반
+      const k = ((tt - 0.07) / 0.86) * 5 % 1;
+      if (fs > 0.25 && Math.abs(k - 0.5) < 0.38) return k < 0.3 ? C.c2 : (row % 2 ? C.b1 : C.c1); // 세워 둔 접시
+      return C.n0;
+    });
+    P.outline(t.g); return t.g;
+  }
+  // 냄비 걸이
+  function potrack() {
+    const t = T(108);
+    cube(t, 0.12, 0.42, 0.2, 0.58, 0, 70, C.w3, sh(C.w2, C.w0));
+    cube(t, 0.8, 0.42, 0.88, 0.58, 0, 70, C.w3, sh(C.w2, C.w0));
+    cube(t, 0.12, 0.46, 0.88, 0.54, 64, 68, C.k2, sh(C.k1, C.k0));
+    cube(t, 0.16, 0.3, 0.84, 0.7, 8, 11, C.w3, sh(C.w2, C.w1));
+    [[0.3, 'pot', C.y0], [0.5, 'pan', C.k1], [0.7, 'pot', C.k1]].forEach(([u, k, col]) => {
+      const p = scr(t, u, 0.5, 64); P.rect(t.g, p[0], p[1], 1, 5, C.k0);
+      if (k === 'pot') { P.rect(t.g, p[0] - 5, p[1] + 5, 11, 9, (x) => (x < p[0] - 1 ? col : C.k0)); P.rect(t.g, p[0] - 6, p[1] + 5, 13, 2, C.k2); }
+      else { P.ellipse(t.g, p[0], p[1] + 12, 6, 6, (x) => (x < p[0] ? C.k1 : C.k0)); P.rect(t.g, p[0], p[1] + 4, 1, 3, C.w1); }
+    });
+    // 아래 선반의 그릇
+    const q = scr(t, 0.5, 0.5, 11); P.ellipse(t.g, q[0] - 6, q[1] - 2, 5, 2.5, C.c1); P.ellipse(t.g, q[0] + 6, q[1] - 2, 4, 2, C.b1);
+    P.outline(t.g); return t.g;
+  }
+  // 항아리 선반 (낮고 넓다)
+  function jarshelf() {
+    const t = T(84);
+    for (const [a, b] of [[0.08, 0.25], [0.86, 0.25], [0.08, 0.75], [0.86, 0.75]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 40, C.w3, sh(C.w2, C.w0));
+    for (let i = 0; i < 3; i++) {
+      const z = 2 + i * 18;
+      cube(t, 0.06, 0.22, 0.94, 0.84, z, z + 2, C.w4, sh(C.w3, C.w1));
+      if (i === 2) break;
+      for (let k = 0; k < 3; k++) {
+        const p = scr(t, 0.22 + k * 0.28, 0.6, z + 2), col = [C.t1, C.y0, C.r1, C.m1][(i * 3 + k) % 4], hh = 9 + ((i + k) % 2) * 3;
+        P.ellipse(t.g, p[0], p[1] - hh / 2, 4.5, hh / 2, (x) => (x < p[0] - 1 ? col : x > p[0] + 2 ? C.o : col));
+        P.rect(t.g, p[0] - 3, p[1] - hh - 2, 6, 2, C.c1); P.set(t.g, p[0] - 2, p[1] - hh / 2 - 1, C.c2);
+      }
+    }
+    P.outline(t.g); return t.g;
+  }
+  // 괘종시계
+  function clock() {
+    const t = T(132);
+    cube(t, 0.28, 0.3, 0.72, 0.7, 0, 12, C.w2, sh(C.w2, C.w0));
+    cube(t, 0.32, 0.34, 0.68, 0.66, 12, 72, C.w2, (x, y, f, tt, s) => {
+      if (f.nu > f.nv) return C.w0;
+      if (tt > 0.25 && tt < 0.75 && s > 0.2 && s < 0.85) { if (tt < 0.3 || tt > 0.7 || s < 0.24 || s > 0.81) return C.y0; const pe = Math.abs(tt - 0.5) < 0.05 && s < 0.65; const bob = Math.hypot(tt - 0.5, (s - 0.68) * 1.2) < 0.1; return bob ? C.y2 : pe ? C.y1 : C.n0; }
+      return h(x, y, 2) > 0.88 ? C.w3 : C.w1;
+    });
+    cube(t, 0.26, 0.28, 0.74, 0.72, 72, 94, C.w3, (x, y, f, tt, s) => {
+      if (f.nu > f.nv) return C.w0;
+      const d = Math.hypot(tt - 0.5, (s - 0.5) * 1.3);
+      if (d < 0.32) { if (d > 0.27) return C.y1; const ang = Math.atan2(s - 0.5, tt - 0.5); if (d < 0.2 && (Math.abs(ang + 1.57) < 0.18 || Math.abs(ang) < 0.25 && d < 0.14)) return C.o; return C.c2; }
+      return C.w2;
+    });
+    cube(t, 0.24, 0.26, 0.76, 0.74, 94, 98, C.w4, sh(C.w3, C.w1));
+    P.outline(t.g); return t.g;
+  }
+  // 낮은 찬장 + 술병
+  function sideboard() {
+    const t = T(84);
+    cube(t, 0.1, 0.12, 0.9, 0.88, 0, 26, woodTop, (x, y, f, tt, s) => {
+      if (s > 0.9) return C.w0;
+      const k = (tt * 3) % 1;
+      if (k < 0.06 || s < 0.1) return f.nu > f.nv ? C.w0 : C.w1;
+      if (Math.abs(k - 0.5) < 0.06 && Math.abs(s - 0.3) < 0.05) return C.y2;
+      return wood(x, y, f, tt, s);
+    });
+    [[0.3, 0.4, C.m1], [0.45, 0.5, C.r1], [0.6, 0.35, C.t1], [0.7, 0.6, C.y0]].forEach(([u, v, col], i) => {
+      const p = scr(t, u, v, 26), hh = 12 + (i % 2) * 4;
+      P.rect(t.g, p[0] - 2, p[1] - hh, 4, hh, (x) => (x > p[0] ? C.o : col)); P.rect(t.g, p[0] - 1, p[1] - hh - 4, 2, 4, col); P.set(t.g, p[0] - 1, p[1] - hh + 3, C.c2);
+    });
+    P.outline(t.g); return t.g;
+  }
+  // 큰 화분 나무
+  function bigplant() {
+    const g = cylinder(64, 112, 10, 16, [C.t2, C.t1, C.t0], (x, y, s) => (Math.abs(s - 0.2) < 0.07 ? C.y0 : null), 92), R = P.rng(31);
+    P.rect(g, 31, 40, 3, 36, (x) => (x > 32 ? C.w0 : C.w1));
+    for (let i = 0; i < 240; i++) {
+      const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 20, x = 32 + Math.cos(a) * r * 1.05, y = 34 + Math.sin(a) * r * 0.85 - R() * 4;
+      const c = y < 26 ? (R() > 0.4 ? C.m3 : C.m2) : x > 36 ? (R() > 0.5 ? C.m1 : C.m0) : R() > 0.5 ? C.m2 : C.m1;
+      P.set(g, x, y, c); P.set(g, x + 1, y, c);
+    }
+    P.outline(g); return g;
+  }
+  // 곡물 자루 더미
+  function sacks() {
+    const g = P.make(64, 56), by = 40;
+    const sack = (cx, cy, rx, ry) => { P.ellipse(g, cx, cy, rx, ry, (x, y) => (x > cx + rx * 0.4 ? C.c0 : h(x, y, 5) > 0.88 ? C.c0 : C.c1)); P.rect(g, cx - 2, cy - ry - 2, 4, 3, C.w2); P.rect(g, cx - 3, cy - ry + 1, 6, 1, C.w1); };
+    sack(25, by - 7, 8, 8); sack(39, by - 7, 8, 8); sack(32, by - 17, 8, 8);
+    P.set(g, 31, by - 14, C.w1); P.set(g, 33, by - 13, C.w1);
+    P.outline(g); return g;
+  }
+  // 채소 상자
+  function vegcrate() {
+    const g = crate();
+    const R = P.rng(12);
+    for (let i = 0; i < 26; i++) { const x = 24 + R() * 16, y = 22 + R() * 6; const k = R(); P.ellipse(g, x, y, 2, 1.6, k > 0.66 ? C.r2 : k > 0.33 ? C.m2 : C.y1); }
+    for (let i = 0; i < 4; i++) { const x = 26 + i * 4; P.rect(g, x, 18, 1, 4, C.m3); }
+    P.outline(g); return g;
   }
 
   // ── 등록 ────────────────────────────────────────────────
@@ -452,7 +633,12 @@
     reg('bed', bed(), 60 / 84); reg('wardrobe', wardrobe()); reg('desk', desk()); reg('chest', chest()); reg('armchair', armchair()); reg('fireplace', fireplace());
     reg('tree0', tree(3), 112 / 128); reg('tree1', tree(9), 112 / 128); reg('lamppost', lamppost(), 92 / 100);
     reg('fence', fence()); reg('bush', bush(), 38 / 52); reg('stall', stall(), 86 / 110); reg('well', well(), 58 / 80);
-    for (let f = 0; f < 3; f++) reg('kdoor' + f, kdoor(f));
+    for (let f = 0; f < 3; f++) { reg('kdoor' + f, kdoor(f)); reg('kdoorh' + f, kdoor(f, true)); }
+    reg('rtable', rtable()); reg('ltable', ltable()); reg('barstool', barstool(), 48 / 64);
+    for (const d of ['r', 'l', 'd', 'u']) { reg('chair_' + d, chair(d)); reg('schair_' + d, chair(d, true)); }
+    reg('counter', counter('v')); reg('counterh', counter('u')); reg('counter_c', counter('c'));
+    reg('dishcab', dishcab()); reg('potrack', potrack()); reg('jarshelf', jarshelf()); reg('clock', clock());
+    reg('sideboard', sideboard()); reg('bigplant', bigplant(), 92 / 112); reg('sacks', sacks(), 40 / 56); reg('vegcrate', vegcrate());
     P.register(scene, 'lantern', lantern(), 'placeholder-prop');
     P.register(scene, 'pot_ov', potOverlay(), 'placeholder-prop');
     P.register(scene, 'pan_ov', panOverlay(), 'placeholder-prop');

@@ -26,7 +26,7 @@
     }
     standUp() { this.w.sitting = false; this.w.lift = 0; this.w.depthBias = 0; }
     sit() {
-      this.w.sitting = true; this.w.lift = 3; this.w.depthBias = 0.6;
+      this.w.sitting = true; this.w.lift = this.seat.lift || 3; this.w.depthBias = 0.6;
       this.w.faceTo(this.seat.table.x + 0.5, this.seat.table.y + 0.5); this.w.sync();
       if (this.state === 'in') { this.state = 'think'; this.timer = 1.4; }
       else if (this.state === 'back') this.startEating();
@@ -65,7 +65,7 @@
       const ok = this.goTo(spot.x, spot.y, () => {
         const tile = this.sys.buffetTileNear(spot); if (tile) this.w.faceTo(tile.x + 0.5, tile.y + 0.5);
         const it = this.scene.kitchen.takeFromBuffet(this.order);
-        if (!it) { this.state = 'back'; this.goTo(this.seat.x, this.seat.y, () => { this.w.sitting = true; this.w.lift = 3; this.w.depthBias = 0.6; this.state = 'wait'; this.bubble.setVisible(true); }); return; }
+        if (!it) { this.state = 'back'; this.goTo(this.seat.x, this.seat.y, () => { this.w.sitting = true; this.w.lift = this.seat.lift || 3; this.w.depthBias = 0.6; this.state = 'wait'; this.bubble.setVisible(true); }); return; }
         this.q = it.q; this.w.play('interact');
         this.scene.time.delayedCall(450, () => {
           if (this.dead) return;
@@ -142,7 +142,7 @@
     }
     buffetTileNear(spot) { return (this.scene.buffetTiles || []).find((t) => Math.abs(t.x - spot.x) + Math.abs(t.y - spot.y) === 1); }
     // 인테리어 분위기 점수
-    ambience() { return S.data.decor.restaurant.reduce((a, d) => a + ((BB.Decor[d.type] || {}).amb || 0), 0); }
+    ambience() { return (S.data.decor[this.scene.mapId] || []).reduce((a, d) => a + ((BB.Decor[d.type] || {}).amb || 0), 0); }
     patience() {
       const ev = S.data.dailyEvent && S.data.dailyEvent.id;
       return (80 + S.data.reputation * 0.2 + Math.min(30, this.ambience() * 1.5)) * (ev === 'rain' ? 1.3 : 1);

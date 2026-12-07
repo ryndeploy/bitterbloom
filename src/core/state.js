@@ -108,6 +108,7 @@
       return { version: VERSION, day: d.day, minute: Math.floor(d.minute), playTime: Math.floor(d.playTime), savedAt: Date.now(), map: d.player.map, place: BB.Maps[d.player.map] ? BB.Maps[d.player.map].name : d.player.map, money: d.money, wallet: d.wallet };
     },
     saveTo(id) {
+      if (BB.NOSAVE) return false;   // ?map=v2 미리보기: 저장 슬롯을 건드리지 않는다
       const ok = ls.set(KEY(id), JSON.stringify({ meta: S.meta(), data: S.data }));
       if (ok) { if (id !== 'auto') S.slot = id; S.savedPlay = S.data.playTime; BB.Bus.emit('saved', id); }
       return ok;

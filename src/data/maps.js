@@ -9,7 +9,16 @@ BB.ObjDefs = {
   register:  { tex: 'register', lights: [{ dx: 0, dy: -30, r: 28, kind: 'candle' }] },
   buffet:    { tex: 'buffet' },
   table:     { tex: 'table', lights: [{ dx: 0, dy: -29, r: 40, kind: 'candle', flame: [0, -29] }] },
-  stool:     { tex: 'stool', block: 2 },
+  stool:     { tex: 'stool', block: 2, lift: 3 },
+  // 식당 v2
+  kdoorh:    { tex: 'kdoorh0', door: true, frames: 'kdoorh' },
+  rtable:    { tex: 'rtable', table: 24, lights: [{ dx: 0, dy: -29, r: 40, kind: 'candle', flame: [0, -29] }] },
+  ltable:    { tex: 'ltable', table: 23, lights: [{ dx: 0, dy: -28, r: 40, kind: 'candle', flame: [0, -28] }] },
+  chair:     { tex: 'chair', bySeat: true, lift: 7, under: true }, schair: { tex: 'schair', bySeat: true, lift: 7, under: true },
+  barstool:  { tex: 'barstool', lift: 17, under: true },
+  counter:   { tex: 'counter', table: 34 }, counterh: { tex: 'counterh', table: 34 }, counter_c: { tex: 'counter_c', table: 34 },
+  dishcab:   { tex: 'dishcab' }, potrack: { tex: 'potrack' }, jarshelf: { tex: 'jarshelf' }, clock: { tex: 'clock' },
+  sideboard: { tex: 'sideboard' }, bigplant: { tex: 'bigplant' }, sacks: { tex: 'sacks' }, vegcrate: { tex: 'vegcrate' },
   bookshelf: { tex: 'bookshelf' }, plant: { tex: 'plant' }, bloomvase: { tex: 'bloomvase' }, statue: { tex: 'statue' },
   candelabra:{ tex: 'candelabra', lights: [{ dx: 0, dy: -56, r: 56, kind: 'candle', flames: [[-10, -51], [0, -55], [10, -51]] }] },
   sign:      { tex: 'sign_closed' },
@@ -29,7 +38,7 @@ BB.Maps = {
   //       v 돌벽 창문 · w 벽지벽 창문 · s 돌벽 선반 · f 벽지벽 액자
   //       , 주방 타일 · . 나무 바닥 · F 외벽 · l 불 켜진 창 외벽 · R 식당 문 · H 집 문 · c 자갈길 · g 풀밭
   restaurant: {
-    name: '비터블룸 식당', interior: true,
+    name: '비터블룸 식당', interior: true, restaurant: true,
     rows: [
       '##s#v####PfPwPfPDPwP',
       '#,,,,,,,I...........',
@@ -72,6 +81,74 @@ BB.Maps = {
     lanterns: [{ x: 5, y: 0 }, { x: 0, y: 2 }, { x: 11, y: 0 }, { x: 15, y: 0 }, { x: 0, y: 10 }, { x: 0, y: 14 }],
     doors: [{ x: 16, y: 0, to: 'alley', at: { x: 4, y: 1 }, label: '골목으로 나가기' }],
     spawn: { x: 16, y: 1 }, pay: { x: 12, y: 2 }, buffetSpots: [{ x: 11, y: 5 }, { x: 11, y: 6 }],
+    start: { x: 3.5, y: 3.5 },
+  },
+  // 새 식당 (시험 중: ?map=v2 로만 들어온다). i 안쪽 벽(두께 있음) · K 주방/창고 문 칸
+  restaurant_v2: {
+    name: '비터블룸 식당', interior: true, restaurant: true, playerSeats: true,
+    rows: [
+      '###s##v###sPPPPfPwPPDPPwPf',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      'v,,,,,,,,K................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      '#iiiKiiiii................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i.........ii..iii',
+      'd,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+      '#,,,,,,,,i................',
+    ],
+    staffZones: [{ x0: 1, y0: 1, x1: 8, y1: 7 }, { x0: 1, y0: 9, x1: 8, y1: 16 }, { x0: 10, y0: 1, x1: 11, y1: 9 }],
+    objects: [
+      // 주방
+      { type: 'fridge', x: 1, y: 1, id: 'fridge' }, { type: 'shelf', x: 2, y: 1, id: 'shelf' }, { type: 'toolrack', x: 3, y: 1, id: 'toolrack' },
+      { type: 'sink', x: 4, y: 1, id: 'sink' }, { type: 'worktable', x: 5, y: 1, id: 'work1' }, { type: 'potrack', x: 6, y: 1 },
+      { type: 'worktable', x: 7, y: 1, id: 'work4' }, { type: 'jarshelf', x: 8, y: 1 },
+      { type: 'stove', x: 1, y: 2, id: 'stove' }, { type: 'oven', x: 1, y: 3, id: 'oven' }, { type: 'worktable', x: 1, y: 4, id: 'work2' },
+      { type: 'cutting', x: 1, y: 5, id: 'cut1' }, { type: 'trash', x: 1, y: 7, id: 'trash' },
+      { type: 'cutting', x: 4, y: 4, id: 'cut2' }, { type: 'worktable', x: 5, y: 4, id: 'work3' }, { type: 'worktable', x: 4, y: 5 }, { type: 'vegcrate', x: 6, y: 5 },
+      { type: 'kdoor', x: 9, y: 4, id: 'kdoor' }, { type: 'kdoorh', x: 4, y: 8, id: 'sdoor' },
+      // 창고 + 직원 휴게 테이블
+      { type: 'crate', x: 1, y: 9 }, { type: 'sacks', x: 2, y: 9 }, { type: 'jarshelf', x: 3, y: 9 }, { type: 'shelf', x: 5, y: 9, id: 'shelf2' },
+      { type: 'barrel', x: 7, y: 9 }, { type: 'vegcrate', x: 8, y: 9 }, { type: 'barrel', x: 1, y: 10 }, { type: 'crate', x: 1, y: 15 },
+      { type: 'barrel', x: 1, y: 16 }, { type: 'sacks', x: 2, y: 16 }, { type: 'plant', x: 8, y: 16 },
+      { type: 'rtable', x: 5, y: 13, id: 'breaktable' },
+      { type: 'schair', x: 4, y: 13, seat: 'r', staff: true }, { type: 'schair', x: 6, y: 13, seat: 'l', staff: true }, { type: 'schair', x: 5, y: 12, seat: 'd', staff: true },
+      // 바 카운터
+      { type: 'dishcab', x: 10, y: 1 }, { type: 'dishcab', x: 11, y: 1 },
+      { type: 'counter', x: 12, y: 2 }, { type: 'register', x: 12, y: 3, id: 'register' }, { type: 'counter', x: 12, y: 4 },
+      { type: 'buffet', x: 12, y: 5, id: 'buffet' }, { type: 'buffet', x: 12, y: 6, id: 'buffet' },
+      { type: 'counter', x: 12, y: 7 }, { type: 'counter', x: 12, y: 8 }, { type: 'counter', x: 12, y: 9 }, { type: 'counter_c', x: 12, y: 10 },
+      { type: 'counterh', x: 11, y: 10 }, { type: 'counterh', x: 10, y: 10 },
+      { type: 'barstool', x: 13, y: 7, seat: 'l' }, { type: 'barstool', x: 13, y: 8, seat: 'l' }, { type: 'barstool', x: 13, y: 9, seat: 'l' },
+      { type: 'barstool', x: 10, y: 11, seat: 'u' }, { type: 'barstool', x: 11, y: 11, seat: 'u' },
+      // 홀
+      { type: 'sign', x: 19, y: 1, id: 'sign' }, { type: 'clock', x: 14, y: 1 }, { type: 'plant', x: 25, y: 1 }, { type: 'bigplant', x: 13, y: 16 },
+      { type: 'candelabra', x: 18, y: 1 }, { type: 'candelabra', x: 25, y: 12 }, { type: 'sideboard', x: 25, y: 16 },
+      { type: 'rtable', x: 16, y: 4 }, { type: 'chair', x: 15, y: 4, seat: 'r' }, { type: 'chair', x: 17, y: 4, seat: 'l' }, { type: 'chair', x: 16, y: 3, seat: 'd' }, { type: 'chair', x: 16, y: 5, seat: 'u' },
+      { type: 'rtable', x: 23, y: 5 }, { type: 'chair', x: 22, y: 5, seat: 'r' }, { type: 'chair', x: 24, y: 5, seat: 'l' }, { type: 'chair', x: 23, y: 6, seat: 'u' },
+      { type: 'rtable', x: 16, y: 9 }, { type: 'chair', x: 15, y: 9, seat: 'r' }, { type: 'chair', x: 17, y: 9, seat: 'l' }, { type: 'chair', x: 16, y: 8, seat: 'd' }, { type: 'chair', x: 16, y: 10, seat: 'u' },
+      { type: 'rtable', x: 21, y: 8 }, { type: 'chair', x: 20, y: 8, seat: 'r' }, { type: 'chair', x: 22, y: 8, seat: 'l' },
+      // 별실
+      { type: 'ltable', x: 22, y: 14 }, { type: 'chair', x: 21, y: 14, seat: 'r' }, { type: 'chair', x: 23, y: 14, seat: 'l' }, { type: 'chair', x: 22, y: 13, seat: 'd' }, { type: 'chair', x: 22, y: 15, seat: 'u' },
+      // 업그레이드로 추가되는 테이블
+      { type: 'rtable', x: 15, y: 14, req: ['tables', 1] }, { type: 'chair', x: 14, y: 14, seat: 'r', req: ['tables', 1] }, { type: 'chair', x: 16, y: 14, seat: 'l', req: ['tables', 1] }, { type: 'chair', x: 15, y: 13, seat: 'd', req: ['tables', 1] },
+      { type: 'rtable', x: 19, y: 14, req: ['tables', 2] }, { type: 'chair', x: 18, y: 14, seat: 'r', req: ['tables', 2] }, { type: 'chair', x: 19, y: 15, seat: 'u', req: ['tables', 2] },
+    ],
+    rugs: [{ x: 15, y: 3, w: 3, h: 3 }, { x: 15, y: 8, w: 3, h: 3 }, { x: 20, y: 1, w: 1, h: 5 }, { x: 21, y: 13, w: 3, h: 3 }],
+    lanterns: [{ x: 1, y: 0 }, { x: 8, y: 0 }, { x: 13, y: 0 }, { x: 21, y: 0 }, { x: 0, y: 2 }, { x: 0, y: 6 }, { x: 0, y: 10 }, { x: 0, y: 14 }],
+    doors: [
+      { x: 20, y: 0, to: 'alley', at: { x: 4, y: 1 }, label: '골목으로 나가기' },
+      { x: 0, y: 12, to: 'alley', at: { x: 4, y: 1 }, label: '뒷문 · 골목으로' },
+    ],
+    spawn: { x: 20, y: 1 }, pay: { x: 13, y: 3 }, buffetSpots: [{ x: 13, y: 5 }, { x: 13, y: 6 }],
     start: { x: 3.5, y: 3.5 },
   },
   home: {

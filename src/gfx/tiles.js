@@ -198,6 +198,35 @@
     return dark ? (n > 0.8 ? C.c0 : '#8a7a5c') : n > 0.85 ? C.c1 : n < 0.06 ? C.m1 : C.c0;
   }
 
+
+  // ── 칸막이 벽 v2: 두께가 보이는 얇은 벽 + 어두운 나무 윗장식 + 걸레받이 ──
+  // mask: 1 위(-v) · 2 오른쪽(+u) · 4 아래(+v) · 8 왼쪽(-u) 이웃과 이어짐. 끊긴 쪽은 마구리(끝단)로 마감
+  function innerWall(mask) {
+    const h = 56, H = h + 40, g = P.make(64, H), ox = 32, oy = H - 32;
+    const a = 0.33, b = 0.67;
+    const face = (x, y, f, t, s) => {
+      const sy = s * h, dark = f.nu > f.nv, n = nz(x, y, 7);
+      if (sy > h - 5) return sy > h - 1.5 ? C.o : dark ? C.w0 : C.w1;          // 걸레받이
+      return paperCol(x, y, t, sy, h, dark, n);
+    };
+    const cap = (x, y, u, v) => (nz(x, y, 9) > 0.9 ? C.w3 : C.w2);
+    const capSide = (x, y, f) => (f.nu > f.nv ? C.w0 : C.w1);
+    const piece = (u0, v0, u1, v1) => {
+      P.prism(g, { ox, oy, pts: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], z0: 0, z1: h - 4, side: face });
+      P.prism(g, { ox, oy, pts: [[u0 - 0.03, v0 - 0.03], [u1 + 0.03, v0 - 0.03], [u1 + 0.03, v1 + 0.03], [u0 - 0.03, v1 + 0.03]], z0: h - 4, z1: h, top: cap, side: capSide });
+    };
+    // 뒤 → 앞 순서로 그려 겹침을 맞춘다
+    if (mask & 1) piece(a, 0, b, a);
+    if (mask & 8) piece(0, a, a, b);
+    piece(a, a, b, b);
+    if (mask & 2) piece(b, a, 1, b);
+    if (mask & 4) piece(a, b, b, 1);
+    // 끝단(이웃 없는 쪽)에 세운 기둥: 살짝 굵고 밝은 나무
+    if (mask === 0 || [1, 2, 4, 8].includes(mask)) P.prism(g, { ox, oy, pts: [[a - 0.04, a - 0.04], [b + 0.04, a - 0.04], [b + 0.04, b + 0.04], [a - 0.04, b + 0.04]], z0: 0, z1: h + 3, top: C.w3, side: (x, y, f, t, s) => (s < 0.06 ? C.w4 : f.nu > f.nv ? C.w1 : C.w2) });
+    P.outline(g);
+    return g;
+  }
+
   // ── 등록 ────────────────────────────────────────────────
   BB.buildTiles = function (scene) {
     const reg = (key, g, oy) => { P.register(scene, key, g, 'placeholder-tile'); BB.TexOrigin[key] = [0.5, oy != null ? oy : (g.h - 16) / g.h]; };
@@ -220,5 +249,6 @@
         reg(`wall_${st}_${deco}R`, wallBlock(81 + h, style, h, null, deco));
       }
     }
+    for (let m = 0; m < 16; m++) { const g = innerWall(m); P.register(scene, 'iwall' + m, g, 'placeholder-tile'); BB.TexOrigin['iwall' + m] = [0.5, (g.h - 16) / g.h]; }
   };
 })();

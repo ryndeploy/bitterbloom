@@ -220,7 +220,7 @@
       (ov.dirty || []).forEach((i) => i.destroy()); ov.dirty = [];
       for (const key of S.data.kitchen.dirty) {
         const [x, y] = key.split(',').map(Number), c = BB.Iso.toScreen(x + 0.5, y + 0.5);
-        ov.dirty.push(sc.add.image(Math.round(c.x + 6), Math.round(c.y - 24), 'icon_dirty_plate').setDepth(BB.Iso.depth(x + 0.5, y + 0.5) + 6));
+        ov.dirty.push(sc.add.image(Math.round(c.x + 6), Math.round(c.y - ((sc.tableTop && sc.tableTop[key]) || 24)), 'icon_dirty_plate').setDepth(BB.Iso.depth(x + 0.5, y + 0.5) + 6));
       }
     }
 

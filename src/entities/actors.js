@@ -41,7 +41,7 @@
     sitOn(seat) { this.seat = seat; this.u = seat.x + 0.5; this.v = seat.y + 0.5; this.dir = seat.dir; this.lift = seat.lift || 0; this.depthBias = 0.6; }
     // 마우스 클릭 이동: 칸 경로를 따라 걷고 도착하면 cb
     setRoute(path, cb) { this.route = path.slice(); this.routeCb = cb; if (this.seat) this.standUp(); }
-    standUp() { const ex = this.seat.exit; this.seat = null; this.lift = 0; this.depthBias = 0; if (ex) { this.u = ex.x + 0.5; this.v = ex.y + 0.5; } }
+    standUp() { const ex = this.seat.exit; if (this.seat.rec && this.seat.rec.occupant === 'player') this.seat.rec.occupant = null; this.seat = null; this.lift = 0; this.depthBias = 0; if (ex) { this.u = ex.x + 0.5; this.v = ex.y + 0.5; } }
     footstep(dist, running) {
       this.stepAcc = (this.stepAcc || 0) + dist;
       if (this.stepAcc >= (running ? 0.78 : 0.62)) { this.stepAcc = 0; BB.Audio && BB.Audio.sfx('step', { surface: this.scene.surfaceAt(this.u, this.v), run: running }); }

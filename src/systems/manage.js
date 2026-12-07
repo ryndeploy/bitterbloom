@@ -16,8 +16,8 @@
         items: [
           { label: '장부 보기', sub: '오늘과 지난 날의 수입·지출', onPick: () => this.ledgerMenu() },
           { label: '시설 업그레이드', sub: '주방 화력 · 저장고 · 테이블 · 간판 등', onPick: () => this.upgradeMenu() },
-          { label: '인테리어 상점', sub: '가구와 장식 구입 (보관함으로)', onPick: () => this.decorShop('restaurant') },
-          { label: '홀 꾸미기', sub: '보관 중인 장식을 배치하거나 치우기', onPick: () => this.placeMenu('restaurant') },
+          { label: '인테리어 상점', sub: '가구와 장식 구입 (보관함으로)', onPick: () => this.decorShop(this.scene.mapId) },
+          { label: '홀 꾸미기', sub: '보관 중인 장식을 배치하거나 치우기', onPick: () => this.placeMenu(this.scene.mapId) },
           { label: '가게 돈 ↔ 개인 지갑', sub: () => `가게 ${S.data.money}냥 · 지갑 ${S.data.wallet}냥`, onPick: () => this.transferMenu() },
         ],
       });
@@ -48,11 +48,12 @@
       S.addMoney(-cost, u.name, '시설 투자'); d.upgrades[k]++;
       if (k === 'bag') d.invMax = 8 + 2 * d.upgrades.bag;
       BB.Bus.emit('toast', `${u.name} 완료!`); BB.Bus.emit('inv');
-      if (k === 'tables' && this.scene.mapId === 'restaurant') this.scene.rebuildSoon = true;
+      if (k === 'tables' && this.scene.map.restaurant) this.scene.rebuildSoon = true;
     }
     decorShop(map) {
+      const kind = BB.Maps[map] && BB.Maps[map].restaurant ? 'restaurant' : map;   // 식당 맵들은 같은 장식 목록
       const home = map === 'home', purse = () => (home ? S.data.wallet : S.data.money);
-      const items = Object.entries(BB.Decor).filter(([, v]) => v.maps.includes(map)).map(([k, v]) => ({
+      const items = Object.entries(BB.Decor).filter(([, v]) => v.maps.includes(kind)).map(([k, v]) => ({
         icon: null, label: `${v.name} · ${v.price}냥`, sub: `분위기 +${v.amb}${v.light ? ' · 조명' : ''}${v.sit ? ' · 앉을 수 있음' : ''} · 보관 ${S.data.decorStock[k] || 0}개`,
         disabled: purse() < v.price, keep: true,
         onPick: () => {
@@ -65,8 +66,9 @@
     }
     placeMenu(map) {
       if (this.scene.mapId !== map) return BB.Bus.emit('toast', '그 장소에 있을 때만 꾸밀 수 있습니다.');
-      const items = [];
-      for (const [k, n] of Object.entries(S.data.decorStock)) if (n > 0 && BB.Decor[k] && BB.Decor[k].maps.includes(map)) items.push({ label: `${BB.Decor[k].name} 배치 (${n}개)`, sub: '마우스로 칸 선택 · 클릭/E 배치 · Esc 취소', onPick: () => this.scene.placer.begin(k) });
+      const items = [], kind = BB.Maps[map] && BB.Maps[map].restaurant ? 'restaurant' : map;
+      S.data.decor[map] = S.data.decor[map] || [];
+      for (const [k, n] of Object.entries(S.data.decorStock)) if (n > 0 && BB.Decor[k] && BB.Decor[k].maps.includes(kind)) items.push({ label: `${BB.Decor[k].name} 배치 (${n}개)`, sub: '마우스로 칸 선택 · 클릭/E 배치 · Esc 취소', onPick: () => this.scene.placer.begin(k) });
       S.data.decor[map].forEach((p, i) => items.push({ label: `${BB.Decor[p.type].name} 치우기`, sub: `(${p.x}, ${p.y}) → 보관함`, onPick: () => this.scene.placer.remove(i) }));
       if (!items.length) return BB.Bus.emit('toast', '배치할 장식이 없습니다. 먼저 구입하세요.');
       BB.UI.modal({ title: map === 'home' ? '집 꾸미기' : '홀 꾸미기', desc: '통로를 막는 곳에는 놓을 수 없습니다.', items });

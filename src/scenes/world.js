@@ -5,11 +5,13 @@
   const WALL = {
     '#': ['stone'], v: ['stone', 'window'], s: ['stone', 'shelf'], d: ['stone', 'door'],
     P: ['paper'], w: ['paper', 'window'], f: ['paper', 'frame'], D: ['paper', 'door'],
-    I: ['part'], F: ['facade'], l: ['facade', 'litwindow'], R: ['facade', 'door'], H: ['facade', 'door'],
+    I: ['part'], i: ['iw'], F: ['facade'], l: ['facade', 'litwindow'], R: ['facade', 'door'], H: ['facade', 'door'],
   };
   const FLOOR = { ',': 'floor_kitchen', K: 'floor_kitchen', '.': 'floor_wood', c: 'floor_cobble', g: 'floor_grass' };
   const SEAT_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
-  const FADE_TEX = ['tree0', 'tree1', 'stall', 'statue', 'bookshelf', 'kdoor0', 'kdoor1', 'kdoor2', 'wardrobe', 'fridge', 'fridge_open'];
+  const FACE = { r: 'right', l: 'left', d: 'down', u: 'up' };
+  const FADE_TEX = ['tree0', 'tree1', 'stall', 'statue', 'bookshelf', 'kdoor0', 'kdoor1', 'kdoor2', 'wardrobe', 'fridge', 'fridge_open',
+    'kdoorh0', 'kdoorh1', 'kdoorh2', 'dishcab', 'clock', 'bigplant', 'potrack'];
 
   BB.WALLCHARS = WALL; BB.FLOORCHARS = FLOOR;
   BB.WorldScene = class extends Phaser.Scene {
@@ -25,15 +27,15 @@
       this.cameras.main.setBackgroundColor(map.outdoor ? '#0a0f14' : '#07080f').setBounds(0, 0, worldW, worldH).setRoundPixels(true);
 
       this.lights = []; this.interactables = []; this.fades = []; this.handles = { base: [], decor: [] }; this.reqAdded = new Set();
-      this.buffetTiles = []; this.kdoor = null; this.signImg = null; this.vendor = null; this.busy = false; this.rebuildSoon = false; this.autoT = 0; this.hudT = 0;
+      this.buffetTiles = []; this.kdoors = []; this.tableTop = {}; this.meal = null; this.signImg = null; this.vendor = null; this.busy = false; this.rebuildSoon = false; this.autoT = 0; this.hudT = 0;
       this.kitchen = new BB.Kitchen(this);
       this.manage = new BB.Manage(this);
       this.placer = new BB.Placer(this);
-      this.customers = id === 'restaurant' ? new BB.Customers(this, map) : null;
+      this.customers = map.restaurant ? new BB.Customers(this, map) : null;
 
       this.buildFloor(map, W, H);
       this.buildWalls(map, W, H);
-      if (map.kitchen) { const k = map.kitchen; for (let y = k.y0; y <= k.y1; y++) for (let x = k.x0; x <= k.x1; x++) this.grid.staffOnly[y * W + x] = 1; }
+      for (const k of [map.kitchen, ...(map.staffZones || [])]) if (k) for (let y = k.y0; y <= k.y1; y++) for (let x = k.x0; x <= k.x1; x++) this.grid.staffOnly[y * W + x] = 1;
       for (const o of map.objects) if (!o.req) this.addObject(o, this.handles.base);
       this.syncReq();
       this.buildDecor();
@@ -106,6 +108,12 @@
         if (!w) continue;
         this.grid.set(x, y, 1);
         const face = this.faceOf(x, y), [st, deco] = w;
+        if (st === 'iw') {   // 안쪽 벽: 이웃(안쪽 벽 · 문 칸 · 바깥벽)과 이어지는 모양
+          const link = (xx, yy) => { const c = (map.rows[yy] || '')[xx]; return c === 'K' || (!!c && !!WALL[c]); };
+          const m = (link(x, y - 1) ? 1 : 0) | (link(x + 1, y) ? 2 : 0) | (link(x, y + 1) ? 4 : 0) | (link(x - 1, y) ? 8 : 0);
+          this.fades.push(this.addImg('iwall' + m, x + 0.5, y + 0.5, BB.Iso.depth(x + 0.5, y + 0.5) + 4));
+          continue;
+        }
         const key = deco ? `wall_${st}_${deco}${face}` : `wall_${st}${(x * 3 + y * 5) % 3}`;
         const img = this.addImg(key, x + 0.5, y + 0.5, BB.Iso.depth(x + 0.5, y + 0.5) + 4);
         if (st === 'part') this.fades.push(img);
@@ -133,8 +141,8 @@
       const def = BB.ObjDefs[o.type]; if (!def) return null;
       const w = def.w || 1, h = def.h || 1, cu = o.x + w / 2, cv = o.y + h / 2;
       const hd = { imgs: [], lights: [], inter: [], cells: [] };
-      const tex = o.type === 'sign' ? (S.data.open ? 'sign_open' : 'sign_closed') : def.tex;
-      const img = this.addImg(tex, cu, cv, BB.Iso.depth(cu, cv) + 5);
+      const tex = o.type === 'sign' ? (S.data.open ? 'sign_open' : 'sign_closed') : def.bySeat ? def.tex + '_' + o.seat : def.tex;
+      const img = this.addImg(tex, cu, cv, BB.Iso.depth(cu, cv) + (def.under ? 0.3 : 5));   // 의자: 앉은 사람(+0.6)보다 아래
       hd.imgs.push(img);
       if (FADE_TEX.includes(tex)) this.fades.push(img);
       for (let y = o.y; y < o.y + h; y++) for (let x = o.x; x < o.x + w; x++) { this.grid.set(x, y, def.door ? 3 : o.seat ? 2 : 1); hd.cells.push([x, y]); }
@@ -148,18 +156,22 @@
       }
       if (o.type === 'sign') this.signImg = img;
       if (o.type === 'buffet') this.buffetTiles.push({ x: o.x, y: o.y });
-      if (o.type === 'kdoor') this.kdoor = { x: o.x, y: o.y, img, t: 0 };
+      if (def.door) this.kdoors.push({ x: o.x, y: o.y, img, t: 0, pre: def.frames || 'kdoor' });
+      if (def.table) this.tableTop[o.x + ',' + o.y] = def.table;
       if (o.id && ['fridge', 'sink', 'stove', 'oven'].includes(o.id)) this.kitchen.register(o.id, img, o);
       if (o.id === 'sink') {
         const dr = this.add.sprite(Math.round(c.x - 3), Math.round(c.y - 34), 'drip').setOrigin(0.5, 0).setDepth(img.depth + 0.05).play('drip').setVisible(false);
         this.kitchen.overlays.drip = dr; hd.imgs.push(dr);
       }
-      const it = this.interactionFor(o);
-      if (it) { const e = { x: o.x, y: o.y, w, h, cx: cu, cy: cv, r: 1.2 + (Math.max(w, h) - 1) * 0.5, img, ...it }; this.interactables.push(e); hd.inter.push(e); }
-      if (o.seat && this.customers) {
+      let rec = null;
+      if (o.seat) {   // 좌석 기록: 손님(직원석 제외) · 플레이어가 함께 쓴다
         const d = SEAT_DIR[o.seat];
-        this.customers.addSeat(o.x, o.y, o.seat, { x: o.x + d[0], y: o.y + d[1] });
+        rec = { x: o.x, y: o.y, dir: o.seat, table: { x: o.x + d[0], y: o.y + d[1] }, lift: def.lift || 3, staff: !!o.staff, occupant: null };
+        if (this.customers && !o.staff) this.customers.seats.push(rec);
       }
+      const it = rec && this.map.playerSeats ? { label: () => (rec.occupant || this.player.seat ? null : rec.staff ? '휴게 의자 · 앉기' : '의자 · 앉기'), use: () => this.sitSeat(rec) } : this.interactionFor(o);
+      if (it) { const e = { x: o.x, y: o.y, w, h, cx: cu, cy: cv, r: 1.2 + (Math.max(w, h) - 1) * 0.5, img, ...it }; this.interactables.push(e); hd.inter.push(e); }
+      hd.seat = rec;
       (list || this.handles.base).push(hd);
       return hd;
     }
@@ -176,6 +188,7 @@
       hd.lights.forEach((l) => { l.glow.destroy(); this.lights = this.lights.filter((x) => x !== l); });
       this.interactables = this.interactables.filter((e) => !hd.inter.includes(e));
       hd.cells.forEach(([x, y]) => this.grid.set(x, y, 0));
+      if (hd.seat && this.customers) this.customers.seats = this.customers.seats.filter((r) => r !== hd.seat);
     }
     // 업그레이드로 해금된 오브젝트(테이블 등)
     syncReq() {
@@ -194,7 +207,7 @@
 
     // ── 상호작용 정의 ──
     interactionFor(o) {
-      const K = this.kitchen, M = this.manage, inR = this.mapId === 'restaurant';
+      const K = this.kitchen, M = this.manage, inR = !!this.map.restaurant;
       const t = (label, use) => ({ label: typeof label === 'function' ? label : () => label, use });
       const st = (sid) => { const ph = K.phase(sid); return ph.p === 'idle' ? '빔' : ph.p === 'cooking' ? `${ph.left}초` : ph.p === 'burnt' ? '탐!' : '완성'; };
       switch (o.type) {
@@ -210,7 +223,7 @@
         case 'buffet': return inR && t(() => `뷔페 진열대 (${S.data.kitchen.buffet.length}/${K.buffetMax()})`, () => K.buffetMenu());
         case 'register': return t('계산대 · 장부 / 업그레이드 / 인테리어', () => M.registerMenu());
         case 'sign': return t(() => (S.data.open ? '영업 표지판 · 영업 종료' : `영업 표지판 · 영업 시작 (${BB.Time.hoursLabel('restaurant')})`), () => this.toggleOpen());
-        case 'table': { const key = o.x + ',' + o.y; return inR && { label: () => (K.tableHasPlate(key) ? '테이블 · 빈 접시 치우기' : null), use: () => K.collectPlate(key) }; }
+        case 'table': case 'rtable': case 'ltable': case 'counter': case 'counterh': case 'counter_c': { const key = o.x + ',' + o.y; return inR && { label: () => (K.tableHasPlate(key) ? '테이블 · 빈 접시 치우기' : null), use: () => K.collectPlate(key) }; }
         case 'bed': return t('침대 · 잠자기', () => M.bedMenu());
         case 'wardrobe': return t('옷장 · 갈아입기', () => M.wardrobeMenu());
         case 'desk': return t('책상 · 장부 / 카탈로그 / 꾸미기', () => M.deskMenu());
@@ -226,6 +239,36 @@
       if (!exit) return;
       this.player.sitOn({ x: o.x, y: o.y, dir: 'down', lift: 5, exit });
       BB.Bus.emit('toast', '의자에 앉아 잠시 쉽니다. (움직이면 일어남)');
+    }
+    // 식당 의자에 앉기 (손님에게는 그동안 배정하지 않는다)
+    sitSeat(rec) {
+      if (rec.occupant) return;
+      const t = rec.table, opts = [[rec.x * 2 - t.x, rec.y * 2 - t.y], [rec.x + 1, rec.y], [rec.x - 1, rec.y], [rec.x, rec.y + 1], [rec.x, rec.y - 1]];
+      const e = opts.find(([x, y]) => this.grid.get(x, y) === 0);
+      if (!e) return BB.Bus.emit('toast', '일어날 자리가 없어 앉을 수 없습니다.');
+      rec.occupant = 'player';
+      this.player.sitOn({ x: rec.x, y: rec.y, dir: FACE[rec.dir], lift: rec.lift, exit: { x: e[0], y: e[1] }, rec });
+      BB.Bus.emit('toast', rec.staff ? '휴게 의자에 앉았습니다. E: 식사하기 · 움직이면 일어남' : '의자에 앉았습니다. E: 식사하기 · 움직이면 일어남');
+    }
+    seatMenu() {
+      const K = this.kitchen, items = [], iname = (id) => BB.Items[id].name;
+      if (this.meal) return BB.Bus.emit('toast', '식사 중입니다…');
+      S.data.inventory.forEach((it, i) => { if (BB.Items[it.id].kind === 'dish') items.push({ icon: it.id, label: `${iname(it.id)} 먹기`, sub: `가방 · ${BB.QualityName[it.q]}`, onPick: () => { const x = S.data.inventory[i]; if (x && x.id === it.id) { S.removeAt(i); this.startMeal(x); } } }); });
+      if (this.map.restaurant) S.data.kitchen.buffet.forEach((it) => items.push({ icon: it.id, label: `${iname(it.id)} 먹기`, sub: `뷔페 진열대 · ${BB.QualityName[it.q]}`, onPick: () => { const x = K.takeFromBuffet(it.id); if (x) this.startMeal(x); } }));
+      items.push({ label: '일어나기', sub: '자리에서 일어납니다', onPick: () => this.player.seat && this.player.standUp() });
+      BB.UI.modal({ title: '식사하기', desc: items.length > 1 ? '가방이나 뷔페 진열대의 요리를 먹으면 그냥 쉬는 것보다 피로가 더 많이 풀립니다.' : '먹을 요리가 없습니다. 가방이나 뷔페 진열대에 요리가 있어야 합니다.', items });
+    }
+    startMeal(it) {
+      const seat = this.player.seat; if (!seat) return;
+      const q = it.q || 0;
+      this.meal = { seat, left: 5, rate: (10 + q * 2) / 5, key: seat.rec ? seat.rec.table.x + ',' + seat.rec.table.y : null, name: BB.Items[it.id].name };
+      BB.Bus.emit('sfx', 'pickup');
+      BB.Bus.emit('toast', `${this.meal.name}을(를) 먹습니다…`);
+    }
+    endMeal(early) {
+      const m = this.meal; if (!m) return; this.meal = null;
+      if (m.key && this.tableTop[m.key] !== undefined) { S.data.kitchen.dirty.push(m.key); this.kitchen.refreshVisuals(); }
+      BB.Bus.emit('toast', early ? '식사를 마치지 못하고 일어났습니다.' : `${m.name}을(를) 다 먹었습니다. 피로가 풀립니다.`);
     }
     toggleOpen() {
       if (!S.data.open && !BB.Time.isOpenHours('restaurant')) return BB.Bus.emit('toast', `지금은 영업시간이 아닙니다. (${BB.Time.hoursLabel('restaurant')})`);
@@ -324,6 +367,7 @@
     // ── 상호작용 ──
     nearest() {
       const p = this.player;
+      if (p.seat && p.seat.rec && this.map.playerSeats) return this.seatTarget || (this.seatTarget = { label: () => (this.meal ? `식사 중… ${Math.ceil(this.meal.left)}초` : '의자 · 식사하기 / 일어나기'), use: () => this.seatMenu(), get cx() { return p.u; }, get cy() { return p.v; }, r: 9 });
       let best = null, bd = 1e9;
       const consider = (cx, cy, r, obj) => { const d = Math.hypot(p.u - cx, p.v - cy); if (d <= r && d < bd) { bd = d; best = obj; } };
       for (const it of this.interactables) if (it.label()) consider(it.cx, it.cy, it.r, it);
@@ -413,19 +457,19 @@
       const d = S.data, ev = d.dailyEvent && d.dailyEvent.id, night = BB.Time.outdoorDark() > 0.5, rain = ev === 'rain';
       const busy = this.customers ? Math.min(1, this.customers.active().length / 4) : 0;
       let music = this.mapId === 'home' ? 'home' : this.mapId === 'alley' ? 'town' : 'restaurant';
-      if (this.mapId === 'restaurant' && d.open && (ev === 'rush' || ev === 'rare')) music = 'event';
+      if (this.map.restaurant && d.open && (ev === 'rush' || ev === 'rare')) music = 'event';
       A.play(music);
       if (this.map.outdoor) A.setAmb({ rain: rain ? 1 : 0, wind: night ? 0.6 : 0.35, night: night ? 1 : 0.2 });
       else A.setAmb({ rain: rain ? 0.8 : 0, muffle: true, indoor: 1, fire: this.mapId === 'home' ? 1 : 0.3, busy });
     }
 
     // 주방 문: 플레이어(와 이후 직원)가 가까우면 열리고 멀어지면 닫힌다. 손님은 경로에서 제외
-    updateDoor(dt) {
-      const d = this.kdoor; if (!d) return;
+    updateDoor(dt) { for (const d of this.kdoors) this.updateOneDoor(d, dt); }
+    updateOneDoor(d, dt) {
       const cx = d.x + 0.5, cy = d.y + 0.5, near = [this.player].some((a) => Math.hypot(a.u - cx, a.v - cy) < 1.7);
       d.t = Math.max(0, Math.min(1, d.t + (near ? 1 : -1) * dt * 4));
       const f = d.t < 0.3 ? 0 : d.t < 0.75 ? 1 : 2;
-      if (d.f !== f) { if (d.f === 0 && f === 1) BB.Bus.emit('sfx', 'door'); d.f = f; d.img.setTexture('kdoor' + f); }
+      if (d.f !== f) { if (d.f === 0 && f === 1) BB.Bus.emit('sfx', 'door'); d.f = f; d.img.setTexture(d.pre + f); }
       this.grid.doorOpen[d.x + ',' + d.y] = d.t > 0.45;
     }
     updateFades(dt) {
@@ -446,6 +490,10 @@
       if (!this.busy) BB.Time.update(dt);
       BB.Kitchen.tick(dt);
       if (this.player.seat) S.addFatigue(-dt * 0.06);
+      if (this.meal) {
+        if (this.player.seat !== this.meal.seat) this.endMeal(true);
+        else { S.addFatigue(-dt * this.meal.rate); if ((this.meal.left -= dt) <= 0) this.endMeal(false); }
+      }
       const p = this.player;
       p.locked = this.busy || BB.UI.blocking() || this.placer.active && false;
       if (this.kitchen.prep) p.sync(); else p.update(dt);
@@ -469,7 +517,7 @@
       if (this.busy) return;
       const ps = S.data.player; ps.x = +p.u.toFixed(2); ps.y = +p.v.toFixed(2); ps.dir = p.dir; ps.map = this.mapId;
       const iv = S.settings.autosave;
-      if (iv > 0 && (this.autoT += dt) >= iv) { this.autoT = 0; S.autosave('주기'); }
+      if (iv > 0 && !BB.NOSAVE && (this.autoT += dt) >= iv) { this.autoT = 0; S.autosave('주기'); }
     }
   };
 })();
