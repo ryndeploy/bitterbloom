@@ -114,7 +114,7 @@
         if (deco === 'litwindow') this.addLight({ x: fp.x, y: fp.y + 6, r: 40, kind: 'window' }, this.handles.base);
       }
       for (const l of map.lanterns || []) {
-        const face = this.faceOf(l.x, l.y), p = this.wallFacePos(l.x, l.y, face, 40);
+        const face = this.faceOf(l.x, l.y), p = this.wallFacePos(l.x, l.y, face, 52);
         this.add.image(p.x, p.y, 'lantern').setOrigin(0.5, 0.2).setDepth(BB.Iso.depth(l.x + 1, l.y + 1));
         this.addLight({ x: p.x, y: p.y + 10, r: 56, kind: 'lantern' }, this.handles.base);
       }

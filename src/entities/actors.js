@@ -29,7 +29,7 @@
       const d = BB.Iso.depth(this.u, this.v) + this.depthBias;
       this.spr.setDepth(d); this.shadow.setDepth(d - 0.5);
     }
-    screenPos() { const p = BB.Iso.toScreen(this.u, this.v); return { x: p.x, y: p.y - 44 - this.lift }; }
+    screenPos() { const p = BB.Iso.toScreen(this.u, this.v); const cf = BB.CharFrame[this.key]; return { x: p.x, y: p.y - (cf && cf.head ? cf.head : 44) - this.lift }; }
     destroy() { this.spr.destroy(); this.shadow.destroy(); }
   }
   BB.Actor = Actor;

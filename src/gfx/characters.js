@@ -7,8 +7,8 @@
 
   // 동작: [프레임 수, 초당 프레임, 반복]
   BB.ANIMS = {
-    idle: [4, 3, true], walk: [6, 12, true], run: [6, 16, true], interact: [3, 10, false],
-    cook: [4, 7, true], chop: [4, 10, true], carry: [2, 2, true], carrywalk: [6, 12, true], sit: [2, 1.5, true],
+    idle: [4, 3, true], walk: [4, 8, true], run: [4, 11, true], interact: [3, 10, false],
+    cook: [4, 7, true], chop: [4, 10, true], carry: [2, 2, true], carrywalk: [4, 8, true], sit: [2, 1.5, true],
   };
   const ORDER = Object.keys(BB.ANIMS);
   const START = {}; let total = 0;

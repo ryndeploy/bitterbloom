@@ -133,9 +133,9 @@
       if (Math.abs(tt - 0.5) < 0.06 || Math.abs(ss - 0.5) < 0.05) return C.w1;
       return n > 0.8 ? C.y3 : ss < 0.5 ? C.y2 : C.y1; // 따뜻한 창문 불빛
     }
-    if (deco === 'door' && t > 0.24 && t < 0.78 && sy > h - 44) {
-      const tt = (t - 0.24) / 0.54, ss = (sy - (h - 44)) / 44;
-      if (ss < 0.16 && Math.abs(tt - 0.5) > Math.sqrt(Math.max(0, 0.25 - ((0.16 - ss) / 0.16) ** 2 * 0.25))) return null;
+    if (deco === 'door' && t > 0.24 && t < 0.78 && sy > h - 72) { // 문 높이 72 (캐릭터 64px)
+      const tt = (t - 0.24) / 0.54, ss = (sy - (h - 72)) / 72;
+      if (ss < 0.12 && Math.abs(tt - 0.5) > Math.sqrt(Math.max(0, 0.25 - ((0.12 - ss) / 0.12) ** 2 * 0.25))) return null;
       if (tt < 0.08 || tt > 0.92) return C.w0;
       if (Math.abs(ss - 0.3) < 0.025 || Math.abs(ss - 0.78) < 0.025) return C.k0;
       if (tt > 0.74 && tt < 0.8 && Math.abs(ss - 0.55) < 0.03) return C.y2;
@@ -211,7 +211,7 @@
     for (let m = 0; m < 16; m++) reg('rug' + m, rugTile(m), 0.5);
     reg('edge_l', edgeSlab('l'), 18 / 48); reg('edge_r', edgeSlab('r'), 18 / 48);
     reg('edge_lo', edgeSlab('l', true), 18 / 48); reg('edge_ro', edgeSlab('r', true), 18 / 48);
-    const styles = { stone: 64, paper: 64, part: 44, facade: 84 };
+    const styles = { stone: 80, paper: 80, part: 44, facade: 84 };  // 64px 캐릭터 기준 벽 높이
     for (const st in styles) {
       const style = st === 'part' ? 'paper' : st, h = styles[st];
       for (let i = 0; i < 3; i++) reg(`wall_${st}${i}`, wallBlock(60 + i * 7 + h, style, h, null, null));

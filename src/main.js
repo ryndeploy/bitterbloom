@@ -5,12 +5,14 @@
 
   class Boot extends Phaser.Scene {
     constructor() { super('boot'); }
+    preload() { BB.preloadSheets(this); }
     create() {
       BB.buildTiles(this);
       BB.buildFurniture(this);
       BB.buildFx(this);
       BB.buildIcons(this);
       BB.buildHero(this, 'player', 0);
+      BB.buildStaff(this);
       for (let i = 0; i < BB.CUSTOMER_LOOKS; i++) BB.buildCharacter(this, 'cust' + i, BB.CharacterLooks.customer(i), BB.CUSTOMER_ANIMS);
       if (BB.buildNPCs) BB.buildNPCs(this);
       BB.bootScene = this;

@@ -422,16 +422,17 @@
   }
 
   // ── 주방 문 (닫힘 → 열림 3프레임) ──────────────────────────
-  function kdoor(frame) {
-    const t = T(92);
+  function kdoor(frame) {   // 기둥·상인방은 캐릭터(64px)보다 높게, 문짝은 허리~가슴 높이의 스윙 도어
+    const t = T(124);
     const post = (x, y, f, tt, s) => (f.nu > f.nv ? C.w1 : h(x, y, 2) > 0.85 ? C.w4 : C.w3);
-    cube(t, 0.3, 0.0, 0.7, 0.12, 0, 44, C.w4, post);
-    cube(t, 0.3, 0.88, 0.7, 1.0, 0, 44, C.w4, post);
-    cube(t, 0.3, 0.0, 0.7, 1.0, 36, 44, (x, y) => (h(x, y, 3) > 0.8 ? C.w5 : C.w4), (x, y, f, tt, s) => (s < 0.2 ? C.w4 : f.nu > f.nv ? C.w1 : C.w2));
+    cube(t, 0.3, 0.0, 0.7, 0.12, 0, 76, C.w4, post);
+    cube(t, 0.3, 0.88, 0.7, 1.0, 0, 76, C.w4, post);
+    cube(t, 0.3, 0.0, 0.7, 1.0, 70, 76, (x, y) => (h(x, y, 3) > 0.8 ? C.w5 : C.w4), (x, y, f, tt, s) => (s < 0.2 ? C.w4 : f.nu > f.nv ? C.w1 : C.w2));
     const leaf = (x, y, f, tt, s) => { if (f.nu < 0.01 && f.nv < 0.01) return C.w2; const n = h(x, y, 4); if (Math.abs(s - 0.25) < 0.04 || Math.abs(s - 0.75) < 0.04) return C.k0; return (tt * 3) % 1 < 0.1 ? C.w1 : f.nu > f.nv ? (n > 0.8 ? C.w3 : C.w2) : n > 0.8 ? C.w4 : C.w3; };
-    if (frame === 0) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.46, 0.12], [0.54, 0.12], [0.54, 0.88], [0.46, 0.88]], z0: 0, z1: 36, top: C.w3, side: leaf });
-    if (frame === 1) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.46, 0.12], [0.54, 0.12], [0.98, 0.62], [0.9, 0.66]], z0: 0, z1: 36, top: C.w3, side: leaf });
-    if (frame === 2) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.5, 0.12], [1.22, 0.12], [1.22, 0.2], [0.5, 0.2]], z0: 0, z1: 36, top: C.w3, side: leaf });
+    const z0 = 10, z1 = 46;
+    if (frame === 0) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.46, 0.12], [0.54, 0.12], [0.54, 0.88], [0.46, 0.88]], z0, z1, top: C.w3, side: leaf });
+    if (frame === 1) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.46, 0.12], [0.54, 0.12], [0.98, 0.62], [0.9, 0.66]], z0, z1, top: C.w3, side: leaf });
+    if (frame === 2) P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.5, 0.12], [1.22, 0.12], [1.22, 0.2], [0.5, 0.2]], z0, z1, top: C.w3, side: leaf });
     P.outline(t.g); return t.g;
   }
 
