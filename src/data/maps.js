@@ -59,7 +59,7 @@ BB.Maps = {
       '#,,,,,,,,i................',
       '#,,,,,,,,i................',
     ],
-    staffZones: [{ x0: 1, y0: 1, x1: 8, y1: 7 }, { x0: 1, y0: 9, x1: 8, y1: 16 }, { x0: 10, y0: 1, x1: 11, y1: 9 }],
+    staffZones: [{ x0: 1, y0: 1, x1: 8, y1: 7 }, { x0: 1, y0: 9, x1: 8, y1: 16 }, { x0: 10, y0: 1, x1: 12, y1: 2 }, { x0: 10, y0: 1, x1: 11, y1: 9 }],
     objects: [
       // 주방
       { type: 'fridge', x: 1, y: 1, id: 'fridge' }, { type: 'shelf', x: 2, y: 1, id: 'shelf' }, { type: 'toolrack', x: 3, y: 1, id: 'toolrack' },
@@ -77,7 +77,8 @@ BB.Maps = {
       { type: 'schair', x: 4, y: 13, seat: 'r', staff: true }, { type: 'schair', x: 6, y: 13, seat: 'l', staff: true }, { type: 'schair', x: 5, y: 12, seat: 'd', staff: true },
       // 바 카운터
       { type: 'dishcab', x: 10, y: 1 }, { type: 'dishcab', x: 11, y: 1 },
-      { type: 'counter', x: 12, y: 2 }, { type: 'register', x: 12, y: 3, id: 'register' }, { type: 'counter', x: 12, y: 4 },
+      // (12,2)는 카운터 안쪽 ↔ 홀 통로 (주방에서 요리를 들고 나가는 길)
+      { type: 'register', x: 12, y: 3, id: 'register' }, { type: 'counter', x: 12, y: 4 },
       { type: 'buffet', x: 12, y: 5, id: 'buffet' }, { type: 'buffet', x: 12, y: 6, id: 'buffet' },
       { type: 'counter', x: 12, y: 7 }, { type: 'counter', x: 12, y: 8 }, { type: 'counter', x: 12, y: 9 }, { type: 'counter_c', x: 12, y: 10 },
       { type: 'counterh', x: 11, y: 10 }, { type: 'counterh', x: 10, y: 10 },

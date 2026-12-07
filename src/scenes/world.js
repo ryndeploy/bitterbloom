@@ -290,6 +290,13 @@
     }
 
     // ── 맵 이동 ──
+    // 문 칸으로 걸어 들어갔을 때 (플레이어 이동에서 호출)
+    walkIntoDoor(x, y) {
+      if (this.busy || this.player.locked) return false;
+      const d = (this.map.doors || []).find((o) => o.x === x && o.y === y && o.to);
+      if (!d) return false;
+      this.travel(d); return true;
+    }
     travel(d) {
       if (!d.to) return BB.Bus.emit('toast', `${d.label} — 마을 지도는 다음 단계에서 열립니다.`);
       if (this.customers && this.customers.active().length) BB.Bus.emit('toast', '가게를 비운 사이 손님들이 돌아갔습니다.');
@@ -377,7 +384,7 @@
       const p = this.player;
       if (p.seat && p.seat.rec && this.map.playerSeats) return this.seatTarget || (this.seatTarget = { label: () => (this.meal ? `식사 중… ${Math.ceil(this.meal.left)}초` : '의자 · 식사하기 / 일어나기'), use: () => this.seatMenu(), get cx() { return p.u; }, get cy() { return p.v; }, r: 9 });
       let best = null, bd = 1e9;
-      const consider = (cx, cy, r, obj) => { const d = Math.hypot(p.u - cx, p.v - cy); if (d <= r && d < bd) { bd = d; best = obj; } };
+      const consider = (cx, cy, r, obj) => { const d = Math.hypot(p.u - cx, p.v - cy); if (d > r) return; const e = d - (obj.door ? 0.15 : 0); if (e < bd) { bd = e; best = obj; } };   // 거리가 같으면 문이 우선
       for (const it of this.interactables) if (it.label()) consider(it.cx, it.cy, it.r, it);
       if (this.customers) for (const c of this.customers.waiting()) consider(c.w.u, c.w.v, 1.45, { cust: c, label: () => c.label(), use: () => c.serve(), cx: c.w.u, cy: c.w.v });
       return best;
