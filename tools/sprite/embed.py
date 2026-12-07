@@ -1,0 +1,16 @@
+# assets/ 의 시트·초상화 PNG → src/gfx/sprite_sheets.js (data URI, file:// 에서도 동작)
+# 사용: python3 tools/sprite/embed.py  (저장소 루트에서)
+import base64, os
+R=os.path.join(os.path.dirname(__file__),'..','..')
+SHEETS=[('hero0','player/hero0'),('hero1','player/hero1'),('hero2','player/hero2'),
+        ('staff_navy','staff/staff_navy'),('staff_brown','staff/staff_brown'),
+        ('npc_merchant','npc/npc_merchant'),('npc_woman','npc/npc_woman'),('npc_elder','npc/npc_elder')]
+PORTRAITS=['hero','merchant','woman','elder']
+def uri(p): return 'data:image/png;base64,'+base64.b64encode(open(os.path.join(R,p),'rb').read()).decode()
+L=['// 자동 생성 (tools/sprite/embed.py) — 48×72 캐릭터 시트·80×80 초상화를 data URI 로 담아 file:// 에서도 불러온다','BB.SPRITE_SHEETS = {']
+L+=[f"  {k}: '{uri('assets/sprites/'+p+'.png')}'," for k,p in SHEETS]
+L+=['};','BB.PORTRAITS = {']
+L+=[f"  {k}: '{uri('assets/portraits/p80_'+k+'.png')}'," for k in PORTRAITS]
+L+=['};','']
+open(os.path.join(R,'src/gfx/sprite_sheets.js'),'w').write('\n'.join(L))
+print('ok')

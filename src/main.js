@@ -15,6 +15,7 @@
       BB.buildStaff(this);
       for (let i = 0; i < BB.CUSTOMER_LOOKS; i++) BB.buildCharacter(this, 'cust' + i, BB.CharacterLooks.customer(i), BB.CUSTOMER_ANIMS);
       if (BB.buildNPCs) BB.buildNPCs(this);
+      if (BB.buildNPCSheets) BB.buildNPCSheets(this);
       BB.bootScene = this;
       this.scene.launch('title');
       BB.UI.showTitle();
@@ -33,7 +34,7 @@
     roundPixels: true,
     backgroundColor: '#07080f',
     scale: { mode: Phaser.Scale.NONE },
-    scene: [Boot, BB.WorldScene, BB.TitleScene],
+    scene: [Boot, BB.WorldScene, BB.TitleScene].concat(BB.NpcTestScene ? [BB.NpcTestScene] : []),
   }));
 
   // ── 화면: 창 모드/전체 화면 · 크기(자동 정수배/화면 맞춤/1×/2×/3×) · 창 크기 변화 ──

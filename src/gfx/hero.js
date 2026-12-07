@@ -13,6 +13,7 @@
   // 부트 preload 에서 원본 시트를 불러 둔다
   BB.preloadSheets = function (scene) {
     for (const [k, uri] of Object.entries(BB.SPRITE_SHEETS || {})) scene.load.image('sheet_' + k, uri);
+    for (const [k, uri] of Object.entries(BB.PORTRAITS || {})) scene.load.image('portrait_' + k, uri);   // 80×80 초상화
   };
 
   // 원본 시트 → 프레임이 나뉜 텍스처 + 동작 애니메이션
@@ -44,4 +45,7 @@
   // 직원: 남색 머리(staff_navy) · 갈색 머리(staff_brown)
   BB.STAFF_SPRITES = ['staff_navy', 'staff_brown'];
   BB.buildStaff = function (scene) { for (const k of BB.STAFF_SPRITES) buildSheet(scene, k, k); };
+  // NPC(상인·젊은 여성·노인): 같은 31프레임 레이아웃. 지금은 idle·walk 만 고유 프레임, 나머지 동작은 확장용
+  BB.NPC_SPRITES = ['npc_merchant', 'npc_woman', 'npc_elder'];
+  BB.buildNPCSheets = function (scene) { for (const k of BB.NPC_SPRITES) buildSheet(scene, k, k); };
 })();
