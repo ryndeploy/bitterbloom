@@ -31,10 +31,10 @@
     // 캔버스 위치·크기에 UI 레이어를 맞춘다. 글자 크기 = 캔버스 배율 × UI 크기 설정
     layout() {
       const cv = document.querySelector('#game canvas'); if (!cv) return;
-      const ui = $('ui'), vw = window.innerWidth, vh = window.innerHeight;
+      const ui = $('ui'), R = (BB.Display && BB.Display.rect) || cv.getBoundingClientRect();
       const zoom = (BB.Display && BB.Display.zoom) || 1;           // 논리 픽셀 1개 = CSS 픽셀 zoom 개
-      Object.assign(ui.style, { left: '0px', top: '0px', width: vw + 'px', height: vh + 'px' });
-      const r = { width: vw, zoom };
+      Object.assign(ui.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
+      const r = { width: R.width, zoom };
       const fs = Math.max(9, Math.round(5 * zoom * S.settings.ui));
       ui.style.fontSize = fs + 'px';
       ui.classList.toggle('small', fs < 12); ui.classList.toggle('tiny', r.width < 900);

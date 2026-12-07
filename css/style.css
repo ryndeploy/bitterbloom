@@ -168,11 +168,11 @@ button { font: inherit; color: inherit; }
 @keyframes blink { 50% { opacity: .3; } }
 
 /* ── 타이틀: 비 오는 골목 장면 위에 픽셀 로고와 메뉴 ── */
-#title { position: absolute; inset: 0; font-size: 1.45em; background: linear-gradient(90deg, rgba(5,7,14,.78) 0, rgba(5,7,14,.4) 36%, rgba(5,7,14,0) 58%), linear-gradient(0deg, rgba(5,7,14,.5) 0, rgba(5,7,14,0) 30%); }
-.t-logo { position: absolute; left: 6%; top: 8%; }
+#title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 7% 0 6% 6%; font-size: 1.45em; background: linear-gradient(90deg, rgba(5,7,14,.78) 0, rgba(5,7,14,.4) 36%, rgba(5,7,14,0) 58%), linear-gradient(0deg, rgba(5,7,14,.5) 0, rgba(5,7,14,0) 30%); }
+.t-logo { position: relative; flex: none; }
 #t-logo-img { display: block; image-rendering: pixelated; }
 .t-sub { margin: .6em 0 0 .4em; color: var(--c1); letter-spacing: .14em; font-size: 1.05em; text-shadow: calc(var(--z, 2) * 1px) calc(var(--z, 2) * 1px) 0 var(--o); }
-#t-menu { position: absolute; left: 6%; top: 38%; bottom: 7%; width: 11em; display: grid; grid-auto-rows: minmax(0, 3.2em); align-content: start; gap: calc(var(--z, 2) * 2px); }
+#t-menu { position: relative; margin-top: 1.6em; width: 11em; flex: 0 1 auto; min-height: 0; display: grid; grid-auto-rows: minmax(1.8em, 3.2em); grid-template-rows: repeat(5, minmax(1.8em, 3.2em)); align-content: start; gap: calc(var(--z, 2) * 2px); }
 #t-menu .btn { min-height: 3.2em; }
 #t-menu .btn { letter-spacing: .08em; min-height: 0; height: 100%; padding-top: 0; padding-bottom: 0; }
 #t-sub { font-size: .88em; position: absolute; left: 31%; top: 23%; width: 62%; max-height: 76%; overflow-x: hidden; overflow-y: auto; }
@@ -195,8 +195,8 @@ button { font: inherit; color: inherit; }
 
 /* 작은 창(캔버스 1배율 근처): 타이틀 글자와 메뉴를 줄여 화면 안에 모두 넣는다 */
 #ui.tiny #title { font-size: 1.12em; }
-#ui.tiny .t-logo { top: 6%; }
-#ui.tiny #t-menu { top: 36%; bottom: 5%; width: 12em; }
+#ui.tiny #title { padding-top: 5%; }
+#ui.tiny #t-menu { margin-top: 1em; width: 12em; }
 #ui.tiny #t-sub { left: 30%; top: 20%; width: 67%; max-height: 76%; }
 #ui.tiny .sv { height: 5em; }
 

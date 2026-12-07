@@ -42,7 +42,7 @@
     let body = '';
     if (setTab === 'graphics') {
       body = seg('screenMode', '화면 모드', BB.Display && !BB.Display.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '')
-        + seg('screenSize', '화면 크기', `지금 ${BB.Display.px}× · 화면 ${BB.VIEW_W}×${BB.VIEW_H} (창 전체를 채우고, 넓은 화면은 시야가 넓어집니다)`)
+        + seg('screenSize', '화면 크기', `지금 ${BB.Display.px}× · 화면 ${BB.VIEW_W}×${BB.VIEW_H} (항상 16:9 가로 화면, 남는 곳은 검은 띠)`)
         + seg('ui', 'UI 크기') + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
       const A = BB.Audio, cur = A && A.track && A.track.id;
