@@ -43,13 +43,15 @@ button { font: inherit; color: inherit; }
 .body { display: grid; gap: .5em; }
 .foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5em; margin-top: .3em; }
 .svs { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: calc(var(--z, 2) * 2px); }
-.sv { display: grid; grid-template-columns: 2.4em 1fr; grid-template-areas: 'n i' 'n r'; align-items: center; column-gap: .6em; row-gap: .15em; width: 100%; height: 4.6em; padding: .3em .6em .3em .2em; text-align: left; color: var(--c1); cursor: pointer;
+.sv { display: grid; grid-template-columns: 2.4em 1fr; grid-template-areas: 'n i' 'n r'; grid-template-rows: auto auto; align-items: center; column-gap: .6em; row-gap: .15em; width: 100%; height: 5.4em; padding: .2em .6em .2em .2em; align-content: center; text-align: left; color: var(--c1); cursor: pointer;
   background: none; border: calc(6px * var(--z, 2)) solid transparent; border-image: var(--sk-slot) 6 fill / calc(6px * var(--z, 2)) stretch; image-rendering: pixelated; }
 .sv .sn { font-size: 1.5em; color: var(--y3); text-align: center; text-shadow: calc(var(--z, 2) * 1px) calc(var(--z, 2) * 1px) 0 var(--o); }
 .sv .si, .sv .sr { display: grid; gap: .1em; }
 .sv .sr { text-align: left; grid-area: r; } .sv .sn { grid-area: n; } .sv .si { grid-area: i; }
 .sv .sr b { font-size: .9em; color: var(--c0); } .sv .sr small { font-size: .8em; }
-.sv .sr { display: flex; gap: .8em; flex-wrap: wrap; align-items: baseline; }
+.sv .sr { display: block; min-width: 0; }
+.sv .si, .sv .sr { min-width: 0; }
+.sv b, .sv small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
 .sv b { font-weight: normal; font-size: 1.1em; color: var(--c2); }
 .sv small { font-size: .85em; color: var(--c0); }
 .sv .empty { color: #5a6c82; letter-spacing: .3em; }
@@ -196,7 +198,7 @@ button { font: inherit; color: inherit; }
 #ui.tiny .t-logo { top: 6%; }
 #ui.tiny #t-menu { top: 36%; bottom: 5%; width: 12em; }
 #ui.tiny #t-sub { left: 30%; top: 20%; width: 67%; max-height: 76%; }
-#ui.tiny .sv { height: 4.2em; }
+#ui.tiny .sv { height: 5em; }
 
 /* 설정 창: 탭을 바꿔도 크기가 변하지 않는 고정 크기 + 내용만 스크롤 */
 #ui { word-break: keep-all; overflow-wrap: break-word; }

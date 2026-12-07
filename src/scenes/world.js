@@ -272,6 +272,8 @@
     // ── 조명: 어둠 위에서 광원 모양을 지우고(느린 밝기 흔들림), 따뜻한 빛을 더한다 ──
     buildLighting() {
       this.dark = this.add.renderTexture(0, 0, BB.VIEW_W, BB.VIEW_H).setOrigin(0).setScrollFactor(0).setDepth(20000);
+      const off = BB.Bus.on('viewresize', (v) => { if (this.dark && this.dark.scene) this.dark.resize(v.w, v.h); });
+      this.events.once('shutdown', off);
       this.masks = {};
       for (const r of [28, 40, 56, 80]) this.masks[r] = this.make.image({ key: 'lightmask' + r, add: false }).setOrigin(0.5);
       this.motes = [];

@@ -42,7 +42,7 @@
     let body = '';
     if (setTab === 'graphics') {
       body = seg('screenMode', '화면 모드', BB.Display && !BB.Display.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '')
-        + seg('screenSize', '화면 크기', `지금 ${BB.Display.px}× · 실제 ${BB.VIEW_W * BB.Display.px}×${BB.VIEW_H * BB.Display.px} 픽셀 (640×360 정수배, 남는 곳은 여백)`)
+        + seg('screenSize', '화면 크기', `지금 ${BB.Display.px}× · 화면 ${BB.VIEW_W}×${BB.VIEW_H} (창 전체를 채우고, 넓은 화면은 시야가 넓어집니다)`)
         + seg('ui', 'UI 크기') + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
       const A = BB.Audio, cur = A && A.track && A.track.id;
@@ -76,7 +76,7 @@
     else if (info.corrupt) { body = '<span class="si"><b>손상된 저장 데이터</b><small>다른 슬롯은 안전합니다</small></span><span class="sr"></span>'; if (mode === 'load') dis = 'disabled'; }
     else {
       const m = info.meta;
-      body = `<span class="si"><b>${m.day}일째 ${BB.Time.clock(m.minute)}</b><small>${esc(m.place || UI.mapName(m.map))} · 가게 ${m.money}냥</small></span><span class="sr"><b>플레이 ${UI.fmtPlay(m.playTime)}</b><small>${UI.fmtDate(m.savedAt)}</small></span>`;
+      body = `<span class="si"><b>${m.day}일째 ${BB.Time.clock(m.minute)}</b><small>${esc(m.place || UI.mapName(m.map))} · 가게 ${m.money}냥</small></span><span class="sr"><small>플레이 ${UI.fmtPlay(m.playTime)} · ${UI.fmtDate(m.savedAt)}</small></span>`;
     }
     if (mode === 'save' && id === 'auto') dis = 'disabled';
     return `<button class="sv${sel}${info.empty ? ' blank' : ''}" data-act="${mode === 'save' ? 'save' : 'pick'}:${id}" ${dis}><span class="sn${id === 'auto' ? ' au' : ''}">${name}</span>${body}</button>`;
@@ -117,7 +117,7 @@
     openSettings() {
       if (UI.titleOn() || UI.overlay() || UI.modalOpen() || confirmCfg) return;
       const sc = BB.scene; if (sc && (sc.busy || (sc.kitchen && sc.kitchen.prep) || (sc.placer && sc.placer.active))) return;
-      menuFromGear = true; setTab = 'graphics'; UI.menu('settings');
+      UI.menu('main');   // 톱니바퀴 = 일시정지 메뉴 (설정은 그 안의 '설정')
     },
     closeMenu() { menuFromGear = false; menuView = null; $('menu').hidden = true; UI.markClosed(); UI.syncPause(); if (BB.scene) BB.scene.updateAudio && BB.scene.updateAudio(); },
     renderMenu() {

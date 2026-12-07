@@ -31,20 +31,22 @@
     // 캔버스 위치·크기에 UI 레이어를 맞춘다. 글자 크기 = 캔버스 배율 × UI 크기 설정
     layout() {
       const cv = document.querySelector('#game canvas'); if (!cv) return;
-      const r = cv.getBoundingClientRect(), ui = $('ui');
-      Object.assign(ui.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-      const fs = Math.max(9, Math.round(5 * (r.width / BB.VIEW_W) * S.settings.ui));
+      const ui = $('ui'), vw = window.innerWidth, vh = window.innerHeight;
+      const zoom = (BB.Display && BB.Display.zoom) || 1;           // 논리 픽셀 1개 = CSS 픽셀 zoom 개
+      Object.assign(ui.style, { left: '0px', top: '0px', width: vw + 'px', height: vh + 'px' });
+      const r = { width: vw, zoom };
+      const fs = Math.max(9, Math.round(5 * zoom * S.settings.ui));
       ui.style.fontSize = fs + 'px';
       ui.classList.toggle('small', fs < 12); ui.classList.toggle('tiny', r.width < 900);
       // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)
       const dpr = window.devicePixelRatio || 1, ico = (em) => (16 * Math.max(1, Math.round((fs * em * dpr) / 16))) / dpr + 'px';
-      const z = (BB.Display && BB.Display.zoom) || r.width / BB.VIEW_W;
-      if (BB.Skin) { if (!BB.Skin.urls.btn) BB.Skin.build(); BB.Skin.apply(ui, r.width / BB.VIEW_W); const lg = $('t-logo-img'); if (lg && !lg.src) { const L = BB.Skin.logo(); lg.src = L.url; lg.dataset.w = L.w; } if (lg && lg.dataset.w) lg.style.width = lg.dataset.w * 1.7 * (r.width / BB.VIEW_W) + 'px'; }
+      const z = zoom;
+      if (BB.Skin) { if (!BB.Skin.urls.btn) BB.Skin.build(); BB.Skin.apply(ui, zoom); const lg = $('t-logo-img'); if (lg && !lg.src) { const L = BB.Skin.logo(); lg.src = L.url; lg.dataset.w = L.w; } if (lg && lg.dataset.w) lg.style.width = lg.dataset.w * 1.7 * zoom + 'px'; }
       const gi = $('gear').firstChild; if (gi && !gi.src && BB.Skin) gi.src = BB.Skin.gear();
       ui.style.setProperty('--ico', ico(1.6)); ui.style.setProperty('--ico-s', ico(1.2));
     },
     toUi(wx, wy) {
-      const cam = scene.cameras.main, z = $('ui').getBoundingClientRect().width / BB.VIEW_W;
+      const cam = scene.cameras.main, z = (BB.Display && BB.Display.zoom) || 1;
       return { x: (wx - cam.scrollX) * z, y: (wy - cam.scrollY) * z };
     },
 

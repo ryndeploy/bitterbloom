@@ -1,4 +1,4 @@
-// 부트: 텍스처 생성 → 타이틀 장면. 640×360 논리 해상도를 정수배(Nearest Neighbor)로 키워 픽셀을 선명하게 유지
+// 부트: 텍스처 생성 → 타이틀 장면. 창 전체를 정수배(Nearest Neighbor)로 채워 픽셀을 선명하게 유지
 (function () {
   const S = BB.State;
   S.migrateLegacy();
@@ -41,20 +41,27 @@
     // 화면 배율: "실제 모니터 픽셀" 기준 정수배만 쓴다 (디스플레이 배율 125%·150% 에서도 픽셀 크기가 일정).
     // 1280×720 → 2배, 1920×1080 → 3배, 2560×1440 → 4배. 남는 공간은 늘리지 않고 여백으로 둔다.
     px: 1,
+    // 창 전체를 쓴다: 배율 n(정수) 을 정하고 논리 해상도를 창 크기에 맞춘다 (남는 가장자리는 늘리지 않고 시야를 넓힌다).
     fit() {
       if (S.settings.screenSize === 'fill') S.settings.screenSize = 'auto';
       const s = S.settings.screenSize, dpr = window.devicePixelRatio || 1;
-      const W = Math.floor(window.innerWidth * dpr), H = Math.floor(window.innerHeight * dpr);
-      const max = Math.max(1, Math.floor(Math.min(W / BB.VIEW_W, H / BB.VIEW_H)));
-      const n = s === 'auto' ? max : Math.min(+s || max, max);   // 창보다 큰 배율은 고르지 않음
+      const W = Math.max(1, Math.floor(window.innerWidth * dpr)), H = Math.max(1, Math.floor(window.innerHeight * dpr));
+      // 기준(640×360)에 가장 가까운 정수배. 다만 시야가 너무 좁아지지 않게 가로 500 · 세로 300 이상은 유지
+      const near = Math.round(Math.min(W / BB.BASE_W, H / BB.BASE_H));
+      const max = Math.max(1, Math.min(near, Math.floor(H / 300), Math.floor(W / 500)));
+      const n = s === 'auto' ? max : Math.max(1, Math.min(+s || max, Math.floor(Math.min(W / 320, H / 180))));
       D.px = n; D.zoom = n / dpr;
-      game.scale.setZoom(D.zoom);
-      // 캔버스 위치도 실제 픽셀 경계에 맞춘다 (가운데 정렬 시 0.5픽셀 어긋남 방지)
+      const w = Math.ceil(W / n), h = Math.ceil(H / n);
       const cv = game.canvas;
-      if (cv) {
-        const l = Math.floor((W - BB.VIEW_W * n) / 2) / dpr, t = Math.floor((H - BB.VIEW_H * n) / 2) / dpr;
-        Object.assign(cv.style, { position: 'absolute', left: l + 'px', top: t + 'px', width: (BB.VIEW_W * n) / dpr + 'px', height: (BB.VIEW_H * n) / dpr + 'px', margin: '0' });
+      if (w !== BB.VIEW_W || h !== BB.VIEW_H) {
+        BB.VIEW_W = w; BB.VIEW_H = h;
+        game.scale.resize(w, h);
+        BB.Bus.emit('viewresize', { w, h });
       }
+      if (cv) Object.assign(cv.style, { position: 'absolute', left: '0px', top: '0px', width: (w * n) / dpr + 'px', height: (h * n) / dpr + 'px', margin: '0' });
+      game.scale.setZoom(D.zoom);
+      if (cv) Object.assign(cv.style, { position: 'absolute', left: '0px', top: '0px', width: (w * n) / dpr + 'px', height: (h * n) / dpr + 'px', margin: '0' });
+      if (BB.UI) BB.UI.layout();
       setTimeout(() => BB.UI && BB.UI.layout(), 20);
     },
     setFullscreen(on) {

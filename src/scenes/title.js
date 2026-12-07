@@ -64,20 +64,32 @@
       this.masks = {}; for (const r of [28, 40, 56, 80]) this.masks[r] = this.make.image({ key: 'lightmask' + r, add: false }).setOrigin(0.5);
       this.buildRain();
       this.buildFog();
+      const off = BB.Bus.on('viewresize', () => this.onView()); this.events.once('shutdown', off);
+      this.onView();
       this.cam.fadeIn(900, 0, 0, 0);
       BB.titleScene = this;
     }
 
+    // 창 크기가 바뀌면: 어둠·구름·안개·스카이라인을 새 폭에 맞추고 카메라를 다시 가운데로
+    onView() {
+      const w = BB.VIEW_W, h = BB.VIEW_H;
+      if (this.dark && this.dark.scene) this.dark.resize(w, h);
+      this.clouds.setSize(w, 60); this.skyline.setSize(w, 120);
+      for (const f of this.fog) f.setSize(w, 64);
+      const focus = BB.Iso.toScreen(7.5, 4.5);
+      this.cam.centerOn(Math.round(focus.x - 10), Math.round(focus.y - 70));
+    }
+
     // 남색 밤하늘(계단식 그라디언트) · 흐르는 구름 띠 · 먼 지붕 실루엣
     buildSky() {
-      const P = BB.px, w = BB.VIEW_W, h = 200;
+      const P = BB.px, w = 1920, h = 200;   // 하늘 텍스처는 가장 넓은 화면까지 덮도록 넉넉하게
       if (!this.textures.exists('t_sky')) {
         const g = P.make(w, h), bands = ['#070b18', '#0a1020', '#0d1528', '#101a30', '#132036', '#16263b', '#1a2c40', '#1d3243'];
         for (let y = 0; y < h; y++) { const k = Math.min(bands.length - 1, Math.floor((y / h) * bands.length + (P.hash(0, y, 3) - 0.5) * 0.6)); P.rect(g, 0, y, w, 1, bands[Math.max(0, k)]); }
-        for (let i = 0; i < 26; i++) P.set(g, Math.floor(P.hash(i, 1, 9) * w), Math.floor(P.hash(i, 2, 9) * 70), i % 5 ? '#3a4868' : '#8a98b8');
+        for (let i = 0; i < 70; i++) P.set(g, Math.floor(P.hash(i, 1, 9) * w), Math.floor(P.hash(i, 2, 9) * 70), i % 5 ? '#3a4868' : '#8a98b8');
         P.commit(g); P.register(this, 't_sky', g, 'title');
         const cl = P.make(w, 60);
-        for (let i = 0; i < 9; i++) { const cx = P.hash(i, 3, 4) * w, cy = 12 + P.hash(i, 4, 4) * 34; P.ellipse(cl, cx, cy, 40 + P.hash(i, 5, 4) * 60, 7 + P.hash(i, 6, 4) * 6, i % 2 ? '#1a2234' : '#151c2c'); }
+        for (let i = 0; i < 24; i++) { const cx = P.hash(i, 3, 4) * w, cy = 12 + P.hash(i, 4, 4) * 34; P.ellipse(cl, cx, cy, 40 + P.hash(i, 5, 4) * 60, 7 + P.hash(i, 6, 4) * 6, i % 2 ? '#1a2234' : '#151c2c'); }
         P.commit(cl); P.register(this, 't_cloud', cl, 'title');
         const sk = P.make(w, 120), dark = '#0b111c', mid = '#0e1622';
         let x = 0, s = 1;
@@ -92,9 +104,9 @@
         P.rect(sk, 300, 18, 8, 102, dark); P.poly(sk, [[296, 20], [304, -2], [312, 20]], dark);                      // 먼 종탑
         P.commit(sk); P.register(this, 't_skyline', sk, 'title');
       }
-      this.add.image(0, 0, 't_sky').setOrigin(0).setScrollFactor(0).setDepth(-30000);
+      this.skyImg = this.add.image(0, 0, 't_sky').setOrigin(0).setScrollFactor(0).setDepth(-30000);
       this.clouds = this.add.tileSprite(0, 8, BB.VIEW_W, 60, 't_cloud').setOrigin(0).setScrollFactor(0).setDepth(-29000).setAlpha(0.9);
-      this.add.image(0, 46, 't_skyline').setOrigin(0).setScrollFactor(0).setDepth(-28000);
+      this.skyline = this.add.tileSprite(0, 46, BB.VIEW_W, 120, 't_skyline').setOrigin(0).setScrollFactor(0).setDepth(-28000);
     }
     // 거리의 삶: 우산 쓴 행인 · 처마 밑 고양이 · 굴뚝 연기 · 물웅덩이 반사
     buildLife() {
