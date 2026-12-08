@@ -3,6 +3,10 @@
   const OPP = { left: 'right', right: 'left', up: 'down', down: 'up' };
   const VIA = { left: 'down', right: 'down', up: 'left', down: 'right' }; // 반대 방향 전환 시 거쳐 가는 방향
 
+  // 걸음 주기(두 걸음)당 화면 이동 거리(px): 옆모습은 보폭이 크게 보이고, 앞/뒷모습은 화면상 이동이 짧다.
+  // 실제 화면 속도 ÷ 주기 거리 = 초당 주기 → 6프레임 애니(기준 초당 1주기)의 timeScale
+  const CYCLE_PX = { walk: { side: 84, vert: 44 }, run: { side: 120, vert: 64 }, carrywalk: { side: 80, vert: 42 } };   // 걷기 약 3.3걸음/초 · 달리기 약 4.2걸음/초
+
   class Actor {
     constructor(scene, key, u, v, dir = 'down') {
       this.scene = scene; this.key = key; this.u = u; this.v = v; this.dir = dir; this.lift = 0; this.depthBias = 0;
@@ -38,15 +42,6 @@
     }
     screenPos() { const p = BB.Iso.toScreen(this.u, this.v); const cf = BB.CharFrame[this.key]; return { x: p.x, y: p.y - (cf && cf.head ? cf.head : 44) - this.lift }; }
     destroy() { this.spr.destroy(); this.shadow.destroy(); }
-  }
-  BB.Actor = Actor;
-
-  const WALK = 3.2, RUN = 5.6;   // 플레이어 이동 속도(칸/초)
-  // 걸음 주기(두 걸음)당 화면 이동 거리(px): 옆모습은 보폭이 크게 보이고, 앞/뒷모습은 화면상 이동이 짧다.
-  // 실제 화면 속도 ÷ 주기 거리 = 초당 주기 → 6프레임 애니(기준 초당 1주기)의 timeScale
-  const CYCLE_PX = { walk: { side: 84, vert: 44 }, run: { side: 120, vert: 64 }, carrywalk: { side: 80, vert: 42 } };   // 걷기 약 3.3걸음/초 · 달리기 약 4.2걸음/초
-  BB.Player = class extends Actor {
-    constructor(scene, u, v, dir) { super(scene, 'player', u, v, dir); this.r = 0.24; this.locked = false; this.action = null; this.turnT = 0; this.wantDir = dir; this.seat = null; }
     // 이번 프레임에 실제로 움직인 칸 거리(du, dv) → 걷기 애니 재생 배율
     stepRate(anim, du, dv, dt) {
       if (!BB.CharFrame[this.key + '_walk6']) return Math.hypot(du, dv) / dt / 2.6;
@@ -71,6 +66,12 @@
       this.settle = 0; this.rate = 0;
       this.play(name);
     }
+  }
+  BB.Actor = Actor;
+
+  const WALK = 3.2, RUN = 5.6;   // 플레이어 이동 속도(칸/초)
+  BB.Player = class extends Actor {
+    constructor(scene, u, v, dir) { super(scene, 'player', u, v, dir); this.r = 0.24; this.locked = false; this.action = null; this.turnT = 0; this.wantDir = dir; this.seat = null; }
     // 작업 동작: anim 재생 후 dur 초 뒤 해제
     act(anim, dur, cb) { this.action = { anim, t: dur, cb }; this.play(anim); }
     sitOn(seat) { this.seat = seat; this.u = seat.x + 0.5; this.v = seat.y + 0.5; this.dir = seat.dir; this.lift = seat.lift || 0; this.depthBias = 0.6; }
@@ -163,14 +164,14 @@
     constructor(scene, key, u, v) { super(scene, key, u, v, 'down'); this.path = []; this.speed = 2.0; this.onArrive = null; this.carry = false; this.sitting = false; }
     walkTo(path, cb) { this.path = path ? path.slice() : []; this.onArrive = cb; if (!path) cb && cb(false); }
     step(dt) {
-      if (!this.path.length) { this.play(this.sitting ? 'sit' : this.carry ? 'carry' : 'idle'); this.sync(); return; }
+      if (!this.path.length) { if (this.sitting) this.play('sit'); else this.stopAnim(this.carry ? 'carry' : 'idle', dt); this.sync(); return; }
       const t = this.path[0], tu = t.x + 0.5, tv = t.y + 0.5;
       const du = tu - this.u, dv = tv - this.v, dist = Math.hypot(du, dv), mv = this.speed * dt;
       this.faceTo(tu, tv);
       if (dist <= mv) {
         this.u = tu; this.v = tv; this.path.shift();
         if (!this.path.length) { const cb = this.onArrive; this.onArrive = null; this.play(this.carry ? 'carry' : 'idle'); cb && cb(true); }
-      } else { this.u += (du / dist) * mv; this.v += (dv / dist) * mv; this.play(this.carry ? 'carrywalk' : 'walk', this.speed / 2.4); }
+      } else { this.u += (du / dist) * mv; this.v += (dv / dist) * mv; this.moveAnim(this.carry ? 'carrywalk' : 'walk', (du / dist) * mv, (dv / dist) * mv, dt); }
       this.sync();
     }
   };

@@ -5,7 +5,9 @@ R=os.path.join(os.path.dirname(__file__),'..','..')
 SHEETS=[('hero0','player/hero0'),('hero1','player/hero1'),('hero2','player/hero2'),
         ('staff_navy','staff/staff_navy'),('staff_brown','staff/staff_brown'),
         ('hero0_walk','player/hero0_walk'),('hero1_walk','player/hero1_walk'),('hero2_walk','player/hero2_walk'),
-        ('npc_merchant','npc/npc_merchant'),('npc_woman','npc/npc_woman'),('npc_elder','npc/npc_elder')]
+        ('npc_merchant','npc/npc_merchant'),('npc_woman','npc/npc_woman'),('npc_elder','npc/npc_elder'),
+        ('staff_navy_walk','staff/staff_navy_walk'),('staff_brown_walk','staff/staff_brown_walk'),
+        ('npc_merchant_walk','npc/npc_merchant_walk'),('npc_woman_walk','npc/npc_woman_walk'),('npc_elder_walk','npc/npc_elder_walk')]
 PORTRAITS=['hero','merchant','woman','elder']
 def uri(p): return 'data:image/png;base64,'+base64.b64encode(open(os.path.join(R,p),'rb').read()).decode()
 L=['// 자동 생성 (tools/sprite/embed.py) — 48×72 캐릭터 시트·80×80 초상화를 data URI 로 담아 file:// 에서도 불러온다','BB.SPRITE_SHEETS = {']

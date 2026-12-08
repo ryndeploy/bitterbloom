@@ -25,8 +25,9 @@
   }
 
   // ── 동작별 관절 계산 ──
+  let N6 = 0;   // 6프레임 걷기 생성 중이면 6 (보폭도 넓힌다)
   function pose(anim, i, side) {
-    const n = BB.ANIMS[anim][0], ph = (i / n) * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+    const n = N6 || BB.ANIMS[anim][0], ph = (i / n) * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
     const p = { bob: 0, lean: 0, hipY: 36, legs: null, arms: null, item: null, sit: false, armsBack: false };
     const walkLike = (amp, lift, armAmp, armY, bobAmp, bentArms) => {
       p.bob = -Math.round((1 - Math.abs(s)) * bobAmp);
@@ -46,7 +47,7 @@
     };
     switch (anim) {
       case 'idle': still(); p.bob = i >= 2 ? 1 : 0; p.armDy = i >= 2 ? 1 : 0; p.legBob = false; break;
-      case 'walk': walkLike(4, 2, 3, 2, 1, false); break;
+      case 'walk': N6 ? walkLike(6, 2, 4, 2, 1, false) : walkLike(4, 2, 3, 2, 1, false); break;
       case 'run': walkLike(6, 3, 4, 3, 2, true); p.lean = side ? -1 : 0; break;
       case 'carrywalk': walkLike(4, 2, 0, 0, 1, 'carry'); p.item = 'plate'; break;
       case 'carry': still(); p.bob = i ? 1 : 0; p.arms = side ? [{ hx: -6, hy: 30 + (i ? 1 : 0), near: true }, { hx: -5, hy: 31 }] : [{ hx: 12, hy: 30 + (i ? 1 : 0) }, { hx: 20, hy: 30 + (i ? 1 : 0) }]; p.item = 'plate'; break;
@@ -178,16 +179,32 @@
         P.blit(sheet, g, (START[a] + i) * 32, d * 48);
       }
     });
+    // 걷기 계열은 6프레임(딛기·무게 싣기·엇갈림)을 따로 그려 시트 오른쪽에 붙인다
+    const W6 = anims.filter((a) => a === 'walk' || a === 'run' || a === 'carrywalk');
+    const wide = P.make(32 * (total + W6.length * 6), 48 * 4);
+    P.blit(wide, sheet, 0, 0);
+    N6 = 6;
+    BB.DIRS.forEach((dir, d) => W6.forEach((a, ai) => {
+      for (let i = 0; i < 6; i++) { let g = drawFrame(o, dir === 'right' ? 'left' : dir, a, i); if (dir === 'right') g = P.mirror(g); P.blit(wide, g, (total + ai * 6 + i) * 32, d * 48); }
+    }));
+    N6 = 0;
     if (scene.textures.exists(key)) { for (const a of ORDER) for (const dir of BB.DIRS) scene.anims.remove(`${key}_${a}_${dir}`); }
-    const tex = P.register(scene, key, sheet, 'placeholder-character');
-    for (let d = 0; d < 4; d++) for (let f = 0; f < total; f++) tex.add(d * total + f, 0, f * 32, d * 48, 32, 48);
+    const tex = P.register(scene, key, wide, 'placeholder-character');
+    // 프레임 이름: 기존 번호(BB.frameOf 와 같음) 그대로 + 6프레임 걷기는 4×total 뒤에 이어 붙인 번호
+    const W0 = 4 * total;
+    for (let d = 0; d < 4; d++) {
+      for (let f = 0; f < total; f++) tex.add(d * total + f, 0, f * 32, d * 48, 32, 48);
+      for (let f = 0; f < W6.length * 6; f++) tex.add(W0 + d * 18 + f, 0, (total + f) * 32, d * 48, 32, 48);
+    }
     BB.DIRS.forEach((dir, d) => {
       for (const a of anims) {
-        const [n, fps, rep] = BB.ANIMS[a];
-        const frames = Array.from({ length: n }, (_, i) => ({ key, frame: d * total + START[a] + i }));
-        scene.anims.create({ key: `${key}_${a}_${dir}`, frames, frameRate: fps, repeat: rep ? -1 : 0 });
+        const [n, fps, rep] = BB.ANIMS[a], k6 = W6.indexOf(a);
+        const frames = k6 >= 0 ? Array.from({ length: 6 }, (_, i) => ({ key, frame: W0 + d * 18 + k6 * 6 + i }))
+          : Array.from({ length: n }, (_, i) => ({ key, frame: d * total + START[a] + i }));
+        scene.anims.create({ key: `${key}_${a}_${dir}`, frames, frameRate: k6 >= 0 ? 6 : fps, repeat: rep ? -1 : 0 });
       }
     });
+    BB.CharFrame[key + '_walk6'] = true;
   };
   BB.drawCharFrame = drawFrame; // 디버그·미리보기용
   BB.frameOf = (anim, dir, i = 0) => BB.DIRS.indexOf(dir) * total + START[anim] + i;
