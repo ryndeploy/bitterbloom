@@ -1,9 +1,11 @@
 # 걷기·달리기·들고 걷기 프레임 생성 (8프레임 × 4방향)
-# 원칙: 원본 도트는 다시 그리거나 비틀지 않는다. 다리·손 조각을 통째로 1px 단위로만 옮긴다
-#  → 외곽선·음영이 끊기거나 새 검은 줄이 생기지 않는다. 대신 8프레임으로 촘촘하게 움직인다.
-#  - 다리: 옷단 아래 보이는 다리(정강이+신발)를 통째로 앞뒤(옆모습)·위아래(정면/뒷모습)로 이동, 앞으로 나가는 발은 들어 올림
-#  - 손: 손 조각을 1px 이동하고, 비켜난 자리는 이동 반대쪽 이웃 픽셀로 채운다 (물건을 든 손은 고정)
-#  - 상체: 발을 딛고 무게를 싣는 순간만 1px 내려감
+# 원칙: 원본 도트만 쓴다. 새 외곽선·새 픽셀을 그리지 않고, 얼굴·머리·옷은 그대로 둔다.
+#  - 다리: 두 다리가 원래 떨어져 있는 줄(split) 아래만 움직인다. 그 위(가랑이·옷단)는 원본 그대로.
+#          길게 = 다리 윗부분의 한 줄(양쪽 외곽선 포함)을 복제, 짧게(들기) = 그 줄을 뺀다 → 외곽선·발목·신발이 끊기지 않음
+#          옆모습 보폭 = split 줄에서 0px, 1줄 내려갈 때마다 1px씩 비스듬히 → 몸에 붙은 채 1px 계단으로 이어짐
+#  - 신발(아래 BOOT줄)은 픽셀 그대로 통째로 이동
+#  - 손: 손 조각 1px 이동, 비켜난 자리는 이동 반대쪽 원래 픽셀로 채움 (물건을 든 손은 고정)
+#  - 무게 싣는 순간 상체 1px 내려감 → 딛고 있는 다리는 1줄 짧아짐(발은 땅에 그대로)
 # 사용: python3 tools/sprite/walk.py [시트...]  → assets/sprites/<dir>/<name>_walk.png  (열: walk 0-7 · run 8-15 · carrywalk 16-23)
 import os, sys, math
 from PIL import Image
@@ -13,146 +15,139 @@ DIRS = ['down', 'left', 'right', 'up']
 COL = {'idle': 0, 'carry': 26}        # 원본 시트의 기본 프레임 열 (characters.js ANIMS 순서)
 OUTLINE = (24, 18, 30, 255)
 N = 8
+BOOT = 4                              # 신발 줄 수 (늘이고 줄이는 데 쓰지 않는 아래쪽 줄)
 
-# 캐릭터별 설정
-#  top: 이 줄부터 아래가 다리 (위는 옷이 덮음) · hands: 흔드는 손 영역 (x0,y0,x1,y1) · stride: 보폭 배율
-#  feet: 치마 아래 발만 보임
-HERO = dict(top={'down': 58, 'left': 59, 'right': 59, 'up': 55},
+# 캐릭터별 다리: 방향 → (갈라지는 줄, [(다리 A x0, x1), (다리 B x0, x1)])  · 범위 밖(바구니·지팡이)은 몸과 함께 고정
+# hands: 흔드는 손 영역 · feet: 치마 아래 발만 보임 · stride: 보폭 배율
+HERO = dict(legs={'down': (59, [(15, 22), (25, 32)]), 'left': (60, [(13, 20), (25, 32)]),
+                  'right': (60, [(15, 22), (27, 34)]), 'up': (55, [(14, 21), (24, 32)])},
             hands={'down': [(10, 43, 17, 52), (30, 43, 38, 52)], 'left': [(25, 43, 37, 53)],
                    'right': [(10, 43, 22, 53)], 'up': [(10, 43, 17, 50), (31, 43, 38, 50)]})
-STAFF = dict(top={'down': 58, 'left': 59, 'right': 59, 'up': 55},
-             hands={'down': [(10, 46, 16, 53), (31, 46, 36, 53)], 'left': [(28, 46, 37, 54)],
-                    'right': [(10, 46, 19, 54)], 'up': []})
 CFG = {
     'player/hero0': HERO, 'player/hero1': HERO, 'player/hero2': HERO,
-    'staff/staff_navy': STAFF, 'staff/staff_brown': STAFF,
-    # 상인: 바구니를 든 손은 고정, 다른 손만
-    'npc/npc_merchant': dict(top={'down': 60, 'left': 60, 'right': 60, 'up': 60}, stride=1,
+    'staff/staff_navy': dict(legs={'down': (62, [(15, 21), (24, 30)]), 'left': (61, [(15, 23), (27, 34)]),
+                                   'right': (61, [(13, 20), (24, 32)]), 'up': (56, [(15, 21), (23, 32)])},
+                             hands={'down': [(10, 46, 16, 53), (31, 46, 36, 53)], 'left': [(28, 46, 37, 54)], 'right': [(10, 46, 19, 54)], 'up': []}),
+    'staff/staff_brown': dict(legs={'down': (60, [(16, 22), (25, 32)]), 'left': (61, [(15, 23), (28, 33)]),
+                                    'right': (61, [(14, 19), (24, 32)]), 'up': (57, [(16, 22), (24, 31)])},
+                              hands={'down': [(10, 46, 16, 53), (31, 46, 36, 53)], 'left': [(28, 46, 37, 54)], 'right': [(10, 46, 19, 54)], 'up': []}),
+    # 상인: 바구니를 든 손·바구니는 고정, 다른 손만
+    'npc/npc_merchant': dict(legs={'down': (56, [(15, 25), (27, 37)]), 'left': (57, [(15, 24), (26, 37)]),
+                                   'right': (57, [(10, 21), (23, 32)]), 'up': (56, [(9, 18), (21, 31)])},
+                             free={'down': 62, 'left': 60, 'right': 60, 'up': 64},
                              hands={'down': [(31, 43, 39, 52)], 'left': [(30, 44, 39, 53)], 'right': [(7, 44, 15, 53)], 'up': []}),
     # 젊은 여성: 긴 치마 — 치마 아래 발만, 손은 가방을 들어 고정
-    'npc/npc_woman': dict(top={'down': 64, 'left': 64, 'right': 64, 'up': 64}, feet=True, stride=0.67, hands={}),
+    'npc/npc_woman': dict(legs={'down': (65, [(15, 21), (25, 30)]), 'left': (64, [(13, 21), (24, 31)]),
+                                'right': (64, [(16, 23), (26, 34)]), 'up': (65, [(16, 22), (25, 31)])}, feet=True, hands={}),
     # 노인: 지팡이 고정 · 보폭 작게
-    'npc/npc_elder': dict(top={'down': 57, 'left': 57, 'right': 57, 'up': 57}, stride=0.67,
+    'npc/npc_elder': dict(legs={'down': (55, [(14, 22), (24, 32)]), 'left': (63, [(16, 23), (26, 33)]),
+                                'right': (63, [(14, 21), (24, 31)]), 'up': (63, [(14, 22), (24, 32)])}, stride=0.5,
                           hands={'down': [(33, 47, 39, 54)], 'left': [], 'right': [], 'up': []}),
 }
 
 def skin(p): return p[3] > 128 and p[0] > 175 and p[0] - p[2] > 45
-
-def comps(mask):
-    seen, out = set(), []
-    for start in sorted(mask):
-        if start in seen: continue
-        st, c = [start], []
-        seen.add(start)
-        while st:
-            x, y = st.pop(); c.append((x, y))
-            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if q in mask and q not in seen: seen.add(q); st.append(q)
-        out.append(c)
-    return out
 
 # 8프레임 한 주기 (두 걸음): 다리 A 보폭 = cos, B = 반대. 앞으로 나가는 다리만 들린다
 CYCLE = []
 for k in range(N):
     ph = 2 * math.pi * k / N
     sa = math.cos(ph)
-    la, lb = max(0.0, -math.sin(ph)), max(0.0, math.sin(ph))
-    CYCLE.append((sa, la, -sa, lb, 1 if k in (1, 5) else 0))
+    CYCLE.append((sa, max(0.0, -math.sin(ph)), -sa, max(0.0, math.sin(ph)), 1 if k in (1, 5) else 0))
 
-def find_legs(px, top, feet):
-    legmask = {(x, y) for x in range(FW) for y in range(top, FH) if px[x, y][3] > 128}
-    seeds = [c for c in comps({q for q in legmask if q[1] >= top + (0 if feet else 2)})
-             if max(x for x, _ in c) - min(x for x, _ in c) > 3]          # 가는 것(지팡이)은 다리가 아님
-    seeds = sorted(seeds, key=len, reverse=True)[:2]
-    cut = None
-    if len(seeds) == 1:
-        # 두 다리가 붙어 있으면: 발 쪽에서 픽셀이 가장 적은 세로줄을 경계로 나눈다 (경계줄은 두 다리 모두 외곽선)
-        c = seeds[0]; xs = [x for x, _ in c]; yb = max(y for _, y in c)
-        lo, hi = min(xs), max(xs); a, b = lo + (hi - lo) * 0.3, lo + (hi - lo) * 0.7
-        cnt = {x: sum(1 for (qx, qy) in c if qx == x and qy >= yb - 5) for x in range(lo, hi + 1)}
-        cut = min((x for x in cnt if a <= x <= b), key=lambda x: (cnt[x], abs(x - (lo + hi) / 2)))
-        seeds = [[q for q in c if q[0] <= cut], [q for q in c if q[0] >= cut]]
-    legs = [list(c) for c in seeds]
-    have = set(q for l in legs for q in l)
-    # 윗 두 줄: 그 아래 다리의 가로 범위 안에 있는 픽셀만 다리에 붙이고, 나머지(다리 사이 옷단)는 옷단으로 둔다
-    span = [(min(x for x, y in c if y <= top + 4), max(x for x, y in c if y <= top + 4)) if any(y <= top + 4 for _, y in c) else (min(x for x, _ in c), max(x for x, _ in c)) for c in seeds]
-    for (x, y) in sorted(legmask, key=lambda q: -q[1]):
-        if y < top + 2 and legs and (x, y) not in have:
-            for i, (a, b) in enumerate(span):
-                if a <= x <= b and (cut is None or (x <= cut if i == 0 else x >= cut)): legs[i].append((x, y)); have.add((x, y)); break
-    static = [q for q in legmask if q not in have]                          # 지팡이·바구니 등: 그대로
-    legs.sort(key=lambda c: min(x for x, _ in c))
-    return legs, static, cut
+def leg_rows(px, split, x0, x1, free=None):
+    """split 줄부터 아래로, 범위 안의 불투명 픽셀을 줄 단위로 모은다 (빈 줄이 나오면 끝).
+    free 줄부터는(바구니 등과 떨어진 아래쪽) 범위 밖으로 2px까지 이어진 픽셀도 다리에 포함 → 외곽선이 남겨지지 않게"""
+    rows = []
+    for y in range(split, FH):
+        xs = {x for x in range(x0, x1 + 1) if px[x, y][3] > 128}
+        if free is not None and y >= free and xs:
+            for direc in (-1, 1):
+                x = (min(xs) if direc < 0 else max(xs)) + direc
+                for _ in range(2):
+                    if 0 <= x < FW and px[x, y][3] > 128 and (min(xs) - x == 1 or x - max(xs) == 1): xs.add(x); x += direc
+                    else: break
+        if not xs: break
+        rows.append([(x, px[x, y]) for x in sorted(xs)])
+    return rows
 
-def build(src_img, d, base_col, cfg, stride_px, lift_k, arm_px, arms=True):
+def reshape(rows, delta):
+    """다리 길이 바꾸기: delta>0 이면 윗부분 한 줄을 delta번 복제, <0 이면 윗부분 줄을 뺀다. 신발(아래 BOOT줄)은 그대로"""
+    n = len(rows); shin = n - BOOT                          # 늘이고 줄일 수 있는 줄: 1 .. shin-1
+    if delta > 0 and shin >= 2: return rows[:2] + [rows[1]] * delta + rows[2:]
+    if delta < 0 and shin >= 2:
+        k = min(-delta, shin - 1)
+        return rows[:1] + rows[1 + k:]
+    return rows
+
+def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
     fr = src_img.crop((base_col * FW, d * FH, base_col * FW + FW, d * FH + FH))
-    px = fr.load(); name = DIRS[d]; top = cfg['top'][name]
-    feet = cfg.get('feet')
-    stride_px *= cfg.get('stride', 1)
-    legs, static, cut = find_legs(px, top, feet)
-    def col(x, y, i):        # 나눈 경계줄은 각 다리의 외곽선으로
-        return OUTLINE if cut is not None and x == cut else px[x, y]
+    px = fr.load(); name = DIRS[d]
+    split, ranges = cfg['legs'][name]
+    feet = cfg.get('feet'); k_st = cfg.get('stride', 1)
+    side = name in ('left', 'right'); fwd = -1 if name == 'left' else 1
+    free = cfg.get('free', {}).get(name, split + 2)
+    legs = [leg_rows(px, split, a, b, free) for (a, b) in ranges]
+    inleg = {(x, split + i) for rows in legs for i, r in enumerate(rows) for (x, _) in r}
+    shin_ok = all(len(r) - BOOT >= 3 for r in legs)
+    # 손
     hands = []
     if arms:
         for (bx0, by0, bx1, by1) in cfg.get('hands', {}).get(name, []):
             c = [(x, y) for x in range(bx0, bx1 + 1) for y in range(by0, by1 + 1) if skin(px[x, y])]
             if len(c) < 4: continue
             m = set(c)
-            for (x, y) in c:                               # 손 둘레의 외곽선(정확히 외곽선 색)만 손에 포함
+            for (x, y) in c:
                 for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
                     if 0 <= q[0] < FW and q not in m and px[q] == OUTLINE: m.add(q)
             hands.append(m)
-    side = name in ('left', 'right'); fwd = -1 if name == 'left' else 1
     out = []
     for (sa, la, sb, lb, bob) in CYCLE:
+        if not shin_ok: bob = 0
         im = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); o = im.load()
-        # 1) 다리 (상체 뒤) — 먼 다리 먼저, 가까운(더 아래로 내려오는) 다리를 나중에. 통째로만 이동
-        order = [(0, legs[0], sa, la), (1, legs[1], sb, lb)] if len(legs) == 2 else []
-        order.sort(key=lambda t: max(y for _, y in t[1]))
-        for i, leg, s, lift in order:
-            lift = round(lift * lift_k)
-            ys = [y for _, y in leg]; y0, y1 = min(ys), max(ys)
-            rows = {}
-            for (x, y) in leg: rows.setdefault(y, []).append(x)
+        # 1) 다리 — 먼 다리 먼저, 가까운(더 길게 내려오는) 다리를 나중에
+        order = sorted([(legs[0], sa, la), (legs[1], sb, lb)], key=lambda t: len(t[0]))
+        for rows, s, lift in order:
+            if not rows: continue
+            short = len(rows) - BOOT < 2
+            if feet or short:
+                # 치마 아래 발 / 아주 짧은 다리: 위로만 1px 들고(치마·옷단 속으로) 옆으로 1px
+                dx = (round(s * 1) * fwd) if side else 0
+                f = 1 if lift > 0.5 else 0
+                new = rows[f:]                                # 위쪽 줄을 빼서 들림 (아래로는 안 내려감)
+                for i, r in enumerate(new):
+                    sh = dx                                   # 통째로 (신발 모양 그대로)
+                    for (x, c) in r:
+                        nx, ny = x + sh, split + i
+                        if 0 <= nx < FW and ny < FH: o[nx, ny] = c
+                continue
             if side:
-                ox, dy = round(s * stride_px) * fwd, -lift
+                dx = round(s * stride_px * k_st) * fwd
+                foot = -round(lift * lift_px)
             else:
-                k = 1 if name == 'down' else -1          # 정면: 앞발은 아래(가까움), 뒷발은 위 · 뒷모습은 반대
-                ox, dy = 0, round(s * k * stride_px * 0.4) - lift
-            dy += bob
-            # 옷단 속(위로 6줄)까지 다리를 늘린다: 보이는 다리는 통째로 옮기고, 옷단 속 부분만 원래 자리 쪽으로
-            # 비스듬히 이어 준다 → 다리가 옷 밖으로 나와도 위가 잘린 블록처럼 보이지 않고 대각선으로 매끈하게 이어짐
-            ext = 0 if feet else 6
-            for y in range(y0 - ext, y1 + 1):
-                sy = y if y >= y0 + 1 else y0 + 1
-                if sy not in rows: continue
-                xs = rows[sy]
-                sh = ox if y >= y0 + 1 else round(ox * (y - (y0 - ext)) / (ext + 1))
-                for x in xs:
-                    c = col(x, sy, i)
-                    if y < y0 + 1 and c == OUTLINE and x not in (min(xs), max(xs)): continue
-                    nx, ny = x + sh, y + dy
+                dx = 0
+                kk = 1 if name == 'down' else -1          # 정면: 앞으로 내딛는 발은 1px 아래(가까움) · 뒷모습은 반대
+                foot = (round(s * kk) if abs(s) > 0.6 else 0) - round(lift * lift_px)
+            new = reshape(rows, foot - bob)
+            ramp = max(1, abs(dx))
+            for i, r in enumerate(new):
+                sh = round(dx * min(1.0, i / ramp))      # 갈라지는 줄에서 0 → 1줄마다 1px
+                for (x, c) in r:
+                    nx, ny = x + sh, split + bob + i
                     if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = c
-        # 옷단·지팡이 등 다리가 아닌 아래쪽 픽셀은 다리 위에 그대로 (상체와 함께 1px 내려가는 것은 옷단만)
-        for (x, y) in static:
-            ny = y + (bob if y < top + 2 else 0)
-            if ny < FH: o[x, ny] = px[x, y]
-        # 2) 손 이동량: 같은 쪽 다리와 반대로 1px (옆모습은 가까운 손만 앞뒤로, 정면은 위아래로)
+        # 2) 손 이동량: 같은 쪽 다리와 반대로 1px (옆모습은 가까운 손 앞뒤, 정면은 위아래)
         moves = []
         for m in hands:
             hx = sum(x for x, _ in m) / len(m)
             s = -(sa if hx < FW / 2 else sb)
-            if side:
-                ox, oy = round(s * arm_px) * fwd, 0
-            else:
-                ox, oy = 0, (-1 if s > 0.5 else (1 if s < -0.5 else 0)) if arm_px else 0
+            ox, oy = ((round(s * arm_px) * fwd, 0) if side else (0, (-1 if s > 0.5 else (1 if s < -0.5 else 0)) if arm_px else 0))
             moves.append((m, ox, oy))
-        # 3) 상체 (다리 윗부분을 덮음) — 손이 비켜난 자리는 이동 반대쪽 이웃 픽셀로 채운다
         handof = {}
         for (m, ox, oy) in moves:
             for q in m: handof[q] = (ox, oy, m)
-        for y in range(0, top):
+        # 3) 몸(다리 아닌 모든 픽셀: 상체·가랑이·옷단·바구니·지팡이) — 다리 위에, 무게 싣는 순간 1px 내려감
+        for y in range(FH):
             for x in range(FW):
+                if (x, y) in inleg: continue
                 p = px[x, y]
                 if (x, y) in handof:
                     ox, oy, m = handof[(x, y)]
@@ -160,7 +155,7 @@ def build(src_img, d, base_col, cfg, stride_px, lift_k, arm_px, arms=True):
                         sx, sy = (ox > 0) - (ox < 0), (oy > 0) - (oy < 0)
                         q = (x - sx, y - sy)
                         while q in m: q = (q[0] - sx, q[1] - sy)
-                        p = px[q] if 0 <= q[0] < FW and 0 <= q[1] < FH else (0, 0, 0, 0)
+                        p = px[q] if 0 <= q[0] < FW and 0 <= q[1] < FH and q not in inleg else (0, 0, 0, 0)
                 if p[3] <= 128: continue
                 ny = y + bob
                 if ny < FH: o[x, ny] = p
@@ -168,17 +163,6 @@ def build(src_img, d, base_col, cfg, stride_px, lift_k, arm_px, arms=True):
             for (x, y) in m:
                 nx, ny = x + ox, y + oy + bob
                 if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = px[x, y]
-        # 마무리: 1px 움푹 파인 곳(상하좌우 3곳 이상이 채워진 빈 픽셀)은 외곽선으로 메우고, 떨어진 외톨이 픽셀은 지운다
-        base = fr.load()
-        def opq(x, y): return 0 <= x < FW and 0 <= y < FH and o[x, y][3] > 128
-        for _ in range(2):
-            fix = []
-            for y in range(36, FH):
-                for x in range(FW):
-                    n = sum(opq(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-                    if not opq(x, y) and n >= 3: fix.append((x, y, OUTLINE))
-                    elif opq(x, y) and n == 0: fix.append((x, y, (0, 0, 0, 0)))
-            for x, y, c in fix: o[x, y] = c
         out.append(im)
     return out
 
@@ -187,9 +171,9 @@ def make(key):
     src = Image.open(os.path.join(R, 'assets/sprites', key + '.png')).convert('RGBA')
     sheet = Image.new('RGBA', (FW * N * 3, FH * 4), (0, 0, 0, 0))
     for d in range(4):
-        sets = [build(src, d, COL['idle'], cfg, 3, 2, 1),                 # walk: 보폭 ±3px · 발 들기 2px · 손 ±1px
-                build(src, d, COL['idle'], cfg, 4, 3, 1),                 # run
-                build(src, d, COL['carry'], cfg, 3, 2, 0, arms=False)]    # carrywalk (손은 접시를 든 채)
+        sets = [build(src, d, COL['idle'], cfg, 2, 2, 1),                 # walk: 보폭 ±2px · 발 들기 2px · 손 ±1px
+                build(src, d, COL['idle'], cfg, 2, 2, 1),                 # run (같은 동작을 더 빠르게 재생)
+                build(src, d, COL['carry'], cfg, 2, 2, 0, arms=False)]    # carrywalk (손은 접시를 든 채)
         for si, frames in enumerate(sets):
             for i, f in enumerate(frames): sheet.alpha_composite(f, ((si * N + i) * FW, d * FH))
     sheet.save(os.path.join(R, 'assets/sprites', key + '_walk.png'))
