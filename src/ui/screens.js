@@ -8,7 +8,10 @@
   // ── 설정 항목 ──
   const ONOFF = [[true, '켬'], [false, '끔']];
   const OPTS = {
-    screenMode: [['window', '창 모드'], ['fullscreen', '전체 화면']],
+    screenMode: [['window', '창모드'], ['borderless', '전체 창모드'], ['fullscreen', '전체 화면']],
+    resolution: [['1280x720', '1280×720'], ['1366x768', '1366×768'], ['1600x900', '1600×900'], ['1920x1080', '1920×1080']],
+    camZoom: [[80, '80%'], [100, '100%'], [125, '125%'], [150, '150%']],
+    uiSize: [[0.85, '작게'], [1, '보통'], [1.15, '크게']],
     dark: [[0.6, '약하게'], [0.8, '조금 약하게'], [1, '보통'], [1.2, '진하게']],
     shake: ONOFF, envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
     muteAll: [[false, '끔'], [true, '켬']], muteBgm: [[false, '끔'], [true, '켬']], reduceFx: [[false, '끔'], [true, '켬']],
@@ -39,7 +42,14 @@
     const s = S.settings, z = BB.Display ? BB.Display.zoom : 1;
     let body = '';
     if (setTab === 'graphics') {
-      body = seg('screenMode', '화면 모드', BB.Display && !BB.Display.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '')
+      const D = BB.Display, [vw, vh] = D ? D.virtual(s.camZoom) : [0, 0];
+      body = seg('screenMode', '화면 모드', D && !D.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '창모드: 아래 해상도 크기의 창 · 전체 창모드: 브라우저 창 가득')
+        + seg('resolution', '해상도', '창모드의 창 크기')
+        + `<div class="srow"><span class="lab">화면 비율<small>다른 비율의 모니터에서는 늘리지 않고 검은 여백</small></span><div class="seg"><button class="on" disabled>16:9 고정</button></div></div>`
+        + seg('camZoom', '카메라 줌', `보이는 범위 ${vw}×${vh} 게임 픽셀 · 클수록 가깝게`)
+        + seg('uiSize', 'UI 크기')
+        + `<div class="srow"><span class="lab">전체 화면 전환<small>Alt+Enter</small></span><div class="seg"><button data-act="fstoggle">${document.fullscreenElement ? '전체 화면 끄기' : '전체 화면 켜기'}</button></div></div>`
+        + `<p class="note">출력: ${D ? `${Math.round(D.rect.width)}×${Math.round(D.rect.height)} · ${D.sharp ? `${D.px.toFixed(2)}배 (정수배 ${D.k}배로 그린 뒤 축소)` : `${D.px}배 정수 배율`}` : ''}</p>`
         + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
       const A = BB.Audio, cur = A && (A.nextId || (A.track && A.track.id));
@@ -357,7 +367,7 @@
   // ── 동작 ──
   function setOption(key, i) {
     const v = OPTS[key][i][0];
-    if (key === 'screenMode') return BB.Display.setFullscreen(v === 'fullscreen');
+    if (key === 'screenMode') return BB.Display.setMode(v);
     S.set(key, v);
     UI.applySettings(); UI.inv();
   }
@@ -386,6 +396,7 @@
     if (a === 'view') return UI.menu(b);
     if (a === 'pclose') return UI.closePanel();
     if (a === 'tback') return UI.titleSub(null);
+    if (a === 'fstoggle') return BB.Display.toggleFullscreen();
     if (a === 'resetkeys') { BB.Input.reset(); UI.applySettings(); UI.toast('기본 조작키로 복원했습니다.'); return UI.rerender(); }
     if (a === 'title') return toTitleAsk();
     if (a === 'save') {

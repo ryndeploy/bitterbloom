@@ -81,7 +81,7 @@
     settings: null,
     DEFAULT_SETTINGS: {
       // 그래픽
-      screenMode: 'window', screenSize: 'auto', ui: 1, dark: 1, shake: true, envAnim: true,
+      screenMode: 'borderless', resolution: '1600x900', camZoom: 100, uiSize: 1, dark: 1, shake: true, envAnim: true,
       // 사운드
       master: 0.8, bgm: 0.6, sfx: 0.8, amb: 0.6, weather: 0.5, muteAll: false, muteBgm: false,
       // 조작 (null = 기본값)
@@ -92,7 +92,7 @@
 
     loadSettings() {
       S.settings = JSON.parse(JSON.stringify(S.DEFAULT_SETTINGS));
-      try { const s = JSON.parse(ls.get(SETTINGS_KEY)); if (s && typeof s === 'object') for (const k in S.settings) if (k in s) S.settings[k] = s[k]; } catch (e) { /* 기본값 */ }
+      try { const s = JSON.parse(ls.get(SETTINGS_KEY)); if (s && typeof s === 'object') { for (const k in S.settings) if (k in s) S.settings[k] = s[k]; if (!('camZoom' in s) && s.screenMode === 'window') S.settings.screenMode = 'borderless'; } } catch (e) { /* 기본값 */ }   // 예전 '창 모드'(브라우저 창 가득) → 전체 창모드
     },
     saveSettings() { ls.set(SETTINGS_KEY, JSON.stringify(S.settings)); BB.Bus.emit('settings'); },
     set(k, v) { S.settings[k] = v; S.saveSettings(); },

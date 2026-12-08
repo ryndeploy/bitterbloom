@@ -41,8 +41,8 @@
     layout() {
       const cv = document.querySelector('#game canvas'); if (!cv) return;
       const ui = $('ui'), R = (BB.Display && BB.Display.rect) || cv.getBoundingClientRect();
-      // UI 배율은 게임 화면 배율과 따로: 화면을 조금 멀리 봐도(1.75배) 글자·틀 크기는 2배 기준 그대로
-      const zoom = ((BB.Display && BB.Display.zoom) || 1) * 2 / (BB.SCALE || 2);
+      // UI 는 월드와 다른 레이어: 카메라 줌과 상관없이 출력 영역 크기(세로 540 = 1배) × UI 크기 설정으로 정한다
+      const zoom = (R.height / 540) * (S.settings.uiSize || 1);
       Object.assign(ui.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
       const r = { width: R.width, zoom };
       const fs = Math.max(9, Math.round(5 * zoom));
