@@ -34,19 +34,16 @@
     roundPixels: true,
     backgroundColor: '#07080f',
     scale: { mode: Phaser.Scale.NONE },
-    render: { preserveDrawingBuffer: true },   // 보조 출력 캔버스로 복사하기 위해
     scene: [Boot, BB.WorldScene, BB.TitleScene].concat(BB.NpcTestScene ? [BB.NpcTestScene] : []),
   }));
 
   // ── 화면 출력: 가상 해상도(16:9 고정) → 출력 영역 ──
   // 게임 월드는 항상 같은 크기의 가상 화면(BB.VIEW_W×VIEW_H)에 그린다. 창 크기·모드·모니터가 달라도 보이는 범위와 비율은 같다.
-  // 카메라 줌은 가상 해상도 자체를 바꾼다 (100% = 1024×576). 출력은 정수배면 Nearest 그대로,
-  // 정수배가 아니면 바로 위 정수배로 Nearest 확대한 뒤 부드럽게 살짝 줄인다(sharp-bilinear): 점 크기가 고르고 흐림은 최소.
+  // 카메라 줌은 가상 해상도 자체를 바꾼다 (100% = 960×540 → 1080p 에서 정확히 2배). 출력은 어떤 줌·해상도에서도
+  // Nearest 그대로 (보간·흐림 없음). 정수배에 가까우면 정수배로 맞춰 점 크기까지 완전히 고르게 한다.
   const RES = { '1280x720': [1280, 720], '1366x768': [1366, 768], '1600x900': [1600, 900], '1920x1080': [1920, 1080] };
-  const out = document.createElement('canvas'); out.id = 'out'; out.setAttribute('aria-hidden', 'true');
-  const octx = out.getContext('2d', { alpha: false });
   const D = (BB.Display = {
-    zoom: 1, px: 1, k: 1, sharp: false,
+    zoom: 1, px: 1,
     canFull: !!(document.documentElement.requestFullscreen),
     // 줌(%) → 가상 해상도
     virtual(z) { const w = Math.round(BB.BASE_VIRTUAL_W * 100 / (z || 100) / 16) * 16; return [w, w * 9 / 16]; },   // 16의 배수 → 정확한 16:9
@@ -67,8 +64,7 @@
       const n = Math.round(sc);
       if (n >= 1 && Math.abs(sc - n) < 0.04 && VW * n <= aw * dpr + 0.5) { sc = n; P = VW * n; }
       const Q = Math.round(P * 9 / 16);
-      D.px = sc; D.sharp = Math.abs(sc - Math.round(sc)) > 1e-6;
-      D.k = Math.max(1, Math.ceil(sc - 1e-6));
+      D.px = sc;
       D.zoom = P / dpr / VW;                                     // CSS px / 게임 px
       const cw = P / dpr, ch = Q / dpr;
       D.rect = { left: Math.round((window.innerWidth - cw) / 2 * dpr) / dpr, top: Math.round((window.innerHeight - ch) / 2 * dpr) / dpr, width: cw, height: ch };
@@ -80,19 +76,10 @@
       game.scale.setZoom(D.zoom);
       const R = D.rect, pos = { position: 'absolute', left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px', margin: '0' };
       const cv = game.canvas;
-      // 정수배: 게임 캔버스를 그대로 Nearest 로 보여준다. 정수배가 아니면 보조 캔버스(k배 Nearest → 부드럽게 축소)를 보여주고
-      // 게임 캔버스는 투명하게 위에 겹쳐 마우스 입력만 받는다.
-      if (cv) Object.assign(cv.style, pos, { opacity: D.sharp ? '0' : '1' });
-      Object.assign(out.style, pos, { display: D.sharp ? 'block' : 'none' });
-      if (D.sharp && (out.width !== VW * D.k || out.height !== VH * D.k)) { out.width = VW * D.k; out.height = VH * D.k; }
+      if (cv) Object.assign(cv.style, pos);
       document.body.dataset.mode = document.fullscreenElement ? 'fullscreen' : s.screenMode || 'borderless';
       if (BB.UI) BB.UI.layout();
       setTimeout(() => BB.UI && BB.UI.layout(), 20);
-    },
-    present() {
-      if (!D.sharp || !game.canvas) return;
-      octx.imageSmoothingEnabled = false;
-      octx.drawImage(game.canvas, 0, 0, out.width, out.height);
     },
     // 화면 모드: window(창모드) · borderless(전체 창모드) · fullscreen(전체 화면)
     setMode(m) {
@@ -113,8 +100,6 @@
     toggleFullscreen() { D.setMode(document.fullscreenElement ? (D.prevMode && D.prevMode !== 'fullscreen' ? D.prevMode : 'borderless') : 'fullscreen'); },
     setFullscreen(on) { D.setMode(on ? 'fullscreen' : 'borderless'); },
   });
-  document.getElementById('game').appendChild(out);
-  game.events.on('postrender', D.present);
   document.addEventListener('fullscreenchange', () => {
     // Esc 등으로 전체 화면을 빠져나오면 이전 모드로
     if (!document.fullscreenElement && S.settings.screenMode === 'fullscreen') S.set('screenMode', D.prevMode && D.prevMode !== 'fullscreen' ? D.prevMode : 'borderless');

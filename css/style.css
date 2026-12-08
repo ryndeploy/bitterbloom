@@ -8,8 +8,6 @@ html, body { margin: 0; height: 100%; background: #050605; overflow: hidden; }
 body { color: var(--c1); -webkit-font-smoothing: none; }
 #game { position: fixed; inset: 0; }
 #game canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-#game canvas#out { image-rendering: auto; pointer-events: none; }   /* 정수배로 그린 화면을 부드럽게 살짝 축소 */
-#game canvas:not(#out) { z-index: 1; }
 body[data-mode="window"] { background: #0d0f0e; }
 body[data-mode="window"] #game canvas { box-shadow: 0 0 0 1px #2a2f2b, 0 6px 30px #000; }
 #ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: 'Galmuri11', 'Galmuri9', 'Malgun Gothic', sans-serif; font-size: 10px; line-height: 1.35; }

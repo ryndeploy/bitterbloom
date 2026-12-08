@@ -49,7 +49,7 @@
         + seg('camZoom', '카메라 줌', `보이는 범위 ${vw}×${vh} 게임 픽셀 · 클수록 가깝게`)
         + seg('uiSize', 'UI 크기')
         + `<div class="srow"><span class="lab">전체 화면 전환<small>Alt+Enter</small></span><div class="seg"><button data-act="fstoggle">${document.fullscreenElement ? '전체 화면 끄기' : '전체 화면 켜기'}</button></div></div>`
-        + `<p class="note">출력: ${D ? `${Math.round(D.rect.width)}×${Math.round(D.rect.height)} · ${D.sharp ? `${D.px.toFixed(2)}배 (정수배 ${D.k}배로 그린 뒤 축소)` : `${D.px}배 정수 배율`}` : ''}</p>`
+        + `<p class="note">출력: ${D ? `${Math.round(D.rect.width)}×${Math.round(D.rect.height)} · ${Number.isInteger(D.px) ? `${D.px}배 (정수 배율)` : `${D.px.toFixed(2)}배`} · Nearest` : ''}</p>`
         + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
       const A = BB.Audio, cur = A && (A.nextId || (A.track && A.track.id));
