@@ -27,16 +27,27 @@
       for (const a of ORDER) for (const dir of BB.DIRS) scene.anims.remove(`${key}_${a}_${dir}`);
       scene.textures.remove(key);
     }
-    const tex = scene.textures.addCanvas(key, (() => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); return c; })());
+    // 걷기 전용 시트(_walk: 6프레임 × walk·run·carrywalk)가 있으면 오른쪽에 붙여 그 동작만 바꿔 쓴다
+    const wKey = srcKey + '_walk', wimg = scene.textures.exists(wKey) ? scene.textures.get(wKey).getSourceImage() : null;
+    const tex = scene.textures.addCanvas(key, (() => {
+      const c = document.createElement('canvas'); c.width = img.width + (wimg ? wimg.width : 0); c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0); if (wimg) g.drawImage(wimg, img.width, 0); return c;
+    })());
     for (let d = 0; d < 4; d++) for (let f = 0; f < total; f++) tex.add(d * total + f, 0, f * FW, d * FH, FW, FH);
+    const WALK6 = { walk: 0, run: 6, carrywalk: 12 }, W0 = 4 * total;
+    if (wimg) for (let d = 0; d < 4; d++) for (let f = 0; f < 18; f++) tex.add(W0 + d * 18 + f, 0, img.width + f * FW, d * FH, FW, FH);
     BB.DIRS.forEach((dir, d) => {
       let s = 0;
       for (const a of ORDER) {
         const [n, fps, rep] = BB.ANIMS[a];
-        scene.anims.create({ key: `${key}_${a}_${dir}`, frames: Array.from({ length: n }, (_, i) => ({ key, frame: d * total + s + i })), frameRate: fps, repeat: rep ? -1 : 0 });
+        // 6프레임 걷기: 초당 6프레임 = 1주기(두 걸음)/초 기준. 실제 재생 속도는 이동 속도로 timeScale 을 정한다 (Player.stepRate)
+        const frames = wimg && a in WALK6 ? Array.from({ length: 6 }, (_, i) => ({ key, frame: W0 + d * 18 + WALK6[a] + i }))
+          : Array.from({ length: n }, (_, i) => ({ key, frame: d * total + s + i }));
+        scene.anims.create({ key: `${key}_${a}_${dir}`, frames, frameRate: wimg && a in WALK6 ? 6 : fps, repeat: rep ? -1 : 0 });
         s += n;
       }
     });
+    BB.CharFrame[key + '_walk6'] = !!wimg;
     BB.CharFrame[key] = { w: FW, h: FH, ox: 0.5, oy: (FOOT + 0.5) / FH, head: FOOT - 2 };
     if (BB.ASSET_MANIFEST) BB.ASSET_MANIFEST.textures[key] = { kind: 'character', w: img.width, h: img.height };
   }
