@@ -34,7 +34,8 @@
       const g = c.getContext('2d'); g.drawImage(img, 0, 0); if (wimg) g.drawImage(wimg, img.width, 0); return c;
     })());
     for (let d = 0; d < 4; d++) for (let f = 0; f < total; f++) tex.add(d * total + f, 0, f * FW, d * FH, FW, FH);
-    const WN = BB.WALK_FRAMES, WALK6 = { walk: 0, run: WN, carrywalk: 2 * WN }, W0 = 4 * total;
+    // 걷기 시트 프레임 수는 시트마다 다를 수 있다 (주인공 6 · 다른 캐릭터 8): 폭 ÷ (48 × 3동작)
+    const WN = wimg ? Math.round(wimg.width / FW / 3) : BB.WALK_FRAMES, WALK6 = { walk: 0, run: WN, carrywalk: 2 * WN }, W0 = 4 * total;
     if (wimg) for (let d = 0; d < 4; d++) for (let f = 0; f < 3 * WN; f++) tex.add(W0 + d * 3 * WN + f, 0, img.width + f * FW, d * FH, FW, FH);
     BB.DIRS.forEach((dir, d) => {
       let s = 0;
