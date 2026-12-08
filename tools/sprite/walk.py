@@ -6,6 +6,8 @@
 #  - 신발(아래 BOOT줄)은 픽셀 그대로 통째로 이동
 #  - 손: 손 조각 1px 이동, 비켜난 자리는 이동 반대쪽 원래 픽셀로 채움 (물건을 든 손은 고정)
 #  - 무게 싣는 순간 상체 1px 내려감 → 딛고 있는 다리는 1줄 짧아짐(발은 땅에 그대로)
+#  - 마무리 정리: 원본에 없던 튀어나온 어두운 점(발 뒤 1px 등)은 지우고, 그 자리와 다리 계단 자리에서 드러난 안쪽 색은 외곽선 색으로 → 외곽선이 끊기지 않음
+#  - 주인공도 이 방식(8프레임)을 쓴다. tools/sprite/hero_rig.py(앞치마 흔들림 6프레임)는 현재 쓰지 않음
 # 사용: python3 tools/sprite/walk.py [시트...]  → assets/sprites/<dir>/<name>_walk.png  (열: walk 0-7 · run 8-15 · carrywalk 16-23)
 import os, sys, math
 from PIL import Image
@@ -15,6 +17,7 @@ DIRS = ['down', 'left', 'right', 'up']
 COL = {'idle': 0, 'carry': 26}        # 원본 시트의 기본 프레임 열 (characters.js ANIMS 순서)
 OUTLINE = (24, 18, 30, 255)
 N = 8
+DARK = 260                            # 이 밝기 합 이하를 '어두운(외곽선·검정 계열)' 픽셀로 본다
 BOOT = 4                              # 신발 줄 수 (늘이고 줄이는 데 쓰지 않는 아래쪽 줄)
 
 # 캐릭터별 다리: 방향 → (갈라지는 줄, [(다리 A x0, x1), (다리 B x0, x1)])  · 범위 밖(바구니·지팡이)은 몸과 함께 고정
@@ -42,6 +45,7 @@ CFG = {
     # 노인: 지팡이 고정 · 보폭 작게
     'npc/npc_elder': dict(legs={'down': (55, [(14, 22), (24, 32)]), 'left': (63, [(16, 23), (26, 33)]),
                                 'right': (63, [(14, 21), (24, 31)]), 'up': (63, [(14, 22), (24, 32)])}, stride=0.5,
+                          free={'down': 99, 'left': 99, 'right': 99, 'up': 99},   # 지팡이 외곽선이 다리에 딸려 가지 않게
                           hands={'down': [(33, 47, 39, 54)], 'left': [], 'right': [], 'up': []}),
 }
 
@@ -67,8 +71,50 @@ def leg_rows(px, split, x0, x1, free=None):
                     if 0 <= x < FW and px[x, y][3] > 128 and (min(xs) - x == 1 or x - max(xs) == 1): xs.add(x); x += direc
                     else: break
         if not xs: break
-        rows.append([(x, px[x, y]) for x in sorted(xs)])
+        rows.append([(x, px[x, y], y) for x in sorted(xs)])      # y = 원본 줄 (정리 단계에서 원본과 비교)
     return rows
+
+def spurs(px):
+    """어두운 픽셀 중 상하좌우로 붙은 불투명 픽셀이 1개 이하인 것 (튀어나온 점·떨어진 점)"""
+    r = []
+    for y in range(FH):
+        for x in range(FW):
+            p = px[x, y]
+            if p[3] <= 128 or sum(p[:3]) > DARK: continue
+            nb = sum(1 for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+                     if 0 <= q[0] < FW and 0 <= q[1] < FH and px[q][3] > 128)
+            if nb <= 1: r.append((x, y))
+    return r
+
+def cleanup(o, srcof, orig_spurs):
+    """원본 정지 그림에서는 튀어나온 점이 아니었는데, 다리를 옮기면서 혼자 남은 어두운 점(발 뒤 1px 등)을 지운다.
+    원본에 원래 있던 모양(치맛단 끝 등)은 그대로 둔다"""
+    op = lambda x, y: 0 <= x < FW and 0 <= y < FH and o[x, y][3] > 128
+    for _ in range(4):
+        bad = [q for q in spurs(o) if srcof.get(q) not in orig_spurs]
+        if not bad: return
+        for (x, y) in bad:
+            c = o[x, y]; o[x, y] = (0, 0, 0, 0)
+            # 점이 붙어 있던 안쪽 픽셀이 이제 바깥에 드러나면 그 픽셀을 외곽선 색으로 → 외곽선이 끊기지 않음
+            for (nx, ny) in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if op(nx, ny) and sum(o[nx, ny][:3]) >= 120:
+                    o[nx, ny] = c; srcof[(nx, ny)] = srcof.get((x, y))
+
+def exposed(px, y0):
+    """y0 줄 아래에서, 외곽선이 아닌 색인데 바로 옆(상하좌우)이 투명한 픽셀"""
+    r = set()
+    for y in range(y0, FH):
+        for x in range(FW):
+            p = px[x, y]
+            if p[3] <= 128 or sum(p[:3]) < 120: continue
+            if any(not (0 <= q[0] < FW and 0 <= q[1] < FH) or px[q][3] <= 128
+                   for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))): r.add((x, y))
+    return r
+
+def close_outline(o, srcof, orig_exposed, y0):
+    """다리 계단 자리에서 외곽선 없이 드러난 안쪽 색(원본에서는 안쪽이던 픽셀)을 외곽선 색으로 → 외곽선이 끊기지 않음"""
+    for q in exposed(o, y0):
+        if srcof.get(q) not in orig_exposed: o[q] = OUTLINE
 
 def reshape(rows, delta):
     """다리 길이 바꾸기: delta>0 이면 윗부분 한 줄을 delta번 복제, <0 이면 윗부분 줄을 뺀다. 신발(아래 BOOT줄)은 그대로"""
@@ -87,7 +133,8 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
     side = name in ('left', 'right'); fwd = -1 if name == 'left' else 1
     free = cfg.get('free', {}).get(name, split + 2)
     legs = [leg_rows(px, split, a, b, free) for (a, b) in ranges]
-    inleg = {(x, split + i) for rows in legs for i, r in enumerate(rows) for (x, _) in r}
+    orig_spurs = set(spurs(px)); orig_exposed = exposed(px, 0)
+    inleg = {(x, split + i) for rows in legs for i, r in enumerate(rows) for (x, _, _) in r}
     shin_ok = all(len(r) - BOOT >= 3 for r in legs)
     # 손
     hands = []
@@ -103,7 +150,7 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
     out = []
     for (sa, la, sb, lb, bob) in CYCLE:
         if not shin_ok: bob = 0
-        im = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); o = im.load()
+        im = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); o = im.load(); srcof = {}
         # 1) 다리 — 먼 다리 먼저, 가까운(더 길게 내려오는) 다리를 나중에
         order = sorted([(legs[0], sa, la), (legs[1], sb, lb)], key=lambda t: len(t[0]))
         for rows, s, lift in order:
@@ -116,9 +163,9 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
                 new = rows[f:]                                # 위쪽 줄을 빼서 들림 (아래로는 안 내려감)
                 for i, r in enumerate(new):
                     sh = dx                                   # 통째로 (신발 모양 그대로)
-                    for (x, c) in r:
+                    for (x, c, sy) in r:
                         nx, ny = x + sh, split + i
-                        if 0 <= nx < FW and ny < FH: o[nx, ny] = c
+                        if 0 <= nx < FW and ny < FH: o[nx, ny] = c; srcof[(nx, ny)] = (x, sy)
                 continue
             if side:
                 dx = round(s * stride_px * k_st) * fwd
@@ -131,9 +178,9 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
             ramp = max(1, abs(dx))
             for i, r in enumerate(new):
                 sh = round(dx * min(1.0, i / ramp))      # 갈라지는 줄에서 0 → 1줄마다 1px
-                for (x, c) in r:
+                for (x, c, sy) in r:
                     nx, ny = x + sh, split + bob + i
-                    if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = c
+                    if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = c; srcof[(nx, ny)] = (x, sy)
         # 2) 손 이동량: 같은 쪽 다리와 반대로 1px (옆모습은 가까운 손 앞뒤, 정면은 위아래)
         moves = []
         for m in hands:
@@ -156,13 +203,18 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
                         q = (x - sx, y - sy)
                         while q in m: q = (q[0] - sx, q[1] - sy)
                         p = px[q] if 0 <= q[0] < FW and 0 <= q[1] < FH and q not in inleg else (0, 0, 0, 0)
+                        if p[3] > 128: srcof[(x, y + bob)] = q
                 if p[3] <= 128: continue
                 ny = y + bob
-                if ny < FH: o[x, ny] = p
+                if ny < FH:
+                    o[x, ny] = p; srcof.setdefault((x, ny), (x, y))
         for (m, ox, oy) in moves:
             for (x, y) in m:
                 nx, ny = x + ox, y + oy + bob
-                if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = px[x, y]
+                if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = px[x, y]; srcof[(nx, ny)] = (x, y)
+        if not os.environ.get("NOCLEAN"):
+            cleanup(o, srcof, orig_spurs)
+            close_outline(o, srcof, orig_exposed, split - 2)
         out.append(im)
     return out
 
