@@ -59,8 +59,9 @@
     stopAnim(name, dt) {
       const a = this.spr.anims, cur = a.currentAnim && a.currentAnim.key;
       if (cur && /_(walk|run|carrywalk)_/.test(cur) && BB.CharFrame[this.key + '_walk6'] && !this.settle) {
-        const i = a.currentFrame ? a.currentFrame.index - 1 : 0;
-        if (i !== 2 && i !== 5) { this.settle = 0.11; a.pause(); a.setCurrentFrame(a.currentAnim.frames[i < 3 ? 2 : 5]); return; }
+        // 두 발이 모인 프레임 = 주기의 1/4, 3/4 지점
+        const i = a.currentFrame ? a.currentFrame.index - 1 : 0, n = a.currentAnim.frames.length, p1 = n / 4, p2 = (3 * n) / 4;
+        if (i !== p1 && i !== p2) { this.settle = 0.11; a.pause(); a.setCurrentFrame(a.currentAnim.frames[i < n / 2 ? p1 : p2]); return; }
       }
       if (this.settle > 0) { this.settle -= dt; if (this.settle > 0) return; }
       this.settle = 0; this.rate = 0;
