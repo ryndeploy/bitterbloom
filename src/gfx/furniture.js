@@ -97,28 +97,34 @@
     P.outline(t.g);
     return t.g;
   }
+  // 냉장고(아이스박스): 짧은 다리 위 짙은 나무 몸통 · 쇠 테두리와 띠 · 위아래 두 문짝(이음매 · 쇠 손잡이 · 경첩) · 윗면 환기구
   function fridge(open) {
-    const t = T(104);
-    cube(t, 0.08, 0.1, 0.92, 0.92, 0, 58, (x, y, u, v) => (u < 0.08 || v < 0.08 || u > 0.92 || v > 0.92 ? C.w5 : C.w4),
+    const t = T(108), U0 = 0.14, U1 = 0.86, V0 = 0.14, V1 = 0.86;
+    for (const [a, b] of [[U0 + 0.02, V0 + 0.02], [U1 - 0.08, V0 + 0.02], [U0 + 0.02, V1 - 0.08], [U1 - 0.08, V1 - 0.08]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 5, null, sh(C.k1, C.k0));   // 다리
+    cube(t, U0, V0, U1, V1, 5, 64,
+      (x, y, u, v) => { if (u < 0.1 || v < 0.1 || u > 0.9 || v > 0.9) return C.k2; if (Math.abs(u - 0.5) < 0.22 && Math.abs(v - 0.5) < 0.12 && (Math.floor(u * 30) % 2 === 0)) return C.k0; return h(x, y, 3) > 0.85 ? C.w3 : C.w2; },
       (x, y, f, tt, s) => {
-        if (f.nv > f.nu) {
-          if (open && tt > 0.08 && tt < 0.92 && s > 0.06 && s < 0.94) { // 내부 선반
-            const sl = Math.floor(s * 4), fs = s * 4 - sl;
-            if (fs > 0.85) return C.k2;
-            const j = Math.floor(tt * 6), hj = h(j, sl, 4);
-            if (fs > 0.4 && hj > 0.25) return [C.r2, C.r3, C.t3, C.c1, C.m2][(j + sl) % 5];
-            return C.t0;
-          }
-          if (Math.abs(s - 0.42) < 0.015) return C.w0;
-          if (tt < 0.06 || tt > 0.94 || s < 0.04 || s > 0.96) return C.w1;
-          if ((Math.abs(s - 0.2) < 0.03 || Math.abs(s - 0.7) < 0.03) && tt > 0.78 && tt < 0.9) return C.y2; // 걸쇠
-          if (tt < 0.12 && (Math.abs(s - 0.1) < 0.03 || Math.abs(s - 0.34) < 0.03 || Math.abs(s - 0.55) < 0.03 || Math.abs(s - 0.86) < 0.03)) return C.y0; // 경첩
-          return h(x, y, 6) > 0.85 ? C.w4 : C.w3;
+        const front = f.nv > f.nu;
+        if (s < 0.05 || s > 0.95) return front ? C.k2 : C.k1;                 // 위·아래 쇠 테두리
+        if (tt < 0.05 || tt > 0.95) return front ? C.k1 : C.k0;               // 모서리 쇠
+        if (!front) { if (Math.abs(s - 0.4) < 0.02) return C.k0; return (tt * 3) % 1 < 0.05 ? C.w0 : h(x, y, 5) > 0.85 ? C.w2 : C.w1; }
+        if (open && tt > 0.1 && tt < 0.9 && s > 0.08 && s < 0.92) {        // 열렸을 때: 차가운 내부와 선반
+          const sl = Math.floor(s * 4), fs = s * 4 - sl;
+          if (fs > 0.85) return C.k2;
+          const j = Math.floor(tt * 6), hj = h(j, sl, 4);
+          if (fs > 0.4 && hj > 0.25) return [C.r2, C.r3, C.t3, C.c1, C.m2][(j + sl) % 5];
+          return C.t0;
         }
-        return f.nu > f.nv ? (s < 0.05 ? C.w3 : (tt * 3) % 1 < 0.06 ? C.w0 : C.w2) : C.w3;
+        if (Math.abs(s - 0.4) < 0.025) return C.o;                            // 위·아래 문짝 이음매
+        if (Math.abs(s - 0.4) < 0.05) return C.k1;
+        if (tt < 0.1 || tt > 0.9) return C.w0;                                // 문틀 그림자
+        if (tt > 0.74 && tt < 0.8 && ((s > 0.14 && s < 0.32) || (s > 0.5 && s < 0.76))) return tt < 0.77 ? C.k2 : C.k0;   // 쇠 손잡이
+        if (tt < 0.16 && (Math.abs(s - 0.12) < 0.025 || Math.abs(s - 0.32) < 0.025 || Math.abs(s - 0.52) < 0.025 || Math.abs(s - 0.84) < 0.025)) return C.y0; // 경첩
+        if (Math.abs(s - 0.62) < 0.02 && tt > 0.24 && tt < 0.62) return C.k1;  // 아래 문짝 쇠띠
+        return h(x, y, 6) > 0.86 ? C.w4 : C.w3;
       });
-    if (open) { // 열린 문짝
-      const a = scr(t, 0.08, 0.92, 58), b = scr(t, -0.25, 1.05, 58), c = scr(t, -0.25, 1.05, 2), d = scr(t, 0.08, 0.92, 2);
+    if (open) { // 열린 아래 문짝
+      const a = scr(t, U0, V1, 40), b = scr(t, -0.2, V1 + 0.12, 40), c = scr(t, -0.2, V1 + 0.12, 7), d = scr(t, U0, V1, 7);
       P.poly(t.g, [a, b, c, d], (x, y) => (h(x, y, 2) > 0.85 ? C.w4 : C.w3));
     }
     P.outline(t.g);

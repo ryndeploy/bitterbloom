@@ -62,9 +62,10 @@ BB.Maps = {
     staffZones: [{ x0: 1, y0: 1, x1: 8, y1: 7 }, { x0: 1, y0: 9, x1: 8, y1: 16 }, { x0: 10, y0: 1, x1: 12, y1: 2 }, { x0: 10, y0: 1, x1: 11, y1: 9 }],
     objects: [
       // 주방
-      { type: 'fridge', x: 1, y: 1, id: 'fridge' }, { type: 'shelf', x: 2, y: 1, id: 'shelf' }, { type: 'toolrack', x: 3, y: 1, id: 'toolrack' },
-      { type: 'sink', x: 4, y: 1, id: 'sink' }, { type: 'worktable', x: 5, y: 1, id: 'work1' }, { type: 'potrack', x: 6, y: 1 },
-      { type: 'worktable', x: 7, y: 1, id: 'work4' }, { type: 'jarshelf', x: 8, y: 1 },
+      // 윗벽: 선반 · (빈칸) · 냉장고 · (빈칸) · 싱크대 · 작업대 · 도구 보관대 · 작업대 — 냉장고 양옆을 비워 독립 가구로 보이게
+      { type: 'shelf', x: 1, y: 1, id: 'shelf' }, { type: 'fridge', x: 3, y: 1, id: 'fridge' },
+      { type: 'sink', x: 5, y: 1, id: 'sink' }, { type: 'worktable', x: 6, y: 1, id: 'work1' }, { type: 'toolrack', x: 7, y: 1, id: 'toolrack' },
+      { type: 'worktable', x: 8, y: 1, id: 'work4' },
       { type: 'stove', x: 1, y: 2, id: 'stove' }, { type: 'oven', x: 1, y: 3, id: 'oven' }, { type: 'worktable', x: 1, y: 4, id: 'work2' },
       { type: 'cutting', x: 1, y: 5, id: 'cut1' }, { type: 'trash', x: 1, y: 7, id: 'trash' },
       { type: 'cutting', x: 4, y: 4, id: 'cut2' }, { type: 'worktable', x: 5, y: 4, id: 'work3' }, { type: 'worktable', x: 4, y: 5 }, { type: 'vegcrate', x: 6, y: 5 },

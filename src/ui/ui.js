@@ -7,12 +7,21 @@
   const icon = (id) => (BB.IconURL && BB.IconURL[id] ? `<img class="ico" src="${BB.IconURL[id]}" alt="">` : '');
   const stars = (q) => '★'.repeat(q) + '☆'.repeat(3 - q);
   const two = (n) => String(n).padStart(2, '0');
+  // 아이템 등급: 테두리 색 + 이름 (g0 낮음 · g1 일반 · g2 좋음 · g3 최상)
+  const grade = (id, q) => {
+    const k = BB.Items[id] ? BB.Items[id].kind : 'tool';
+    if (k === 'dish') return [['탄', 'g0'], ['보통', 'g1'], ['좋음', 'g2'], ['완벽', 'g3']][q] || ['보통', 'g1'];
+    if (k === 'prep') return q >= 2 ? ['깔끔한 손질', 'g2'] : ['거친 손질', 'g1'];
+    if (k === 'raw') return ['신선', 'g1'];
+    if (k === 'tool') return id === 'knife_sharp' ? ['고급', 'g3'] : ['일반', 'g1'];
+    return ['잡동사니', 'g0'];
+  };
   const val = (v) => (typeof v === 'function' ? v() : v);
 
   let scene = null, modalState = null, closedAt = 0, lastHud = '';
 
   const UI = (BB.UI = {
-    $, esc, icon, stars, two,
+    $, esc, icon, stars, two, grade,
     fmtDate(ms) { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`; },
     fmtPlay(s) { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}시간 ${m}분` : `${m}분`; },
     mapName(id) { return BB.Maps[id] ? BB.Maps[id].name : id; },
@@ -32,7 +41,8 @@
     layout() {
       const cv = document.querySelector('#game canvas'); if (!cv) return;
       const ui = $('ui'), R = (BB.Display && BB.Display.rect) || cv.getBoundingClientRect();
-      const zoom = (BB.Display && BB.Display.zoom) || 1;           // 논리 픽셀 1개 = CSS 픽셀 zoom 개
+      // UI 배율은 게임 화면 배율과 따로: 화면을 조금 멀리 봐도(1.75배) 글자·틀 크기는 2배 기준 그대로
+      const zoom = ((BB.Display && BB.Display.zoom) || 1) * 2 / (BB.SCALE || 2);
       Object.assign(ui.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
       const r = { width: R.width, zoom };
       const fs = Math.max(9, Math.round(5 * zoom));
@@ -61,14 +71,16 @@
       if (h !== lastHud || force) { $('hud').innerHTML = h; lastHud = h; }
     },
     inv() {
-      const d = S.data, tip = S.settings.tooltips; let h = '';
-      for (let i = 0; i < d.invMax; i++) {
-        const it = d.inventory[i], def = it && BB.Items[it.id];
-        h += `<div class="slot" title="${it && tip ? esc(def.name) : ''}">${it ? icon(it.id) + (def.kind === 'dish' ? `<s class="q">${stars(it.q)}</s>` : def.kind === 'prep' ? `<s class="q">${it.q === 2 ? '깔끔' : '거침'}</s>` : '') : ''}</div>`;
-      }
+      // 하단 퀵슬롯: 가방과 같은 칸 데이터를 그대로 보여 준다 (아이콘 · 수량 · 등급 테두리). 클릭하면 가방에서 그 칸 선택, 끌어서 칸 이동
+      const d = S.data, sl = S.invSlots(); let h = '';
+      sl.forEach((o, i) => {
+        const g = o && grade(o.id, o.q);
+        h += `<div class="slot ${o ? g[1] : 'empty'}" data-slot="${i}" ${o ? 'draggable="false"' : ''}>${o ? icon(o.id) + (o.n > 1 ? `<s class="cnt">${o.n}</s>` : '') : ''}</div>`;
+      });
       $('inv').innerHTML = h;
-      const last = d.inventory[d.inventory.length - 1];
-      $('invname').textContent = (d.inventory.length ? `가방 ${d.inventory.length}/${d.invMax}` : '가방이 비어 있음') + (last ? ` · ${BB.Items[last.id].name}` : '');
+      const used = sl.filter(Boolean).length;
+      $('invname').textContent = used ? `가방 ${used}/${d.invMax}칸 · 물건 ${d.inventory.length}개` : '가방이 비어 있음';
+      if (BB.UI.invRefresh) BB.UI.invRefresh();
     },
     // 상호작용 안내: 가까우면 [E] 이름, 멀면 "클릭하면 걸어가서" 안내
     prompt(label, wx, wy, near = true) {

@@ -45,7 +45,7 @@
       try { A.ctx = new AC(); } catch (e) { return; }
       const c = A.ctx;
       A.master = c.createGain(); A.master.connect(c.destination);
-      A.bus = {}; for (const k of ['bgm', 'sfx', 'amb']) { A.bus[k] = c.createGain(); A.bus[k].connect(A.master); }
+      A.bus = {}; for (const k of ['bgm', 'sfx', 'amb', 'weather']) { A.bus[k] = c.createGain(); A.bus[k].connect(A.master); }
       A.music = c.createGain(); A.music.connect(A.bus.bgm);
       const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -66,6 +66,7 @@
       A.bus.bgm.gain.setTargetAtTime(s.muteBgm ? 0 : s.bgm * 0.55, t, 0.03);
       A.bus.sfx.gain.setTargetAtTime(s.sfx * 0.9, t, 0.03);
       A.bus.amb.gain.setTargetAtTime(s.amb * 0.8, t, 0.03);
+      A.bus.weather.gain.setTargetAtTime((s.weather ?? 0.5) * 0.8, t, 0.03);   // 날씨 소리(비)는 환경음과 따로
     },
 
     // ── 배경음악: 미리 스케줄하는 간단한 시퀀서 ──
@@ -181,14 +182,14 @@
 
     // ── 환경음: 계속 흐르는 소리 층 + 가끔 섞이는 소리(빗방울·장작·귀뚜라미·식기) ──
     buildAmbience() {
-      const c = A.ctx, layer = (filterType, freq, q) => {
+      const c = A.ctx, layer = (filterType, freq, q, bus = A.bus.amb) => {
         const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
         n.buffer = A.noise; n.loop = true; f.type = filterType; f.frequency.value = freq; f.Q.value = q || 0.7; g.gain.value = 0;
-        n.connect(f); f.connect(g); g.connect(A.bus.amb); n.start(0, Math.random() * 1.5);
+        n.connect(f); f.connect(g); g.connect(bus); n.start(0, Math.random() * 1.5);
         return { f, g };
       };
       A.layers = {
-        rain: layer('lowpass', 5200), wind: layer('bandpass', 450, 0.9), fire: layer('lowpass', 380),
+        rain: layer('lowpass', 3800, 0.7, A.bus.weather), wind: layer('bandpass', 450, 0.9), fire: layer('lowpass', 380),
         night: layer('bandpass', 280, 0.6), indoor: layer('lowpass', 180),
       };
       A.amb = { rain: 0, wind: 0, fire: 0, night: 0, indoor: 0, muffle: false };
@@ -198,15 +199,24 @@
       A.ambWant = levels;
       if (!A.unlocked) return;
       const t = A.ctx.currentTime;
-      const vol = { rain: 0.32, wind: 0.22, fire: 0.18, night: 0.08, indoor: 0.12 };
-      for (const k in A.layers) { A.amb[k] = levels[k] || 0; A.layers[k].g.gain.setTargetAtTime(A.amb[k] * vol[k], t, 0.8); }
+      // 빗소리는 크게 낮춤: 실외 0.11, 실내는 벽 너머로(고음을 더 걸러 내고 절반 이하로)
+      const vol = { rain: levels.muffle ? 0.045 : 0.11, wind: 0.22, fire: 0.18, night: 0.08, indoor: 0.12 };
+      A.ambVol = vol;
+      for (const k in A.layers) { A.amb[k] = levels[k] || 0; if (k !== 'rain') A.layers[k].g.gain.setTargetAtTime(A.amb[k] * vol[k], t, 0.8); }
       A.amb.muffle = !!levels.muffle; A.amb.busy = levels.busy || 0;
-      A.layers.rain.f.frequency.setTargetAtTime(levels.muffle ? 700 : 5200, t, 0.5);
+      A.layers.rain.f.frequency.setTargetAtTime(levels.muffle ? 420 : 3800, t, 0.5);
     },
     ambTick(now) {
       const a = A.amb, o = A.bus.amb, r = Math.random;
       if (A.layers) A.layers.wind.f.frequency.setTargetAtTime(380 + Math.sin(now * 0.23) * 160 + Math.sin(now * 0.07) * 90, now, 0.5);
-      if (a.rain > 0 && r() < a.rain * (a.muffle ? 0.2 : 0.55)) A.osc('sine', 1800 + r() * 2600, now + r() * 0.05, 0.03, 0.02 * a.rain * (a.muffle ? 0.4 : 1), o);
+      // 비: 일정한 소음 대신 세기가 천천히 오르내리고(가끔 빗줄기가 굵어짐) 빗방울 소리가 띄엄띄엄 섞인다
+      if (A.layers && A.ambVol) {
+        if (!A.gust || now > A.gust.end) A.gust = { end: now + 6 + r() * 10, amt: r() < 0.3 ? 0.35 + r() * 0.3 : 0 };
+        const swell = 0.62 + Math.sin(now * 0.11) * 0.18 + Math.sin(now * 0.37 + 1.3) * 0.08 + A.gust.amt * Math.sin(Math.PI * Math.min(1, (A.gust.end - now) / 6));
+        A.layers.rain.g.gain.setTargetAtTime(a.rain * A.ambVol.rain * Math.max(0.3, swell), now, 1.2);
+      }
+      if (a.rain > 0 && r() < a.rain * (a.muffle ? 0.06 : 0.2)) A.osc('sine', (a.muffle ? 900 : 1600) + r() * (a.muffle ? 600 : 2200), now + r() * 0.05, 0.025, 0.008 * a.rain * (a.muffle ? 0.4 : 1), A.bus.weather);
+      if (a.rain > 0 && a.muffle && r() < a.rain * 0.012) A.noiseBurst(now, 0.05, 0.012 * a.rain, A.bus.weather, 'lowpass', 500);   // 창문에 듣는 굵은 빗방울
       if (a.fire > 0 && r() < a.fire * 0.25) A.noiseBurst(now + r() * 0.05, 0.02 + r() * 0.03, 0.06 * a.fire, o, 'highpass', 1500 + r() * 2500);
       if (a.night > 0 && r() < a.night * 0.04) for (let i = 0; i < 3; i++) A.osc('sine', 4300 + r() * 200, now + i * 0.06, 0.035, 0.012 * a.night, o);
       if (a.indoor > 0 && r() < 0.004 + a.busy * 0.02) A.inst.bell(1500 + r() * 900, now, 0.2, 0.015, o);

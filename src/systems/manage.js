@@ -121,8 +121,8 @@
     }
     chestMenu() {
       const box = S.data.homeChest, cap = 20, items = [];
-      S.data.inventory.forEach((it, i) => items.push({ icon: it.id, label: `${BB.Items[it.id].name} 넣기`, disabled: box.length >= cap, keep: true, onPick: () => box.push(S.removeAt(i)) }));
-      box.forEach((it, i) => items.push({ icon: it.id, label: `${BB.Items[it.id].name} 꺼내기`, keep: true, disabled: S.invFull(), onPick: () => { if (S.addItem(it.id, it.q)) box.splice(i, 1); } }));
+      S.uniqueItems().forEach(({ it, n }) => items.push({ icon: it.id, label: `${BB.Items[it.id].name} 넣기`, sub: `가방에 ${n}개`, disabled: box.length >= cap, keep: true, onPick: () => { const i = S.data.inventory.findIndex((x) => x.id === it.id && x.q === it.q); if (i >= 0) box.push(S.removeAt(i)); } }));
+      box.forEach((it, i) => items.push({ icon: it.id, label: `${BB.Items[it.id].name} 꺼내기`, keep: true, disabled: !S.canAdd(it.id, it.q), onPick: () => { if (S.addItem(it.id, it.q)) box.splice(i, 1); } }));
       if (!items.length) return BB.Bus.emit('toast', '상자도 가방도 비어 있습니다.');
       this.player.act('interact', 0.3);
       BB.UI.modal({ title: '보관 상자', desc: `보관 ${box.length}/${cap}`, items, reopen: () => this.chestMenu() });

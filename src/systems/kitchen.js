@@ -90,10 +90,10 @@
       const box = S.data.storage[which], title = which === 'fridge' ? '냉장고' : '식재료 선반';
       const total = Object.values(box).reduce((a, b) => a + b, 0);
       const items = Object.keys(BB.Items).filter((k) => BB.Items[k].store === which).map((k) => ({
-        icon: k, label: `${iname(k)} 꺼내기`, sub: `보관 ${box[k] || 0}개`, disabled: !(box[k] > 0), keep: true,
+        icon: k, label: `${iname(k)} 꺼내기`, sub: `보관 ${box[k] || 0}개`, disabled: !(box[k] > 0) || !S.canAdd(k, 2), keep: true,
         onPick: () => { if (S.addItem(k, 2)) { box[k]--; this.player.act('interact', 0.3); } },
       }));
-      S.data.inventory.forEach((it) => { if (BB.Items[it.id].store === which) items.push({ icon: it.id, label: `${iname(it.id)} 다시 넣기`, keep: true, disabled: total >= this.capacity(), onPick: () => { const i = S.findItem(it.id); if (i >= 0) { S.removeAt(i); box[it.id] = (box[it.id] || 0) + 1; } } }); });
+      S.uniqueItems().forEach(({ it, n }) => { if (BB.Items[it.id].store === which) items.push({ icon: it.id, label: `${iname(it.id)} 다시 넣기`, sub: `가방에 ${n}개`, keep: true, disabled: total >= this.capacity(), onPick: () => { const i = S.findItem(it.id); if (i >= 0) { S.removeAt(i); box[it.id] = (box[it.id] || 0) + 1; } } }); });
       if (which === 'fridge') this.setTex('fridge', 'fridge_open');
       BB.UI.modal({ title, desc: `보관 ${total}/${this.capacity()} · 재료는 골목 시장 노점에서 사면 이곳으로 배달됩니다.`, items, onClose: () => this.setTex('fridge', 'fridge'), reopen: () => this.storageMenu(which) });
     }
@@ -102,12 +102,15 @@
     // ── 도마: 손질 미니게임 ──
     prepMenu() {
       const items = [];
-      S.data.inventory.forEach((it, i) => { const def = BB.Items[it.id]; if (def.prep) items.push({ icon: it.id, label: iname(it.id) + ' 손질', sub: '→ ' + iname(def.prep), onPick: () => this.startPrep(i) }); });
+      S.uniqueItems().forEach(({ it, i, n }) => { const def = BB.Items[it.id]; if (def.prep) items.push({ icon: it.id, label: iname(it.id) + ' 손질', sub: `→ ${iname(def.prep)} · 가방에 ${n}개`, onPick: () => this.startPrep(i) }); });
       if (!items.length) return BB.Bus.emit('toast', '손질할 원재료가 가방에 없습니다. 냉장고나 선반에서 꺼내세요.');
       BB.UI.modal({ title: '도마', desc: `표시가 초록 구간에 있을 때 E(또는 스페이스)로 칼질합니다. 사용 중인 칼: ${BB.Knives[S.data.kitchen.knife].name}`, items });
     }
     startPrep(i) {
-      const it = S.data.inventory[i], tired = S.data.fatigue >= 75;
+      const it = S.data.inventory[i], tired = S.data.fatigue >= 75, pid = BB.Items[it.id].prep;
+      // 손질한 재료가 들어갈 자리: 같은 손질 재료 칸, 빈 칸, 또는 원재료가 하나뿐이라 비게 될 칸
+      const alone = S.data.inventory.filter((x) => x.s === it.s).length === 1;
+      if (!alone && !S.canAdd(pid, 1) && !S.canAdd(pid, 2)) return BB.Bus.emit('toast', '손질한 재료를 담을 빈 칸이 없습니다. 가방을 정리하세요.');
       this.prep = { id: it.id, pos: 0, dirn: 1, speed: 1.1, chops: 0, clean: 0, need: 5, width: BB.Knives[S.data.kitchen.knife].zone * (tired ? 0.75 : 1), zone: null, flash: 0 };
       this.prep.zone = this.newZone();
       this.player.play('chop'); this.player.spr.anims.pause();
@@ -124,8 +127,8 @@
       S.addFatigue(0.3);
       if (p.chops >= p.need) {
         const q = p.clean >= 4 ? 2 : 1;
-        S.removeAt(S.findItem(p.id));
-        S.addItem(BB.Items[p.id].prep, q);
+        const raw = S.removeAt(S.findItem(p.id));
+        if (!S.addItem(BB.Items[p.id].prep, q)) { S.addItem(raw.id, raw.q); this.prep = null; BB.UI.prep(null); return; }
         BB.Bus.emit('toast', `${iname(BB.Items[p.id].prep)} 완료 — ${q === 2 ? '깔끔한 손질' : '거친 손질'} (${p.clean}/${p.need})`);
         this.prep = null; BB.UI.prep(null);
       }
@@ -170,7 +173,7 @@
       BB.UI.modal({ title: '조리 도구 보관대', desc: '검은강철 칼은 계산대의 시설 업그레이드에서 구입합니다.', items });
     }
     trashMenu() {
-      const items = S.data.inventory.map((it, i) => ({ icon: it.id, label: iname(it.id) + ' 버리기', sub: '되돌릴 수 없습니다', onPick: () => S.removeAt(i) }));
+      const items = S.uniqueItems().map(({ it, i, n }) => ({ icon: it.id, label: iname(it.id) + ' 1개 버리기', sub: `가방에 ${n}개 · 되돌릴 수 없습니다`, onPick: () => S.removeAt(i) }));
       if (!items.length) return BB.Bus.emit('toast', '가방이 비어 있습니다.');
       BB.UI.modal({ title: '쓰레기통', items });
     }

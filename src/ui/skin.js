@@ -20,14 +20,15 @@
   const SK = (BB.Skin = {
     urls: {},
     build() {
-      const base = { o: '#0b0d16' };
+      const base = { o: '#070806' };
       const sets = {
-        btn:     Object.assign({ fill: '#243146', hi: '#6a88ac', lo: '#0c121c', mid: '#34475f', line: '#34475f', rivet: '#8fb0d0', rivetHi: '#dff2ff' }, base),
-        btnHot:  Object.assign({ fill: '#35527a', hi: '#bfe6ff', lo: '#101a2a', mid: '#6aa6d8', line: '#9ad0ff', rivet: '#dff2ff', rivetHi: '#ffffff' }, base),
-        btnOff:  Object.assign({ fill: '#1a212c', hi: '#3a4656', lo: '#0e1218', mid: '#242c38', line: '#242c38', rivet: '#3a4656', rivetHi: '#4a5666' }, base),
-        btnSel:  Object.assign({ fill: '#1f5a70', hi: '#aef0ff', lo: '#0c202c', mid: '#4aa0c0', line: '#7ad0e8', rivet: '#aef0ff', rivetHi: '#ffffff' }, base),
-        panel:   Object.assign({ fill: '#101822', hi: '#46607f', lo: '#06090e', mid: '#1c2a3c', line: '#6fb4e0', rivet: '#6fb4e0', rivetHi: '#bfe6ff' }, base),
-        slot:    Object.assign({ fill: '#1c2838', hi: '#5a7898', lo: '#0c121a', mid: '#2e4058', line: '#2e4058', rivet: '#7898b8', rivetHi: '#cfe8ff' }, base),
+        // 청록빛 어두운 판 · 낡은 쇠/놋쇠 테두리 · 금색 징
+        btn:     Object.assign({ fill: '#1b2925', hi: '#6e6452', lo: '#0a0d0c', mid: '#2a3a35', line: '#2a3a35', rivet: '#7d7462', rivetHi: '#d8c89a' }, base),
+        btnHot:  Object.assign({ fill: '#28463e', hi: '#d8bf80', lo: '#0f1714', mid: '#5a8576', line: '#c8a25a', rivet: '#ecd9a0', rivetHi: '#fff4d0' }, base),
+        btnOff:  Object.assign({ fill: '#141918', hi: '#3a3832', lo: '#0b0d0c', mid: '#1f2523', line: '#1f2523', rivet: '#3a3832', rivetHi: '#4c4840' }, base),
+        btnSel:  Object.assign({ fill: '#2c5448', hi: '#ecd9a0', lo: '#0b1814', mid: '#4a8576', line: '#c8a25a', rivet: '#ecd9a0', rivetHi: '#ffffff' }, base),
+        panel:   Object.assign({ fill: '#0d1917', hi: '#6b5a44', lo: '#060706', mid: '#2b2219', line: '#a8834a', rivet: '#8c7d64', rivetHi: '#ecd9a0' }, base),
+        slot:    Object.assign({ fill: '#13201c', hi: '#4f4536', lo: '#0a0d0c', mid: '#22302b', line: '#22302b', rivet: '#6b604c', rivetHi: '#cdbb8a' }, base),
       };
       for (const k in sets) SK.urls[k] = `url(${frame(k === 'panel' ? 16 : 14, sets[k]).toDataURL()})`;
       SK.slice = { btn: 6, panel: 7, slot: 6 };

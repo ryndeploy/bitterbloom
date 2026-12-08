@@ -83,7 +83,7 @@
       // 그래픽
       screenMode: 'window', screenSize: 'auto', ui: 1, dark: 1, shake: true, envAnim: true,
       // 사운드
-      master: 0.8, bgm: 0.6, sfx: 0.8, amb: 0.6, muteAll: false, muteBgm: false,
+      master: 0.8, bgm: 0.6, sfx: 0.8, amb: 0.6, weather: 0.5, muteAll: false, muteBgm: false,
       // 조작 (null = 기본값)
       keys: null, keysVer: 0,
       // 게임플레이
@@ -139,13 +139,73 @@
     newGame() { S.data = fresh(); S.slot = null; S.savedPlay = 0; },
 
     // ── 인벤토리 ──
-    invFull() { return S.data.inventory.length >= S.data.invMax; },
-    addItem(id, q = 2) {
-      if (S.invFull()) { BB.Bus.emit('toast', '가방이 가득 찼습니다.'); return false; }
-      S.data.inventory.push({ id, q }); BB.Bus.emit('inv'); BB.Bus.emit('sfx', 'pickup'); return true;
+    // 가방 데이터는 물건 하나씩의 목록({id, q, s})이고, s 는 그 물건이 든 칸 번호다.
+    // 원재료·손질 재료는 같은 종류 · 같은 품질이면 한 칸에 STACK 개까지 겹친다. 요리·접시는 한 칸에 하나.
+    STACK: 5,
+    stackable(id) { const k = BB.Items[id] && BB.Items[id].kind; return k === 'raw' || k === 'prep'; },
+    // 칸 번호가 없거나 겹치기 규칙에 어긋난 물건(예전 저장 데이터)을 빈 칸에 다시 배치한다
+    normInv() {
+      const d = S.data, cnt = {}, own = {};
+      for (const it of d.inventory) {
+        let ok = Number.isInteger(it.s) && it.s >= 0 && it.s < d.invMax;
+        if (ok && own[it.s] && (own[it.s] !== it.id + ':' + it.q || !S.stackable(it.id) || cnt[it.s] >= S.STACK)) ok = false;
+        if (!ok) { it.s = -1; continue; }
+        own[it.s] = it.id + ':' + it.q; cnt[it.s] = (cnt[it.s] || 0) + 1;
+      }
+      for (const it of d.inventory) if (it.s === -1) { const t = S.slotFor(it.id, it.q, own, cnt); it.s = t; if (t >= 0) { own[t] = it.id + ':' + it.q; cnt[t] = (cnt[t] || 0) + 1; } }
+      d.inventory = d.inventory.filter((it) => it.s >= 0);   // 칸이 모자라면(칸 수가 줄어든 경우) 넘친 것은 버린다
     },
-    removeAt(i) { const it = S.data.inventory.splice(i, 1)[0]; BB.Bus.emit('inv'); return it; },
+    slotFor(id, q, own, cnt) {
+      if (!own) { own = {}; cnt = {}; for (const it of S.data.inventory) { own[it.s] = it.id + ':' + it.q; cnt[it.s] = (cnt[it.s] || 0) + 1; } }
+      if (S.stackable(id)) for (let i = 0; i < S.data.invMax; i++) if (own[i] === id + ':' + q && cnt[i] < S.STACK) return i;
+      for (let i = 0; i < S.data.invMax; i++) if (!own[i]) return i;
+      return -1;
+    },
+    // 칸 목록: [{ s, id, q, n, idx:[가방 목록 번호] } | null] × invMax
+    invSlots() {
+      S.normInv();
+      const out = Array(S.data.invMax).fill(null);
+      S.data.inventory.forEach((it, i) => { const o = out[it.s] || (out[it.s] = { s: it.s, id: it.id, q: it.q, n: 0, idx: [] }); o.n++; o.idx.push(i); });
+      return out;
+    },
+    usedSlots() { return S.invSlots().filter(Boolean).length; },
+    invFull() { return S.slotFor('__new', 0) < 0; },                 // 빈 칸이 하나도 없음
+    canAdd(id, q = 2) { return S.slotFor(id, q) >= 0; },
+    addItem(id, q = 2) {
+      S.normInv();
+      const s = S.slotFor(id, q);
+      if (s < 0) { BB.Bus.emit('toast', '가방이 가득 찼습니다.'); return false; }
+      S.data.inventory.push({ id, q, s }); BB.Bus.emit('inv'); BB.Bus.emit('sfx', 'pickup'); return true;
+    },
+    removeAt(i) { const it = S.data.inventory.splice(i, 1)[0]; BB.Bus.emit('inv'); return it && { id: it.id, q: it.q }; },
     findItem(id) { return S.data.inventory.findIndex((it) => it.id === id); },
+    // 같은 물건(종류+품질)마다 대표 하나만: 메뉴에 "버섯 손질"이 다섯 번 뜨지 않게
+    uniqueItems() { const seen = new Set(), out = []; S.data.inventory.forEach((it, i) => { const k = it.id + ':' + it.q; if (!seen.has(k)) { seen.add(k); out.push({ it, i, n: S.data.inventory.filter((x) => x.id === it.id && x.q === it.q).length }); } }); return out; },
+    // 칸 옮기기: 빈 칸이면 이동, 같은 물건이면 합치기(넘치는 것은 그대로), 다르면 서로 바꾸기
+    moveSlot(from, to) {
+      if (from === to) return;
+      const sl = S.invSlots(), A = sl[from], B = sl[to]; if (!A) return;
+      const inv = S.data.inventory;
+      if (B && B.id === A.id && B.q === A.q && S.stackable(A.id)) { let room = S.STACK - B.n; for (const i of A.idx) if (room-- > 0) inv[i].s = to; }
+      else { for (const i of A.idx) inv[i].s = to; if (B) for (const i of B.idx) inv[i].s = from; }
+      BB.Bus.emit('inv');
+    },
+    // 나누기: 절반을 빈 칸으로
+    splitSlot(s) {
+      const A = S.invSlots()[s]; if (!A || A.n < 2) return false;
+      const t = S.slotFor('__new', 0); if (t < 0) { BB.Bus.emit('toast', '나눌 빈 칸이 없습니다.'); return false; }
+      A.idx.slice(0, Math.floor(A.n / 2)).forEach((i) => (S.data.inventory[i].s = t)); BB.Bus.emit('inv'); return t;
+    },
+    // 칸에서 n개 버리기
+    dropFromSlot(s, n = 1) {
+      const A = S.invSlots()[s]; if (!A) return;
+      const kill = new Set(A.idx.slice(0, n)); S.data.inventory = S.data.inventory.filter((_, i) => !kill.has(i)); BB.Bus.emit('inv');
+    },
+    sortInv(key) {
+      const I = BB.Items, ord = { raw: 0, prep: 1, dish: 2, plate: 3, trash: 4 }, sl = S.invSlots().filter(Boolean);
+      sl.sort((x, y) => key === 'name' ? I[x.id].name.localeCompare(I[y.id].name, 'ko') : key === 'q' ? y.q - x.q : (ord[I[x.id].kind] - ord[I[y.id].kind]) || I[x.id].name.localeCompare(I[y.id].name, 'ko'));
+      sl.forEach((o, k) => o.idx.forEach((i) => (S.data.inventory[i].s = k))); BB.Bus.emit('inv');
+    },
     carrying() { return S.data.inventory.some((it) => BB.Items[it.id].kind === 'dish' || it.id === 'dirty_plate'); },
 
     // ── 자금 · 장부 ──

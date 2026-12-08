@@ -52,7 +52,7 @@
       const W = Math.min(VW, Math.floor(VH * 16 / 9)), H = Math.min(VH, Math.floor(W * 9 / 16));
       // 기준(640×360)에 가장 가까운 정수배. 다만 시야가 너무 좁아지지 않게 가로 500 · 세로 280 이상은 유지
       // 배율은 2배 고정 (화면 배율 설정 없음). 고해상도 화면에서는 실제 픽셀 기준으로 맞추고, 창이 아주 작을 때만 줄인다
-      const n = Math.max(1, Math.min(Math.round(2 * dpr), Math.floor(Math.min(W / 320, H / 180))));
+      const n = Math.max(1, Math.min(BB.SCALE * dpr, Math.floor(Math.min(W / 320, H / 180))));
       D.px = n; D.zoom = n / dpr;
       const w = Math.floor(W / n), h = Math.floor(H / n);
       const l = Math.floor((VW - w * n) / 2), t = Math.floor((VH - h * n) / 2);

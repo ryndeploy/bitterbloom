@@ -3,7 +3,7 @@
 (function () {
   const S = BB.State, UI = BB.UI, $ = UI.$, esc = UI.esc, icon = UI.icon;
   const VERSION = '0.4.0';
-  let menuFromGear = false, menuView = null, panelView = null, setTab = 'graphics', subView = null, dlg = null, confirmCfg = null, invCat = 'all';
+  let invSel = null, menuFromGear = false, menuView = null, panelView = null, setTab = 'graphics', subView = null, dlg = null, confirmCfg = null, invCat = 'all';
 
   // ── 설정 항목 ──
   const ONOFF = [[true, '켬'], [false, '끔']];
@@ -43,7 +43,7 @@
         + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
       const A = BB.Audio, cur = A && (A.nextId || (A.track && A.track.id));
-      body = range('master', '마스터 음량') + range('bgm', '배경음악') + range('sfx', '효과음') + range('amb', '환경음')
+      body = range('master', '전체 음량') + range('bgm', '배경음악') + range('sfx', '효과음') + range('amb', '환경음') + range('weather', '날씨 소리 (비)')
         + seg('muteAll', '전체 음소거') + seg('muteBgm', '배경음악 음소거')
         + `<p class="note">${A && A.unlocked ? '오디오 켜짐' : '오디오는 첫 키 입력이나 클릭 뒤에 켜집니다'}</p>`
         + `<div class="srow col"><span class="lab">배경음악 미리 듣기</span><div class="seg wrap">${Object.entries(A ? A.TRACKS : {}).map(([k, t]) => `<button data-preview="${k}" class="${cur === k ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div></div>`
@@ -62,6 +62,116 @@
     }
     return `<nav class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${setTab === k ? 'on' : ''}">${n}</button>`).join('')}</nav><div class="sbody">${body}</div>`;
   }
+
+
+  // ── 가방(인벤토리) ──
+  const INV_CAT = { all: '전체', food: '식재료', dish: '요리', tool: '도구', other: '기타' };
+  const catOf = (id) => { const k = BB.Items[id] ? BB.Items[id].kind : 'tool'; return k === 'raw' || k === 'prep' ? 'food' : k === 'dish' ? 'dish' : k === 'tool' ? 'tool' : 'other'; };
+  const ownedTools = () => ['knife_basic'].concat(S.data.upgrades.knife > 0 ? ['knife_sharp'] : []);
+  const toolName = (id) => (id === 'knife_sharp' ? BB.Knives.sharp.name : BB.Knives.basic.name);
+  const iName = (id) => (BB.Items[id] ? BB.Items[id].name : toolName(id));
+  // 툴팁 · 정보 칸 공통 내용
+  function itemCard(id, q, n, big) {
+    const g = UI.grade(id, q), inf = BB.ItemInfo[id] || ['', '', ''];
+    return `<div class="iinfo ${big ? 'big' : ''}"><div class="ihead"><span class="iframe ${g[1]}">${icon(id)}</span><span><b>${esc(iName(id))}</b><small class="${g[1]}">${esc(g[0])}${n > 1 ? ` · ${n}개` : ''}</small></span></div>`
+      + `<p>${esc(inf[0])}</p><dl><dt>얻는 곳</dt><dd>${esc(inf[1])}</dd><dt>쓰는 곳</dt><dd>${esc(inf[2])}</dd></dl></div>`;
+  }
+  function invHTML() {
+    const d = S.data, sl = S.invSlots(), cnt = (c) => (c === 'tool' ? ownedTools().length : sl.filter((o) => o && (c === 'all' || catOf(o.id) === c)).length);
+    if (invSel !== null && !sl[invSel]) invSel = null;
+    let h = `<nav class="tabs small">${Object.entries(INV_CAT).map(([k, n]) => `<button data-cat="${k}" class="${invCat === k ? 'on' : ''}">${n} ${cnt(k)}</button>`).join('')}</nav><div class="invwrap">`;
+    if (invCat === 'tool') {
+      const cur = d.kitchen.knife === 'sharp' ? 'knife_sharp' : 'knife_basic';
+      h += `<div class="igrid2">${ownedTools().map((id) => `<div class="islot ${UI.grade(id, 0)[1]} ${invSel === id ? 'sel' : ''}" data-tool="${id}">${icon(id)}${id === cur ? '<s class="eq">사용 중</s>' : ''}</div>`).join('')}</div>`;
+      const pick = typeof invSel === 'string' ? invSel : cur;
+      h += `<div class="ipane">${itemCard(pick, 0, 1, true)}<p class="note">${pick === cur ? '지금 도마에서 쓰는 칼입니다.' : '주방의 조리 도구 보관대에서 바꿔 들 수 있습니다.'}</p></div>`;
+    } else {
+      h += `<div class="igrid2">${sl.map((o, i) => {
+        if (!o) return `<div class="islot empty" data-slot="${i}"></div>`;
+        const hide = invCat !== 'all' && catOf(o.id) !== invCat, g = UI.grade(o.id, o.q);
+        return `<div class="islot ${g[1]} ${hide ? 'off' : ''} ${invSel === i ? 'sel' : ''}" data-slot="${i}">${icon(o.id)}${o.n > 1 ? `<s class="cnt">${o.n}</s>` : ''}</div>`;
+      }).join('')}</div>`;
+      const o = typeof invSel === 'number' ? sl[invSel] : null;
+      h += `<div class="ipane">${o ? itemCard(o.id, o.q, o.n, true) + `<div class="iacts">`
+          + `<button data-iact="use">사용</button><button data-iact="split" ${o.n > 1 ? '' : 'disabled'}>나누기</button>`
+          + `<button data-iact="drop">1개 버리기</button><button data-iact="dropall" ${o.n > 1 ? '' : 'disabled'}>모두 버리기</button></div>`
+        : `<p class="dim empty-pane">칸을 누르면 물건 정보가 여기에 나옵니다.<br>끌어다 놓으면 칸을 옮길 수 있고, 같은 재료는 한 칸에 ${S.STACK}개까지 겹칩니다.</p>`}</div>`;
+    }
+    const st = (o) => Object.entries(o).filter(([, n]) => n > 0).map(([k, n]) => `${BB.Items[k].name} ${n}`).join(' · ') || '비어 있음';
+    h += `</div><div class="srow"><span class="lab">정렬</span><div class="seg">${[['kind', '종류순'], ['name', '이름순'], ['q', '등급순']].map(([k, n]) => `<button data-sort="${k}">${n}</button>`).join('')}</div></div>`
+      + `<p class="desc">가방 ${sl.filter(Boolean).length}/${d.invMax}칸 · 가게 자금 ${d.money}냥 · 개인 지갑 ${d.wallet}냥<br>냉장고: ${esc(st(d.storage.fridge))}<br>선반: ${esc(st(d.storage.shelf))}</p>`;
+    return h;
+  }
+  function invAct(a) {
+    const o = S.invSlots()[invSel]; if (!o) return;
+    const sc = BB.scene, nm = BB.Items[o.id].name;
+    if (a === 'use') {
+      if (BB.Items[o.id].kind === 'dish') {
+        if (sc && sc.player && sc.player.seat) { const x = S.removeAt(o.idx[0]); UI.closePanel(); sc.startMeal(x); return; }
+        return UI.toast(`${nm}: 의자에 앉은 뒤 사용하면 먹을 수 있습니다.`);
+      }
+      return UI.toast(`${nm} — ${(BB.ItemInfo[o.id] || [])[2] || '여기서는 쓸 수 없습니다.'}`);
+    }
+    if (a === 'split') { const t = S.splitSlot(invSel); if (t !== false) invSel = t; return UI.renderPanel(); }
+    if (a === 'drop') { S.dropFromSlot(invSel, 1); BB.Bus.emit('toast', `${nm} 1개를 버렸습니다.`); return UI.renderPanel(); }
+    if (a === 'dropall') return UI.confirm({ title: '모두 버릴까요?', text: `${nm} ${o.n}개를 버립니다. 되돌릴 수 없습니다.`, buttons: [{ label: '버리기', danger: true, fn: () => { S.dropFromSlot(invSel, o.n); UI.renderPanel(); } }, { label: '취소', fn: () => {} }] });
+  }
+  // 칸 선택(클릭) · 끌어서 옮기기(가방 창과 하단 퀵슬롯 공통) · 툴팁
+  let drag = null;
+  const tipEl = () => $('itip');
+  function showTip(el, e) {
+    const t = tipEl(); if (!t) return;
+    if (!el || drag || !S.settings.tooltips) { t.hidden = true; return; }
+    let html = '';
+    if (el.dataset.tool) html = itemCard(el.dataset.tool, 0, 1);
+    else { const o = S.invSlots()[+el.dataset.slot]; if (o) html = itemCard(o.id, o.q, o.n); }
+    if (!html) { t.hidden = true; return; }
+    if (t._h !== html) { t.innerHTML = html; t._h = html; }
+    t.hidden = false;
+    const ui = $('ui').getBoundingClientRect(), r = t.getBoundingClientRect();
+    let x = e.clientX - ui.left + 14, y = e.clientY - ui.top + 14;
+    if (x + r.width > ui.width) x = e.clientX - ui.left - r.width - 10;
+    if (y + r.height > ui.height) y = e.clientY - ui.top - r.height - 10;
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  }
+  document.addEventListener('pointermove', (e) => {
+    const el = e.target.closest && e.target.closest('[data-slot],[data-tool]');
+    if (drag) {
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) { drag.moved = true; drag.ghost = document.createElement('div'); drag.ghost.className = 'dragghost'; drag.ghost.innerHTML = drag.html; $('ui').appendChild(drag.ghost); }
+      if (drag.ghost) { const ui = $('ui').getBoundingClientRect(); drag.ghost.style.left = e.clientX - ui.left + 'px'; drag.ghost.style.top = e.clientY - ui.top + 'px'; }
+      document.querySelectorAll('.dropto').forEach((x) => x.classList.remove('dropto'));
+      if (drag.moved && el && el.dataset.slot !== undefined) el.classList.add('dropto');
+    }
+    showTip(el, e);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest && e.target.closest('[data-slot]');
+    if (!el || e.button !== 0) return;
+    const o = S.invSlots()[+el.dataset.slot];
+    if (o) { drag = { from: +el.dataset.slot, x: e.clientX, y: e.clientY, moved: false, html: icon(o.id) + (o.n > 1 ? `<s class="cnt">${o.n}</s>` : '') }; e.preventDefault(); }
+  });
+  document.addEventListener('pointerup', (e) => {
+    const el = e.target.closest && e.target.closest('[data-slot],[data-tool]');
+    const d = drag; drag = null;
+    document.querySelectorAll('.dropto').forEach((x) => x.classList.remove('dropto'));
+    if (d && d.ghost) d.ghost.remove();
+    if (d && d.moved) {
+      if (el && el.dataset.slot !== undefined) { const to = +el.dataset.slot; S.moveSlot(d.from, to); if (invSel === d.from) invSel = to; BB.Bus.emit('sfx', 'click'); if (panelView === 'inventory') UI.renderPanel(); }
+      return;
+    }
+    if (!el) return;
+    BB.Bus.emit('sfx', 'click');
+    if (el.dataset.tool) { invSel = el.dataset.tool; return UI.renderPanel(); }
+    const i = +el.dataset.slot;
+    if (el.closest('#inv')) {   // 하단 퀵슬롯: 가방을 열고 그 칸을 선택
+      const sc = BB.scene;
+      if (UI.titleOn() || UI.modalOpen() || (sc && (sc.busy || (sc.kitchen && sc.kitchen.prep) || (sc.placer && sc.placer.active)))) return;
+      invSel = S.invSlots()[i] ? i : null; if (invCat === 'tool') invCat = 'all';
+      return UI.panel('inventory');
+    }
+    invSel = S.invSlots()[i] ? i : null; UI.renderPanel();
+  });
+  UI.invRefresh = () => { if (panelView === 'inventory' && !drag) UI.renderPanel(); };
 
   // ── 저장 슬롯 ──
   let selSlot = null;
@@ -192,17 +302,7 @@
       const head = (t, e, key) => `<header><h2>${t}</h2><button class="x" data-act="pclose">닫기 ${esc(BB.Input.label(key))}</button></header>`;
       let h = '';
       if (panelView === 'inventory') {
-        const d = S.data, CAT = { all: '전체', raw: '원재료', prep: '손질 재료', dish: '요리', other: '기타' };
-        const catOf = (it) => { const k = BB.Items[it.id].kind; return k === 'raw' || k === 'prep' || k === 'dish' ? k : 'other'; };
-        const list = d.inventory.map((it, i) => ({ it, i })).filter((x) => invCat === 'all' || catOf(x.it) === invCat);
-        const qtxt = (it) => { const k = BB.Items[it.id].kind; return k === 'dish' ? UI.stars(it.q) : k === 'prep' ? (it.q === 2 ? '깔끔한 손질' : '거친 손질') : ''; };
-        const st = (o) => Object.entries(o).filter(([, n]) => n > 0).map(([k, n]) => `${BB.Items[k].name} ${n}`).join(' · ') || '비어 있음';
-        h = head('가방', 'INVENTORY', 'inventory')
-          + `<nav class="tabs small">${Object.entries(CAT).map(([k, n]) => `<button data-cat="${k}" class="${invCat === k ? 'on' : ''}">${n} ${k === 'all' ? d.inventory.length : d.inventory.filter((it) => catOf(it) === k).length}</button>`).join('')}</nav>`
-          + `<div class="srow"><span class="lab">정렬</span><div class="seg">${[['kind', '종류순'], ['name', '이름순'], ['q', '품질순']].map(([k, n]) => `<button data-sort="${k}">${n}</button>`).join('')}</div></div>`
-          + `<div class="igrid">${list.length ? list.map(({ it }) => `<div class="icard" ${S.settings.tooltips ? `title="${esc(BB.Items[it.id].name)}"` : ''}>${icon(it.id)}<span><b>${esc(BB.Items[it.id].name)}</b><small>${esc(CAT[catOf(it)])}${qtxt(it) ? ' · ' + qtxt(it) : ''}</small></span></div>`).join('') : '<p class="dim">이 분류에 든 물건이 없습니다.</p>'}</div>`
-          + `<p class="desc">가방 ${d.inventory.length}/${d.invMax} · 가게 자금 ${d.money}냥 · 개인 지갑 ${d.wallet}냥</p>`
-          + `<p class="desc">냉장고: ${esc(st(d.storage.fridge))}<br>선반: ${esc(st(d.storage.shelf))}</p>`;
+        h = head('가방', 'INVENTORY', 'inventory') + invHTML();
       } else if (panelView === 'quest') {
         const L = BB.Quests.list(), act = L.filter((q) => !q.st.done), done = L.filter((q) => q.st.done);
         const card = (q) => `<div class="qcard ${q.st.done ? 'done' : ''}"><b>${esc(q.def.name)}</b>${q.st.done ? `<em>완료 · ${q.st.doneDay}일째</em>` : `<em>${q.p}/${q.def.need}</em>`}
@@ -218,7 +318,7 @@
           + node('town', 34, 78, '마을 광장', '아직 길이 닫혀 있음', true) + node('forest', 70, 78, '숲길', '아직 갈 수 없음', true) + '</div>'
           + `<p class="desc">${T.dateLabel()} ${T.clock()} (${T.phase()}) · 오늘의 일: ${d.dailyEvent ? esc(d.dailyEvent.name) : '없음'}</p>`;
       }
-      el.innerHTML = `<div class="panel wide">${h}</div>`;
+      el.innerHTML = `<div class="panel wide ${panelView === 'inventory' ? 'invp' : ''}">${h}</div>`;
     },
 
     // ── 대화창 ──
@@ -318,12 +418,9 @@
     if (ds.bind) { const [a, s] = ds.bind.split(':'); return rebind(a, +s, t); }
     if (ds.preview) { BB.Audio.unlock(); BB.Audio.play(ds.preview); document.querySelectorAll('[data-preview]').forEach((b) => b.classList.toggle('on', b.dataset.preview === ds.preview)); return; }   // 창을 다시 그리지 않고 표시만 바꾼다 (스크롤·창이 흔들리지 않게)
     if (ds.sfx) { BB.Audio.unlock(); return BB.Audio.sfx(ds.sfx, { surface: 'wood' }); }
-    if (ds.cat) { invCat = ds.cat; return UI.renderPanel(); }
-    if (ds.sort) {
-      const key = ds.sort, ord = { raw: 0, prep: 1, dish: 2, plate: 3, trash: 4 }, I = BB.Items;
-      S.data.inventory.sort((x, y) => key === 'name' ? I[x.id].name.localeCompare(I[y.id].name, 'ko') : key === 'q' ? y.q - x.q : (ord[I[x.id].kind] - ord[I[y.id].kind]) || I[x.id].name.localeCompare(I[y.id].name, 'ko'));
-      BB.Bus.emit('inv'); return UI.renderPanel();
-    }
+    if (ds.cat) { invCat = ds.cat; invSel = null; return UI.renderPanel(); }
+    if (ds.sort) { S.sortInv(ds.sort); invSel = null; return UI.renderPanel(); }
+    if (ds.iact) return invAct(ds.iact);
     if (ds.act) return menuAct(ds.act);
   });
   document.addEventListener('input', (e) => {

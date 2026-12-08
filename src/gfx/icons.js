@@ -26,6 +26,8 @@
     bread_meat(g) { P.ellipse(g, 8, 9, 6.5, 4.5, (x, y) => (y < 8 ? C.w5 : C.w3)); P.line(g, 4, 7, 7, 10, C.w2); P.line(g, 8, 6, 11, 9, C.w2); P.set(g, 10, 11, C.r2); },
     burnt(g) { P.ellipse(g, 8, 10, 5.5, 3.5, (x, y) => (P.hash(x, y, 2) > 0.7 ? C.s0 : C.o)); P.set(g, 6, 4, C.s2); P.set(g, 7, 2, C.s3); P.set(g, 10, 5, C.s2); P.set(g, 9, 3, C.s1); },
     dirty_plate(g) { plate(g); P.set(g, 6, 10, C.w2); P.set(g, 9, 11, C.w3); P.set(g, 10, 10, C.w2); P.rect(g, 7, 9, 2, 1, C.s2); },
+    knife_basic(g) { P.poly(g, [[2, 12], [10, 4], [12, 6], [4, 13]], (x, y) => (x + y < 15 ? C.k2 : C.k1)); P.line(g, 3, 12, 10, 5, C.c0); P.rect(g, 11, 8, 2, 2, C.y0); P.poly(g, [[11, 9], [14, 12], [13, 13], [10, 10]], C.w2); P.set(g, 12, 11, C.w4); },
+    knife_sharp(g) { P.poly(g, [[1, 13], [10, 3], [13, 5], [3, 14]], (x, y) => (x + y < 15 ? C.k1 : C.k0)); P.line(g, 2, 13, 11, 3, C.t4); P.rect(g, 11, 7, 3, 2, C.y2); P.poly(g, [[11, 9], [15, 13], [14, 14], [10, 10]], C.o); P.set(g, 13, 12, C.k2); },
     coin(g) { P.ellipse(g, 8, 8, 5.5, 5.5, (x, y) => (x + y < 14 ? C.y3 : C.y2)); P.rect(g, 7, 5, 2, 6, C.y0); },
     star(g) { P.poly(g, [[8, 1], [10, 6], [15, 6], [11, 9], [13, 15], [8, 11], [3, 15], [5, 9], [1, 6], [6, 6]], C.y2); },
     bubble(g) { P.rect(g, 1, 1, 20, 18, C.c1); P.rect(g, 1, 1, 20, 1, C.c2); P.poly(g, [[8, 19], [14, 19], [10, 24]], C.c1); },
