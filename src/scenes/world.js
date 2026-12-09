@@ -8,7 +8,7 @@
     T: ['paper', 'wcdoor'], U: ['tile'], M: ['tile', 'mirror'], Y: ['tile', 'door'],
     I: ['part'], i: ['iw'], F: ['facade'], l: ['facade', 'litwindow'], R: ['facade', 'door'], H: ['facade', 'door'],
   };
-  const FLOOR = { ',': 'floor_kitchen', K: 'floor_kitchen', '.': 'floor_wood', c: 'floor_cobble', g: 'floor_grass', b: 'floor_bath' };
+  const FLOOR = { ',': 'floor_kitchen', K: 'floor_kitchen', '.': 'floor_wood', c: 'floor_cobble', g: 'floor_grass', b: 'floor_bath', J: 'floor_bath' };
   const SEAT_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
   const FACE = { r: 'right', l: 'left', d: 'down', u: 'up' };
   const FADE_TEX = ['tree0', 'tree1', 'stall', 'statue', 'bookshelf', 'kdoor0', 'kdoor1', 'kdoor2', 'wardrobe', 'fridge', 'fridge_open',
@@ -84,7 +84,9 @@
         BB.Bus.on('collapse', (cb) => this.onCollapse(cb)),
         BB.Bus.on('newday', (s) => this.time.delayedCall(700, () => this.manage.settlement(s))),
         BB.Bus.on('open', () => this.signImg && this.signImg.setTexture(S.data.open ? 'sign_open' : 'sign_closed')),
+        BB.Bus.on('restroom', () => this.refreshRestrooms()),
       ];
+      this.refreshRestrooms();
       this.events.once('shutdown', () => { this.offs.forEach((f) => f()); BB.UI.prep(null); });
       BB.UI.attach(this);
       BB.scene = this;
@@ -121,7 +123,7 @@
         this.grid.set(x, y, 1);
         const face = this.faceOf(x, y), [st, deco] = w;
         if (st === 'iw') {   // 안쪽 벽: 이웃(안쪽 벽 · 문 칸 · 바깥벽)과 이어지는 모양
-          const link = (xx, yy) => { const c = (map.rows[yy] || '')[xx]; return c === 'K' || (!!c && !!WALL[c]); };
+          const link = (xx, yy) => { const c = (map.rows[yy] || '')[xx]; return c === 'K' || c === 'J' || (!!c && !!WALL[c]); };
           const m = (link(x, y - 1) ? 1 : 0) | (link(x + 1, y) ? 2 : 0) | (link(x, y + 1) ? 4 : 0) | (link(x - 1, y) ? 8 : 0);
           this.fades.push(this.addImg('iwall' + m, x + 0.5, y + 0.5, BB.Iso.depth(x + 0.5, y + 0.5) + 4));
           continue;
@@ -168,7 +170,8 @@
       }
       if (o.type === 'sign') this.signImg = img;
       if (o.type === 'buffet') this.buffetTiles.push({ x: o.x, y: o.y });
-      if (def.door) this.kdoors.push({ x: o.x, y: o.y, img, t: 0, pre: def.frames || 'kdoor' });
+      if (def.door) this.kdoors.push({ x: o.x, y: o.y, img, t: 0, pre: def.frames || 'kdoor', cust: !!def.custDoor, wc: def.wc || null });
+      if (def.custDoor) this.grid.custDoor[o.y * this.grid.w + o.x] = 1;
       if (def.table) for (const [x, y] of hd.cells) { const k = x + ',' + y; this.tableTop[k] = def.table; this.tableOf[k] = o.x + ',' + o.y; hd.tkeys.push(k); }   // 여러 칸 테이블: 모든 칸이 상판
       if (o.id && ['fridge', 'sink', 'stove', 'oven'].includes(o.id)) this.kitchen.register(o.id, img, o);
       if (o.id === 'sink') {
@@ -254,7 +257,7 @@
         case 'desk': return t('책상|장부·꾸미기', () => M.deskMenu());
         case 'chest': return t('보관 상자|열기', () => M.chestMenu());
         case 'armchair': return t('안락의자|앉기', () => this.sitDown(o));
-        case 'wcsink': return t('세면대|손 씻기', () => this.washHands(o));
+        case 'wcsink': case 'wcsinkm': return t('세면대|손 씻기', () => this.washHands(o));
         case 'stall': return t(() => (BB.Time.isOpenHours('market') ? '시장 노점|재료 사기' : `시장 노점 (영업 ${BB.Time.hoursLabel('market')})|살펴보기`), () => M.marketMenu());
         case 'well': return t('우물|물 마시기', () => BB.Bus.emit('toast', '차가운 물을 한 모금 마셨습니다. (피로 -2)') || S.addFatigue(-2));
       }
@@ -532,11 +535,44 @@
     // 주방 문: 플레이어(와 이후 직원)가 가까우면 열리고 멀어지면 닫힌다. 손님은 경로에서 제외
     updateDoor(dt) { for (const d of this.kdoors) this.updateOneDoor(d, dt); }
     updateOneDoor(d, dt) {
-      const cx = d.x + 0.5, cy = d.y + 0.5, near = [this.player].some((a) => Math.hypot(a.u - cx, a.v - cy) < 1.7);
+      const cx = d.x + 0.5, cy = d.y + 0.5, p = this.player, pd = Math.hypot(p.u - cx, p.v - cy);
+      // 여자 화장실 문: 주인공은 들어갈 수 있을 때(또는 이미 안에 있을 때)만 열린다
+      const pOk = !d.wc || this.inRestroom(d.wc) || BB.Restroom.playerMay(d.wc);
+      if (!pOk && pd < 1.05) { const now = this.time.now; if (now - (this.wcMsgT || 0) > 3000) { this.wcMsgT = now; BB.Bus.emit('toast', BB.Restroom.whyBlocked()); } }
+      let near = pOk && pd < 1.7;
+      if (d.cust && this.customers) near = near || this.customers.list.some((c) => !c.dead && Math.hypot(c.w.u - cx, c.w.v - cy) < 1.5);
       d.t = Math.max(0, Math.min(1, d.t + (near ? 1 : -1) * dt * 4));
       const f = d.t < 0.3 ? 0 : d.t < 0.75 ? 1 : 2;
       if (d.f !== f) { if (d.f === 0 && f === 1) BB.Bus.emit('sfx', 'door'); d.f = f; d.img.setTexture(d.pre + f); }
       this.grid.doorOpen[d.x + ',' + d.y] = d.t > 0.45;
+    }
+    // 주인공이 화장실 방 안에 있는지
+    inRestroom(k) { const r = (this.map.restrooms || {})[k], p = this.player; return !!r && p.u >= r.x0 && p.u < r.x1 + 1 && p.v >= r.y0 && p.v < r.y1 + 1; }
+    // 화장실 상태 표시: 더러운 바닥 · 고장 표지 · 홀 쪽 문 앞 '청소 중' 표지판 + 청소/수리 상호작용
+    refreshRestrooms() {
+      const rr = this.map.restrooms; if (!rr) return;
+      (this.wcFx || []).forEach((o) => o.destroy()); this.wcFx = [];
+      this.interactables = this.interactables.filter((e) => !e.wc);
+      const R = BB.Restroom, img = (key, u, v, dy = 0, bias = 0.2) => { const p = BB.Iso.toScreen(u, v); const i = this.add.image(Math.round(p.x), Math.round(p.y + dy), key).setOrigin(0.5, 1).setDepth(BB.Iso.depth(u, v) + bias); this.wcFx.push(i); return i; };
+      for (const k of ['m', 'w']) {
+        const r = rr[k], st = R.status(k); if (!r) continue;
+        if (st === 'ok') continue;
+        img('wetsign', r.door.x - 0.62, r.door.y + 0.8, 0, 0.6);    // 홀 쪽 문 앞 '청소 중'
+        if (st === 'dirty') {
+          for (const m of r.mess) img('wcmess', m.x + 0.5, m.y + 0.5, 6, -1);
+          const m = r.mess[0];
+          this.interactables.push({ wc: k, x: m.x, y: m.y, cx: m.x + 0.5, cy: m.y + 0.5, r: 1.6, label: () => (R.status(k) === 'dirty' ? '더러운 바닥|청소하기' : null), use: () => this.fixRestroom(k, 'clean') });
+        } else {
+          const b = r.broken; img('wcmess', b.x + 0.5, b.y + 0.6, 6, -1); img('wcbroken', b.x + 0.3, b.y + 0.2, -30, 0.8);
+          this.interactables.push({ wc: k, x: b.x, y: b.y - 1, cx: b.x + 0.5, cy: b.y - 0.5, r: 1.7, label: () => (R.status(k) === 'broken' ? '고장 난 변기 칸|수리하기' : null), use: () => this.fixRestroom(k, 'repair') });
+        }
+      }
+    }
+    fixRestroom(k, what) {
+      const R = BB.Restroom, p = this.player;
+      p.act('interact', 1.2); BB.Bus.emit('sfx', what === 'clean' ? 'wash' : 'chop'); S.addFatigue(1);
+      if (what === 'clean') R.clean(k); else R.repair(k);
+      BB.Bus.emit('toast', `${R.name(k)}을(를) ${what === 'clean' ? '깨끗이 청소했습니다' : '고쳤습니다'}. (피로 +1)`);
     }
     updateFades(dt) {
       const p = this.player, ps = BB.Iso.toScreen(p.u, p.v), pd = BB.Iso.depth(p.u, p.v);

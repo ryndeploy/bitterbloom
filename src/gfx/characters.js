@@ -99,7 +99,7 @@
     const drawTorso = () => {
       const bw = side ? 9 : 12, bx = side ? 12 + L : 10, top = 23 + B, bot = hipY + 2;
       P.rect(g, bx, top, bw, bot - top, (x, y) => (y === top && (x === bx || x === bx + bw - 1) ? null : coatCol(o, x, bx, bw)));
-      if (o.skirt) P.rect(g, bx, bot - 3, bw, 3, C.n0);
+      if (o.skirt) P.rect(g, bx - (o.longHair ? 1 : 0), bot - 3, bw + (o.longHair ? 2 : 0), o.longHair ? 6 : 3, (x) => (x < bx + 2 ? o.coatLo : C.n0));
       if (o.apron && !back) { const ax = side ? bx : 12, aw = side ? 4 : 8; P.rect(g, ax, top + 5, aw, bot - top - 4, (x) => (x === ax + aw - 1 ? C.c0 : C.c1)); P.rect(g, ax, top + 5, aw, 1, C.c0); }
       if (o.vest && !back) { P.rect(g, side ? bx : 13, top + 2, side ? 3 : 6, bot - top - 4, o.vest); P.set(g, 16, top + 6, C.y2); P.set(g, 16, top + 9, C.y2); }
       if (o.belt) P.rect(g, bx, top + 9, bw, 1, o.belt);
@@ -157,13 +157,13 @@
     P.ellipse(g, cx, cy, 7.5, 7.5, (x) => (x > cx + 4 ? o.skinLo : o.skin));
     if (o.horns) { P.rect(g, cx - 8, cy - 9, 2, 4, C.c0); P.rect(g, cx + 6, cy - 9, 2, 4, C.c0); }
     const hair = (x, y) => (P.hash(x, y, 3) > 0.8 ? o.hairHi : o.hair);
-    if (dir === 'up') { P.ellipse(g, cx, cy - 0.5, 8, 8, hair); P.rect(g, cx - 3, cy + 6, 6, 2, o.skinLo); }
+    if (dir === 'up') { P.ellipse(g, cx, cy - 0.5, 8, 8, hair); if (o.longHair) P.rect(g, cx - 6, cy + 2, 12, 9, hair); else P.rect(g, cx - 3, cy + 6, 6, 2, o.skinLo); }
     else if (dir === 'left') {
-      P.ellipse(g, cx + 1, cy - 3, 8, 5.5, hair); P.rect(g, cx + 1, cy - 2, 7, 7, hair);
+      P.ellipse(g, cx + 1, cy - 3, 8, 5.5, hair); P.rect(g, cx + 1, cy - 2, 7, o.longHair ? 13 : 7, hair);
       P.set(g, cx - 8, cy + 2, o.skinLo); P.rect(g, cx - 5, cy + 1, 1, 2, C.o); P.set(g, cx - 4, cy + 4, o.blush);
     } else {
       P.ellipse(g, cx, cy - 4, 8.5, 5, hair);
-      P.rect(g, cx - 8, cy - 4, 2, 7, hair); P.rect(g, cx + 6, cy - 4, 2, 7, hair);
+      P.rect(g, cx - 8, cy - 4, 2, o.longHair ? 13 : 7, hair); P.rect(g, cx + 6, cy - 4, 2, o.longHair ? 13 : 7, hair);
       for (let x = cx - 6; x < cx + 6; x += 2) P.set(g, x, cy + 1 - (x % 4 === 0 ? 1 : 0), o.hair);
       P.rect(g, cx - 4, cy + 2, 2, 2, C.o); P.rect(g, cx + 2, cy + 2, 2, 2, C.o); P.set(g, cx - 4, cy + 2, C.c2); P.set(g, cx + 2, cy + 2, C.c2);
       P.set(g, cx - 5, cy + 5, o.blush); P.set(g, cx + 4, cy + 5, o.blush); P.rect(g, cx - 1, cy + 5, 2, 1, o.skinLo);
@@ -224,14 +224,15 @@
       const R = P.rng(100 + i * 13), sk = skins[Math.floor(R() * skins.length)];
       const coats = [[C.t1, C.t2, C.t0], [C.p1, C.p2, C.p0], [C.r1, C.r2, C.r0], [C.s1, C.s2, C.s0], [C.m1, C.m2, C.m0], [C.w2, C.w3, C.w1], [C.n2, C.n3, C.n1]];
       const [coat, coatHi, coatLo] = coats[Math.floor(R() * coats.length)];
-      const hood = R() > 0.45;
+      const female = BB.customerGender(i) === 'w', hood = !female && R() > 0.45;
       return {
         skin: sk[0], skinLo: sk[1], blush: sk[1], hair: [C.w0, C.s3, C.c0, C.r1, C.o][Math.floor(R() * 5)], hairHi: C.s2,
         coat, coatHi, coatLo, pants: C.n1, pantsLo: C.n0, boot: C.w0, hood, glow: hood && R() > 0.5, horns: R() > 0.78,
-        belt: R() > 0.5 ? C.w1 : null, skirt: R() > 0.7, hat: !hood && R() > 0.6 ? C.n1 : null,
+        belt: R() > 0.5 ? C.w1 : null, skirt: female || R() > 0.85, hat: !hood && !female && R() > 0.6 ? C.n1 : null, longHair: female,
       };
     },
   };
   BB.CUSTOMER_LOOKS = 8;
+  BB.customerGender = (i) => (i % 2 ? 'w' : 'm');   // 손님 생김새별 성별 (화장실 구분)
   BB.CUSTOMER_ANIMS = ['idle', 'walk', 'interact', 'carry', 'carrywalk', 'sit'];
 })();

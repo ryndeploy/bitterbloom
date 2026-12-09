@@ -78,6 +78,7 @@
       d.day += days;
       d.dailyEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
       T.restockMarket();
+      if (BB.Restroom) BB.Restroom.daily();
       S.autosave('날짜 변경');
       BB.Bus.emit('newday', summary);
     },

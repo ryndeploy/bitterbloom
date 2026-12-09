@@ -6,7 +6,7 @@
 
   class Customer {
     constructor(sys, seat, look) {
-      this.sys = sys; this.scene = sys.scene; this.seat = seat; seat.occupant = this;
+      this.sys = sys; this.scene = sys.scene; this.seat = seat; seat.occupant = this; this.gender = BB.customerGender(look);
       const sp = sys.spawn;
       this.w = new BB.Walker(this.scene, 'cust' + look, sp.x + 0.5, sp.y + 0.5);
       this.w.speed = 1.9 + Math.random() * 0.4;
@@ -91,37 +91,46 @@
     }
     startEating() {
       this.state = 'eat'; this.timer = 6; this.bubble.setVisible(false);
-      this.wcAt = this.sys.wcSpot && Math.random() < 0.2 ? 2 + Math.random() * 2.5 : 0;
+      this.wcAt = this.scene.map.restrooms && Math.random() < 0.25 ? 2 + Math.random() * 2.5 : 0;
       // 접시는 앉은 사람 쪽 상판 가장자리에
       const t = this.seat.table, s = this.seat, du = t.x - s.x, dv = t.y - s.y, pu = t.x + 0.5 - du * 0.2, pv = t.y + 0.5 - dv * 0.2;
       const c = BB.Iso.toScreen(pu, pv), top = (this.scene.tableTop && this.scene.tableTop[t.x + ',' + t.y]) || 24;
       this.plate = this.scene.add.image(Math.round(c.x), Math.round(c.y - top), 'icon_' + this.order).setDepth(BB.Iso.depth(t.x + 0.5, t.y + 0.5) + 6);
     }
     // 식사 도중 가끔 화장실에 다녀온다 (접시는 그대로, 돌아와서 마저 먹음)
+    // 자기 성별 화장실의 빈 자리(소변기 · 칸 앞)로 → 칸이면 잠시 사라짐 → 세면대에서 손 씻기 → 자리로
     goRestroom() {
-      const wc = this.sys.wcSpot; if (!wc) return;
-      this.state = 'wc'; this.standUp();
-      const back = () => {
+      const k = this.gender, R = BB.Restroom, room = (this.scene.map.restrooms || {})[k];
+      if (!room) return;
+      if (!R.available(k)) {                       // 청소 필요 · 고장: 가지 못하고 불편해한다
+        const now = this.scene.time.now;
+        if (now - (this.sys.wcWarnT || -1e9) > 30000) { this.sys.wcWarnT = now; S.addRep(-1); BB.Bus.emit('toast', `${R.name(k)}을(를) 쓸 수 없어 손님이 불편해합니다. (평판 -1)`); }
+        return;
+      }
+      const taken = this.sys.list.filter((c) => c !== this && c.wcSpot).map((c) => c.wcSpot);
+      const free = room.spots.filter((s) => !taken.includes(s));
+      if (!free.length) return;
+      const spot = free[Math.floor(Math.random() * free.length)], sink = room.sinks[Math.floor(Math.random() * room.sinks.length)];
+      this.wcSpot = spot; this.state = 'wc'; this.standUp();
+      const fade = (a, cb) => { this.scene.tweens.add({ targets: this.w.spr, alpha: a, duration: 280 }); this.scene.tweens.add({ targets: this.w.shadow, alpha: a * 0.42, duration: 280, onComplete: cb }); };
+      const done = () => {                          // 자리로 돌아가 마저 먹기
+        this.wcSpot = null; R.use(k);
         if (this.dead || this.state !== 'wc') return;
-        this.goTo(this.seat.x, this.seat.y, () => {
-          if (this.dead || this.state !== 'wc') return;
-          this.w.sitting = true; this.w.lift = this.seat.lift || 3; this.w.depthBias = 0.6;
-          this.w.faceTo(this.seat.table.x + 0.5, this.seat.table.y + 0.5); this.w.sync();
-          this.state = 'eat';
-        }) || (this.state = 'eat');
+        const sit = () => { if (this.dead || this.state !== 'wc') return; this.w.sitting = true; this.w.lift = this.seat.lift || 3; this.w.depthBias = 0.6; this.w.faceTo(this.seat.table.x + 0.5, this.seat.table.y + 0.5); this.w.sync(); this.state = 'eat'; };
+        if (!this.goTo(this.seat.x, this.seat.y, sit)) sit();
       };
-      const ok = this.goTo(wc.x, wc.y, () => {
+      const wash = () => {
         if (this.dead) return;
-        this.w.faceTo(wc.x + 0.5, wc.y - 0.5);
-        this.scene.tweens.add({ targets: [this.w.spr, this.w.shadow], alpha: 0, duration: 300 });
-        BB.Bus.emit('sfx', 'door');
-        this.scene.time.delayedCall(4000 + Math.random() * 3000, () => {
-          if (this.dead) return;
-          this.scene.tweens.add({ targets: this.w.spr, alpha: 1, duration: 300 }); this.scene.tweens.add({ targets: this.w.shadow, alpha: 0.42, duration: 300 });
-          back();
-        });
+        if (!this.goTo(sink.x, sink.y, () => { if (this.dead) return; this.w.faceTo(sink.x + 0.5, sink.y - 0.5); this.w.play('interact'); BB.Bus.emit('sfx', 'wash'); this.scene.time.delayedCall(1000, done); })) done();
+      };
+      const ok = this.goTo(spot.x, spot.y, () => {
+        if (this.dead) return;
+        this.w.faceTo(spot.x + 0.5, spot.y - 0.5);
+        const wait = 3500 + Math.random() * 2500;
+        if (spot.kind === 'stall') fade(0, () => this.scene.time.delayedCall(wait, () => !this.dead && fade(1, wash)));
+        else this.scene.time.delayedCall(wait * 0.7, wash);
       });
-      if (!ok) { this.state = 'eat'; this.sit(); this.state = 'eat'; }
+      if (!ok) { this.wcSpot = null; this.state = 'eat'; this.sit(); this.state = 'eat'; }
     }
     // 식사를 마치면 빈 접시를 테이블에 남기고 계산대로 간다
     finishMeal() {
@@ -148,6 +157,7 @@
       this.state = 'leave'; this.bubble.setVisible(false); this.w.carry = false;
       if (angry) { const p = this.w.screenPos(); BB.UI.float('화남!', p.x, p.y, 'bad'); }
       if (this.seat.occupant === this) this.seat.occupant = null;
+      this.wcSpot = null; this.w.spr.setAlpha(1);
       this.plate && this.plate.destroy();
       this.standUp();
       const sp = this.sys.spawn;
@@ -163,8 +173,6 @@
     constructor(scene, map) {
       this.scene = scene; this.spawn = map.spawn; this.paySpot = map.pay; this.buffetSpots = map.buffetSpots || [];
       this.register = map.objects.find((o) => o.id === 'register');
-      const wc = (map.doors || []).find((d) => d.to === 'restroom');   // 화장실 문 앞 칸
-      if (wc) { const [du, dv] = BB.MapLinks.inward(map, wc); this.wcSpot = { x: wc.x + du, y: wc.y + dv }; }
       this.seats = []; this.list = []; this.timer = 3;
     }
     addSeat(x, y, dir, table) { this.seats.push({ x, y, dir, table, occupant: null }); }

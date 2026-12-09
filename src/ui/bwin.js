@@ -136,6 +136,7 @@
         ['money', ICON.swap, '자금 이동', '가게 자금 ↔ 개인 지갑'],
       ];
       return `<div class="bsum">${stat('오늘 매출', nyang(inc), 'inc')}${stat('오늘 지출', nyang(exp), 'exp')}${stat('순이익', `${inc - exp >= 0 ? '+' : ''}${inc - exp}냥`, inc - exp >= 0 ? 'inc' : 'exp')}${stat('가게 자금', nyang(d.money))}${stat('개인 지갑', nyang(d.wallet))}</div>`
+        + (BB.Restroom ? `<p class="bnote wcst">화장실 — ${BB.Restroom.summary()}${['m', 'w'].some((k) => !BB.Restroom.available(k)) ? ' · 직접 들어가 청소·수리하세요' : ''}</p>` : '')
         + `<div class="btiles">${tiles.map(([k, src, n, s], i) => `<button class="btile" data-w="go" data-a="${k}" data-fk="go:${k}"><span class="num">${i + 1}</span>${img(src, 'tile')}<span><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('')}</div>`;
     },
     act(w, a) {

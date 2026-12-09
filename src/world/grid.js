@@ -10,7 +10,7 @@
 
   // 칸 값: 0 빈칸 · 1 막힘 · 2 의자(손님만 목표로 진입) · 3 문(열렸을 때만 통과)
   BB.Grid = class {
-    constructor(w, h) { this.w = w; this.h = h; this.cells = new Uint8Array(w * h); this.staffOnly = new Uint8Array(w * h); this.doorOpen = {}; }
+    constructor(w, h) { this.w = w; this.h = h; this.cells = new Uint8Array(w * h); this.staffOnly = new Uint8Array(w * h); this.custDoor = new Uint8Array(w * h); this.doorOpen = {}; }
     get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 1 : this.cells[y * this.w + x]; }
     set(x, y, v) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.cells[y * this.w + x] = v; }
     blocked(x, y) { const c = this.get(x, y); return c === 3 ? !this.doorOpen[x + ',' + y] : c !== 0; }
@@ -25,7 +25,7 @@
         const c = this.get(x, y);
         if (opts.customer && this.staffOnly[key(x, y)]) return false;
         if (x === gx && y === gy) return c !== 1;
-        return c === 0 || (c === 3 && !opts.customer);
+        return c === 0 || (c === 3 && (!opts.customer || this.custDoor[key(x, y)] === 1));   // 손님은 화장실 문만 지난다
       };
       const open = [{ x: sx, y: sy, g: 0, f: 0 }], came = new Map(), gs = new Map([[key(sx, sy), 0]]), closed = new Set();
       while (open.length) {
