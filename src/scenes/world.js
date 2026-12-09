@@ -39,14 +39,14 @@
       for (const o of map.objects) if (!o.req) this.addObject(o, this.handles.base);
       this.syncReq();
       this.buildDecor();
-      for (const d of map.doors || []) if (d.interact !== false) this.interactables.push({ x: d.x, y: d.y, cx: d.x + 0.5, cy: d.y + 0.5, r: 1.4, door: true, label: () => d.label, use: () => this.travel(d) });
+      for (const d of map.doors || []) if (d.interact !== false) this.interactables.push({ x: d.x, y: d.y, cx: d.x + 0.5, cy: d.y + 0.5, r: 1.4, door: true, label: () => d.label + '|이동', use: () => this.travel(d) });
       if (map.vendor) {
         const vk = this.textures.exists('vendor') ? 'vendor' : 'cust7';
         this.vendor = new BB.Walker(this, vk, map.vendor.x + 0.5, map.vendor.y + 0.5);
         this.vendor.dir = 'down'; this.grid.set(map.vendor.x, map.vendor.y, 1);
         const v = map.vendor;
         this.interactables.push({ x: v.x, y: v.y, cx: v.x + 0.5, cy: v.y + 0.5, r: 1.5, npc: true, spr: this.vendor.spr,
-          label: () => (this.vendor.spr.visible ? '노점상 로웬 · 대화' : null), use: () => this.manage.vendorTalk() });
+          label: () => (this.vendor.spr.visible ? '노점상 로웬|대화하기' : null), use: () => this.manage.vendorTalk() });
       }
 
       // 플레이어
@@ -176,7 +176,7 @@
         rec = { x: o.x, y: o.y, dir: o.seat, table: { x: o.x + d[0], y: o.y + d[1] }, lift: def.lift || 3, staff: !!o.staff, occupant: null };
         if (this.customers && !o.staff) this.customers.seats.push(rec);
       }
-      const it = rec && this.map.playerSeats ? { label: () => (rec.occupant || this.player.seat ? null : rec.staff ? '휴게 의자 · 앉기' : '의자 · 앉기'), use: () => this.sitSeat(rec) } : this.interactionFor(o);
+      const it = rec && this.map.playerSeats ? { label: () => (rec.occupant || this.player.seat ? null : rec.staff ? '휴게 의자|앉기' : '의자|앉기'), use: () => this.sitSeat(rec) } : this.interactionFor(o);
       if (it) { const e = { x: o.x, y: o.y, w, h, cx: cu, cy: cv, r: 1.2 + (Math.max(w, h) - 1) * 0.5, img, ...it }; this.interactables.push(e); hd.inter.push(e); }
       hd.seat = rec;
       (list || this.handles.base).push(hd);
@@ -222,26 +222,26 @@
       const t = (label, use) => ({ label: typeof label === 'function' ? label : () => label, use });
       const st = (sid) => { const ph = K.phase(sid); return ph.p === 'idle' ? '빔' : ph.p === 'cooking' ? `${ph.left}초` : ph.p === 'burnt' ? '탐!' : '완성'; };
       switch (o.type) {
-        case 'fridge': return inR && t('냉장고', () => K.storageMenu('fridge'));
-        case 'shelf': return inR && t('식재료 선반', () => K.storageMenu('shelf'));
-        case 'toolrack': return inR && t('조리 도구 보관대', () => K.rackMenu());
-        case 'sink': return inR && t(() => `싱크대 · 설거지 (접시 ${S.data.kitchen.plates})`, () => K.sinkUse());
-        case 'worktable': return inR && t('작업용 조리대 · 장식', () => K.workMenu());
-        case 'cutting': return inR && t('도마 · 재료 손질', () => K.prepMenu());
-        case 'stove': return inR && t(() => `가스레인지 · 냄비 ${st('stove_pot')} / 팬 ${st('stove_pan')}`, () => K.stationMenu(['stove_pot', 'stove_pan'], '가스레인지'));
-        case 'oven': return inR && t(() => `오븐 · ${K.phaseText('oven')}`, () => K.stationMenu(['oven'], '오븐'));
-        case 'trash': return inR && t('쓰레기통', () => K.trashMenu());
-        case 'buffet': return inR && t(() => `뷔페 진열대 (${S.data.kitchen.buffet.length}/${K.buffetMax()})`, () => K.buffetMenu());
-        case 'register': return t('계산대 · 장부 / 업그레이드 / 인테리어', () => M.registerMenu());
-        case 'sign': return t(() => (S.data.open ? '영업 표지판 · 영업 종료' : `영업 표지판 · 영업 시작 (${BB.Time.hoursLabel('restaurant')})`), () => this.toggleOpen());
-        case 'table': case 'rtable': case 'ltable': case 'counter': case 'counterh': case 'counter_c': { const key = o.x + ',' + o.y; return inR && { label: () => (K.tableHasPlate(key) ? '테이블 · 빈 접시 치우기' : null), use: () => K.collectPlate(key) }; }
-        case 'bed': return t('침대 · 잠자기', () => M.bedMenu());
-        case 'wardrobe': return t('옷장 · 갈아입기', () => M.wardrobeMenu());
-        case 'desk': return t('책상 · 장부 / 카탈로그 / 꾸미기', () => M.deskMenu());
-        case 'chest': return t('보관 상자', () => M.chestMenu());
-        case 'armchair': return t('안락의자 · 앉기', () => this.sitDown(o));
-        case 'stall': return t(() => (BB.Time.isOpenHours('market') ? '시장 노점 · 재료 사기' : `시장 노점 (영업 ${BB.Time.hoursLabel('market')})`), () => M.marketMenu());
-        case 'well': return t('우물', () => BB.Bus.emit('toast', '차가운 물을 한 모금 마셨습니다. (피로 -2)') || S.addFatigue(-2));
+        case 'fridge': return inR && t('냉장고|열기', () => K.storageMenu('fridge'));
+        case 'shelf': return inR && t('식재료 선반|열기', () => K.storageMenu('shelf'));
+        case 'toolrack': return inR && t('조리 도구 보관대|열기', () => K.rackMenu());
+        case 'sink': return inR && t(() => `싱크대 (접시 ${S.data.kitchen.plates})|설거지`, () => K.sinkUse());
+        case 'worktable': return inR && t('작업용 조리대|장식하기', () => K.workMenu());
+        case 'cutting': return inR && t('도마|재료 손질', () => K.prepMenu());
+        case 'stove': return inR && t(() => `가스레인지 (냄비 ${st('stove_pot')} · 팬 ${st('stove_pan')})|조리하기`, () => K.stationMenu(['stove_pot', 'stove_pan'], '가스레인지'));
+        case 'oven': return inR && t(() => `오븐 (${K.phaseText('oven')})|조리하기`, () => K.stationMenu(['oven'], '오븐'));
+        case 'trash': return inR && t('쓰레기통|버리기', () => K.trashMenu());
+        case 'buffet': return inR && t(() => `뷔페 진열대 (${S.data.kitchen.buffet.length}/${K.buffetMax()})|진열하기`, () => K.buffetMenu());
+        case 'register': return t('계산대|장부·관리', () => M.registerMenu());
+        case 'sign': return t(() => (S.data.open ? '영업 표지판|영업 종료' : `영업 표지판 (${BB.Time.hoursLabel('restaurant')})|영업 시작`), () => this.toggleOpen());
+        case 'table': case 'rtable': case 'ltable': case 'counter': case 'counterh': case 'counter_c': { const key = o.x + ',' + o.y; return inR && { label: () => (K.tableHasPlate(key) ? '테이블|빈 접시 치우기' : null), use: () => K.collectPlate(key) }; }
+        case 'bed': return t('침대|잠자기', () => M.bedMenu());
+        case 'wardrobe': return t('옷장|갈아입기', () => M.wardrobeMenu());
+        case 'desk': return t('책상|장부·꾸미기', () => M.deskMenu());
+        case 'chest': return t('보관 상자|열기', () => M.chestMenu());
+        case 'armchair': return t('안락의자|앉기', () => this.sitDown(o));
+        case 'stall': return t(() => (BB.Time.isOpenHours('market') ? '시장 노점|재료 사기' : `시장 노점 (영업 ${BB.Time.hoursLabel('market')})|살펴보기`), () => M.marketMenu());
+        case 'well': return t('우물|물 마시기', () => BB.Bus.emit('toast', '차가운 물을 한 모금 마셨습니다. (피로 -2)') || S.addFatigue(-2));
       }
       return null;
     }
@@ -410,7 +410,7 @@
     // ── 상호작용 ──
     nearest() {
       const p = this.player;
-      if (p.seat && p.seat.rec && this.map.playerSeats) return this.seatTarget || (this.seatTarget = { label: () => (this.meal ? `식사 중… ${Math.ceil(this.meal.left)}초` : '의자 · 식사하기 / 일어나기'), use: () => this.seatMenu(), get cx() { return p.u; }, get cy() { return p.v; }, r: 9 });
+      if (p.seat && p.seat.rec && this.map.playerSeats) return this.seatTarget || (this.seatTarget = { label: () => (this.meal ? `식사 중 (${Math.ceil(this.meal.left)}초)|` : '의자|식사·일어나기'), use: () => this.seatMenu(), get cx() { return p.u; }, get cy() { return p.v; }, r: 9 });
       let best = null, bd = 1e9;
       const consider = (cx, cy, r, obj) => { const d = Math.hypot(p.u - cx, p.v - cy); if (d > r) return; const e = d - (obj.door ? 0.15 : 0); if (e < bd) { bd = e; best = obj; } };   // 거리가 같으면 문이 우선
       for (const it of this.interactables) if (it.label()) consider(it.cx, it.cy, it.r, it);

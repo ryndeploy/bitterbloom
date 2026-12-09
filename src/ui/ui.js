@@ -85,13 +85,15 @@
       $('invname').textContent = used ? `가방 ${used}/${d.invMax}칸 · 물건 ${d.inventory.length}개` : '가방이 비어 있음';
       if (BB.UI.invRefresh) BB.UI.invRefresh();
     },
-    // 상호작용 안내: 가까우면 [E] 이름, 멀면 "클릭하면 걸어가서" 안내
+    // 상호작용 안내: 한 줄 "이름 (상태)  클릭: 행동". label = '이름|행동'. 범위 안이면 상호작용 키도 함께 (조작법 설명은 설정 → 조작 가이드)
     prompt(label, wx, wy, near = true) {
       const el = $('prompt');
       if (!label) { el.hidden = true; return; }
       const p = UI.toUi(wx, wy);
       el.hidden = false;
-      const html = near ? `<kbd>${esc(BB.Input.label('interact'))}</kbd>${esc(label)}` : `${esc(label)} <small>클릭: 걸어가기</small>`;
+      const [name, act] = String(label).split('|');
+      const how = act ? `<span class="pact">${near ? `<kbd>${esc(BB.Input.label('interact'))}</kbd>/` : ''}클릭: ${esc(act)}</span>` : '';
+      const html = `<span class="pname">${esc(name)}</span>${how}`;
       if (el._h !== html) { el.innerHTML = html; el._h = html; }
       el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
     },

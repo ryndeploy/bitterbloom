@@ -18,7 +18,7 @@
     timeDisplay: [['24h', '24시간'], ['12h', '12시간'], ['off', '숨김']],
     autosave: [[30, '30초'], [60, '60초'], [120, '120초'], [0, '끔']],
   };
-  const TABS = [['graphics', '화면'], ['sound', '사운드'], ['controls', '조작'], ['gameplay', '게임플레이'], ['guide', '게임 가이드']];
+  const TABS = [['graphics', '화면'], ['sound', '사운드'], ['controls', '조작'], ['gameplay', '게임플레이'], ['guide', '조작 가이드']];
   const seg = (key, label, note) => `<div class="srow"><span class="lab">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span><div class="seg">${OPTS[key].map(([v, n], i) =>
     `<button data-set="${key}" data-v="${i}" class="${S.settings[key] === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>`;
   const range = (key, label) => `<div class="srow"><span class="lab">${esc(label)}</span><div class="rng"><input type="range" min="0" max="100" step="5" data-range="${key}" value="${Math.round(S.settings[key] * 100)}"><output>${Math.round(S.settings[key] * 100)}</output></div></div>`;
@@ -26,9 +26,21 @@
   function guideHTML() {
     const I = BB.Input, k = (a) => `<kbd>${esc(I.label(a))}</kbd>`;
     return `<div class="guide">
-      <h4>이동과 조작</h4>
-      <p>${k('up')}${k('left')}${k('down')}${k('right')} 이동 · ${k('run')} 달리기 · ${k('interact')} 또는 클릭: 상호작용 · 바닥 클릭: 그 위치로 이동</p>
-      <p>${k('inventory')} 가방 · ${k('map')} 마을 지도 · ${k('quest')} 퀘스트 일지 · ${k('menu')} 일시정지 메뉴 (키는 조작 설정에서 바꿀 수 있습니다)</p>
+      <h4>이동</h4>
+      <dl class="gkeys"><dt>${k('up')}${k('left')}${k('down')}${k('right')}</dt><dd>걷기 (방향키도 가능)</dd><dt>${k('run')} + 이동</dt><dd>달리기 (피로가 쌓임)</dd>
+        <dt>바닥 클릭</dt><dd>그 자리까지 걸어가기</dd></dl>
+      <h4>상호작용</h4>
+      <dl class="gkeys"><dt>${k('interact')}</dt><dd>가까운 대상과 상호작용 (대상 위에 이름과 행동이 표시됨)</dd><dt>대상 클릭</dt><dd>걸어가서 바로 상호작용</dd>
+        <dt>Space · 클릭</dt><dd>도마 손질 중 칼질</dd></dl>
+      <h4>창과 메뉴</h4>
+      <dl class="gkeys"><dt>${k('inventory')}</dt><dd>가방</dd><dt>${k('map')}</dt><dd>마을 지도</dd><dt>${k('quest')}</dt><dd>퀘스트 일지</dd>
+        <dt>${k('menu')}</dt><dd>일시정지 메뉴 · 가장 최근에 연 창부터 닫기</dd><dt>숫자 1~9</dt><dd>목록·계산대에서 항목 고르기</dd></dl>
+      <h4>가방 · 창고</h4>
+      <dl class="gkeys"><dt>칸 클릭</dt><dd>고르기 (한 번 더 누르면 사용)</dd><dt>우클릭</dt><dd>정보 · 사용 · 나누기 · 버리기 메뉴</dd>
+        <dt>끌어다 놓기</dt><dd>칸 옮기기 · 가방 ↔ 창고 이동</dd><dt>Shift + 클릭</dt><dd>창고에서 한 칸 통째로 넣기 · 꺼내기</dd></dl>
+      <h4>화면</h4>
+      <dl class="gkeys"><dt>마우스 휠 · <kbd>+</kbd><kbd>-</kbd></dt><dd>카메라 줌 (주인공 기준)</dd><dt><kbd>Alt</kbd>+<kbd>Enter</kbd></dt><dd>전체 화면 전환</dd></dl>
+      <p class="note">키는 설정 → 조작 탭에서 바꿀 수 있습니다.</p>
       <h4>식당 운영</h4>
       <p>1. 영업시간 안에 문 앞 표지판을 돌려 영업을 시작합니다.<br>2. 냉장고·선반에서 재료를 꺼내 도마에서 손질하고 조리대에서 요리합니다.<br>3. 손님의 주문에 맞는 요리를 가져다 줍니다. 손님이 나간 자리는 접시를 치웁니다.<br>4. 영업이 끝나면 정산 화면에서 매출과 지출을 확인합니다.</p>
       <h4>생활과 관리</h4>

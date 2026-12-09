@@ -75,7 +75,7 @@
       });
       if (!ok) { this.state = 'wait'; this.bubble.setVisible(true); }
     }
-    label() { return `손님 · ${iname(this.order)} 서빙`; }
+    label() { return `손님 (${iname(this.order)} 주문)|서빙하기`; }
     serve() {
       const inv = S.data.inventory;
       let best = -1;
