@@ -525,20 +525,40 @@
     P.outline(t.g); return t.g;
   }
   // 의자: dir = 테이블 쪽 방향. 등받이는 반대편
+  // 손님 의자: 밝은 원목 틀 + 파란 방석·등받이 쿠션(크림색 테두리) — 식탁보와 한 벌. staff: 직원 휴게 의자(원목)
   function chair(dir, staff) {
     const t = T(76);
-    const seat = staff ? C.w3 : C.r2, seatD = staff ? C.w1 : C.r0;
     const back = { r: [0.18, 0.2, 0.28, 0.8], l: [0.72, 0.2, 0.82, 0.8], d: [0.2, 0.18, 0.8, 0.28], u: [0.2, 0.72, 0.8, 0.82] }[dir];
-    const drawBack = () => {
-      cube(t, back[0], back[1], back[2], back[3], 15, 40, C.w3, (x, y, f, tt, s) => (s < 0.12 ? C.w4 : staff ? (f.nu > f.nv ? C.w1 : C.w2) : s < 0.7 && s > 0.2 && tt > 0.2 && tt < 0.8 ? C.r1 : f.nu > f.nv ? C.w1 : C.w2));
+    const alongV = dir === 'r' || dir === 'l';
+    const oak = (x, y, f, tt, s) => (f.nu > f.nv ? (tt > 0.6 ? C.w2 : C.w3) : tt < 0.35 ? C.w5 : C.w4);
+    const pad = (x, y, f, tt, s) => {                                   // 쿠션 옆면: 크림 테두리 + 파랑
+      if (s < 0.22 || s > 0.82) return f.nu > f.nv ? C.c0 : C.c1;
+      return f.nu > f.nv ? C.bl0 : C.bl1;
+    };
+    // 등받이: 양쪽 기둥 + 위 가로대 (+ 손님 의자는 가운데 쿠션)
+    const drawBack = (z1) => {
+      const [u0, v0, u1, v1] = back, pw = 0.09;
+      const p1 = alongV ? [u0, v0, u1, v0 + pw] : [u0, v0, u0 + pw, v1], p2 = alongV ? [u0, v1 - pw, u1, v1] : [u1 - pw, v0, u1, v1];
+      cube(t, ...p1, 14, z1, C.w5, oak); cube(t, ...p2, 14, z1, C.w5, oak);
+      const inner = alongV ? [u0 + 0.01, v0 + pw, u1 - 0.01, v1 - pw] : [u0 + pw, v0 + 0.01, u1 - pw, v1 - 0.01];
+      if (staff) { cube(t, ...inner, z1 - 12, z1 - 9, C.w4, oak); cube(t, ...inner, z1 - 5, z1 - 1, C.w5, oak); return; }
+      cube(t, ...inner, 19, z1 - 4, C.bl2, pad);
+      cube(t, ...(alongV ? [u0, v0, u1, v1] : [u0, v0, u1, v1]), z1 - 4, z1, C.w5, oak);   // 위 가로대
     };
     const behind = dir === 'r' || dir === 'd';
-    if (behind) drawBack();
-    for (const [a, b] of [[0.2, 0.2], [0.74, 0.2], [0.2, 0.74], [0.74, 0.74]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 14, null, sh(C.w2, C.w0));
-    cube(t, 0.18, 0.18, 0.82, 0.82, 14, 18, (x, y) => (h(x, y, 3) > 0.88 ? C.r3 : seat), sh(staff ? C.w2 : C.r1, seatD));
-    if (!behind) { // 앞쪽 등받이는 낮게 (앉은 손님을 가리지 않게)
-      cube(t, back[0], back[1], back[2], back[3], 18, 28, C.w3, (x, y, f, tt, s) => (s < 0.15 ? C.w4 : f.nu > f.nv ? C.w1 : C.w2));
-    }
+    if (behind) drawBack(40);
+    for (const [a, b] of [[0.2, 0.2], [0.74, 0.2], [0.2, 0.74], [0.74, 0.74]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 14, null, oak);
+    cube(t, 0.22, 0.47, 0.78, 0.53, 5, 7, C.w3, oak);                                           // 다리 가로대
+    cube(t, 0.18, 0.18, 0.82, 0.82, 12, 15, C.w4, (x, y, f) => (f.nu > f.nv ? C.w2 : C.w4));    // 좌판 틀
+    if (staff) cube(t, 0.2, 0.2, 0.8, 0.8, 15, 17, (x, y, u, v) => ((u * 4) % 1 < 0.1 ? C.w3 : C.w4), sh(C.w3, C.w2));
+    else cube(t, 0.2, 0.2, 0.8, 0.8, 15, 19, (x, y, u, v) => {                                   // 방석
+      if (u === undefined) return C.bl1;
+      const e = Math.min(u - 0.2, 0.8 - u, v - 0.2, 0.8 - v);
+      if (e < 0.04) return C.c1;                                                                  // 크림 테두리
+      if (Math.hypot(u - 0.5, v - 0.5) < 0.04) return C.bl0;                                     // 가운데 단추
+      return (u + v) < 0.85 ? C.bl2 : C.bl1;
+    }, pad);
+    if (!behind) drawBack(28);   // 앞쪽 등받이는 낮게 (앉은 손님을 가리지 않게)
     P.outline(t.g); return t.g;
   }
   // 바 의자: 높은 둥근 좌석
