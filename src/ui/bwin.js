@@ -187,11 +187,11 @@
   // ── 시설 업그레이드 ──
   const UPFX = {
     stove: (l) => `냄비·팬 조리 시간 ${l ? `-${15 * l}%` : '기본'}`, oven: (l) => `오븐 조리 시간 ${l ? `-${15 * l}%` : '기본'}`,
-    fridge: (l) => `냉장고·선반 보관량 각 ${30 + 10 * l}개`, tables: (l) => (l ? `홀 테이블 ${l}조 추가` : '기본 테이블만'),
+    fridge: (l) => `냉장고·선반 보관량 각 ${30 + 10 * l}개`, tables: (l) => (['기본 테이블만', '대형 8인 테이블 추가', '대형 8인 + 2인 테이블 추가'][l] || `홀 테이블 ${l}조 추가`),
     buffet: (l) => `뷔페 진열 ${3 + 2 * l}칸`, bag: (l) => `가방 ${8 + 2 * l}칸`,
     knife: (l) => (l ? '검은강철 칼 보유 (손질 성공 구간 28%)' : '무딘 식칼만 (손질 성공 구간 20%)'), sign: (l) => `손님 방문 간격 ${l ? `-${12 * l}%` : '기본'}`,
   };
-  const UPIMG = { stove: () => texURL('stove'), oven: () => texURL('oven'), fridge: () => texURL('fridge'), tables: () => texURL('rtable'), buffet: () => texURL('buffet'), bag: () => ICON.bag, knife: () => BB.IconURL.knife_sharp, sign: () => texURL('sign_open') };
+  const UPIMG = { stove: () => texURL('stove'), oven: () => texURL('oven'), fridge: () => texURL('fridge'), tables: () => texURL('bigtable'), buffet: () => texURL('buffet'), bag: () => ICON.bag, knife: () => BB.IconURL.knife_sharp, sign: () => texURL('sign_open') };
   const upState = (k) => { const d = S.data, u = BB.Upgrades[k], l = d.upgrades[k], cost = u.cost[l]; return { u, l, max: u.cost.length, cost, st: cost == null ? 'max' : d.money >= cost ? 'buy' : 'poor' }; };
   V.upgrade = () => {
     let sel = Object.keys(BB.Upgrades)[0];
@@ -221,8 +221,8 @@
 
   // ── 인테리어 상점 ──
   const DCATS = [['table', '테이블'], ['chair', '의자'], ['counter', '조리대'], ['storage', '수납장'], ['light', '조명'], ['decor', '장식품'], ['wall', '벽 장식'], ['floor', '바닥재']];
-  const DCAT = { plant: 'decor', barrel: 'storage', crate: 'storage', bookshelf: 'storage', candelabra: 'light', bloomvase: 'decor', statue: 'decor', armchair: 'chair' };
-  const decorTex = (k) => texURL((BB.ObjDefs[k] || {}).tex || k);
+  const DCAT = { sqtable: 'table', duotable: 'table', longtable: 'table', bigtable: 'table', rtable: 'table', chair: 'chair', plant: 'decor', barrel: 'storage', crate: 'storage', bookshelf: 'storage', candelabra: 'light', bloomvase: 'decor', statue: 'decor', armchair: 'chair' };
+  const decorTex = (k) => { const d = BB.ObjDefs[k] || {}; return texURL(d.bySeat ? d.tex + '_r' : d.tex || k); };
   V.decor = (map) => {
     const kind = BB.Maps[map] && BB.Maps[map].restaurant ? 'restaurant' : map === 'home' ? 'home' : 'restaurant';
     const home = kind === 'home', purse = () => (home ? S.data.wallet : S.data.money);
@@ -243,8 +243,8 @@
         if (sel) {
           const v = BB.Decor[sel], lack = Math.max(0, v.price - purse()), stock = S.data.decorStock[sel] || 0, here = canPlaceHere();
           det = `<div class="bdet">${img(decorTex(sel), 'big')}<h3>${esc(v.name)}</h3><dl class="bkv"><dt>가격</dt><dd>${v.price}냥 (${home ? '개인 지갑' : '가게 자금'})</dd><dt>분류</dt><dd>${esc((DCATS.find((c) => c[0] === DCAT[sel]) || [0, '기타'])[1])}</dd>`
-            + `<dt>분위기</dt><dd>+${v.amb}</dd><dt>특징</dt><dd>${[v.light ? '조명' : '', v.sit ? '앉을 수 있음' : ''].filter(Boolean).join(' · ') || '—'}</dd>`
-            + `<dt>놓을 수 있는 곳</dt><dd>${v.maps.map((m) => (m === 'home' ? '나의 집' : '식당')).join(' · ')}</dd><dt>보관 중</dt><dd>${stock}개</dd></dl>`
+            + (v.seats ? `<dt>좌석</dt><dd>${v.seats} (의자 별도)</dd>` : '') + `<dt>분위기</dt><dd>+${v.amb}</dd><dt>특징</dt><dd>${[v.light ? '조명' : '', v.sit ? '앉을 수 있음' : '', v.rot ? '회전 (R)' : ''].filter(Boolean).join(' · ') || '—'}</dd>`
+            + `<dt>놓을 수 있는 곳</dt><dd>${v.maps.map((m) => (m === 'home' ? '나의 집' : '식당')).join(' · ')}</dd><dt>보관 중</dt><dd>${stock}개</dd></dl>` + (v.desc ? `<p class="bnote">${esc(v.desc)}</p>` : '')
             + (lack ? `<p class="bwarn">${home ? '지갑' : '자금'}이 ${lack}냥 부족합니다.</p>` : '') + (here ? '' : `<p class="bnote">미리 놓아 보기·배치는 ${home ? '집' : '식당'} 안에서 할 수 있습니다.</p>`) + `</div>`;
           foot = `<div class="bfoot">${btn('buy', `구매 · ${v.price}냥`, { disabled: lack > 0, cls: 'primary', tip: lack ? `${lack}냥 부족` : '' })}${btn('preview', '놓아 보기', { disabled: !here || lack > 0, sub: '놓으면 구매' })}${btn('place', '배치하기', { disabled: !here || !stock, sub: `보관 ${stock}개` })}${btn('back', '돌아가기')}</div>`;
         }
@@ -265,20 +265,21 @@
   };
   // 홀 · 집 꾸미기: 보관 중인 장식 배치 · 놓인 장식 치우기
   V.place = (map) => ({
-    title: map === 'home' ? '집 꾸미기' : '홀 꾸미기', cls: 'w-place', img: texURL('candelabra'), sub: '통로·문·시설 앞을 막는 곳에는 놓을 수 없습니다',
+    title: map === 'home' ? '집 꾸미기' : '홀 꾸미기', cls: 'w-place', img: texURL('candelabra'), sub: '통로·문·시설 앞은 막을 수 없습니다 · 배치 중 R: 회전',
     render() {
       const kind = BB.Maps[map] && BB.Maps[map].restaurant ? 'restaurant' : map, here = sc() && sc().mapId === map;
       const stock = Object.entries(S.data.decorStock).filter(([k, n]) => n > 0 && BB.Decor[k] && BB.Decor[k].maps.includes(kind));
       const placed = (S.data.decor[map] || []);
       return (here ? '' : `<p class="bwarn">그 장소 안에 있을 때만 꾸밀 수 있습니다.</p>`)
         + `<h4 class="bh">보관 중 (${stock.reduce((a, [, n]) => a + n, 0)})</h4><div class="bgrid">${stock.map(([k, n]) => `<button class="bcard" data-w="put" data-a="${k}" ${here ? '' : 'disabled'}>${img(decorTex(k), 'card')}<b>${esc(BB.Decor[k].name)}</b><small>${n}개 · 클릭해 배치</small></button>`).join('') || '<p class="bempty">보관 중인 장식이 없습니다. 인테리어 상점에서 구입하세요.</p>'}</div>`
-        + `<h4 class="bh">놓여 있는 장식 (${placed.length})</h4><div class="bgrid">${placed.map((p, i) => `<button class="bcard" data-w="take" data-a="${i}" ${here ? '' : 'disabled'}>${img(decorTex(p.type), 'card')}<b>${esc(BB.Decor[p.type].name)}</b><small>(${p.x}, ${p.y}) · 클릭해 치우기</small></button>`).join('') || '<p class="bempty">놓인 장식이 없습니다.</p>'}</div>`;
+        + `<h4 class="bh">놓여 있는 장식 (${placed.length})</h4><div class="bgrid">${placed.map((p, i) => `<div class="bcard pl">${img(decorTex(p.type), 'card')}<b>${esc(BB.Decor[BB.decorBase(p.type)].name)}</b><small>(${p.x}, ${p.y})</small><span class="bcact"><button data-w="move" data-a="${i}" ${here ? '' : 'disabled'}>옮기기</button><button data-w="take" data-a="${i}" ${here ? '' : 'disabled'}>치우기</button></span></div>`).join('') || '<p class="bempty">놓인 장식이 없습니다.</p>'}</div>`;
     },
     act(w, a) {
       const s = sc(); if (!s || s.mapId !== map) return;
       S.data.decor[map] = S.data.decor[map] || [];
       if (w === 'put') { W.closeAll(); s.placer.begin(a); }
       if (w === 'take') s.placer.remove(+a);
+      if (w === 'move') { W.closeAll(); s.placer.pickUp(+a); }
     },
   });
   // 가게 자금 ↔ 개인 지갑

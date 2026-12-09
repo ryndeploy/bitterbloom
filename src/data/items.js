@@ -66,7 +66,7 @@ BB.Upgrades = {
   stove:  { name: '가스레인지 화력', desc: '냄비·팬 조리 시간 15% 단축', cost: [60, 140] },
   oven:   { name: '오븐 개량',       desc: '오븐 조리 시간 15% 단축', cost: [70, 160] },
   fridge: { name: '저장고 확장',     desc: '냉장고·선반 보관량 +10', cost: [40, 90] },
-  tables: { name: '테이블 추가',     desc: '홀에 테이블 한 조 추가', cost: [80, 150] },
+  tables: { name: '테이블 추가',     desc: '1단계 대형 8인 테이블 · 2단계 2인 테이블', cost: [80, 150] },
   buffet: { name: '뷔페 진열대 확장', desc: '진열 칸 +2', cost: [50] },
   bag:    { name: '큰 가방',         desc: '가방 칸 +2', cost: [45, 110] },
   knife:  { name: '검은강철 칼',     desc: '손질 성공 구간이 넓어짐', cost: [55] },
@@ -75,6 +75,12 @@ BB.Upgrades = {
 
 // 인테리어/가구 (maps: 배치 가능한 맵, amb: 분위기 점수)
 BB.Decor = {
+  sqtable:    { name: '원목 사각 테이블', price: 40, amb: 1, maps: ['restaurant'], seats: '2~4인', desc: '네 변에 의자를 둘 수 있는 기본 테이블' },
+  duotable:   { name: '2인 마주보기 테이블', price: 32, amb: 1, maps: ['restaurant'], seats: '2인', rot: true, desc: '두 사람이 마주 앉는 작은 테이블. 2인 손님이 먼저 찾습니다' },
+  longtable:  { name: '원목 긴 테이블', price: 65, amb: 2, maps: ['restaurant'], seats: '4~6인', rot: true, desc: '2칸짜리 긴 테이블' },
+  bigtable:   { name: '대형 연회 테이블', price: 95, amb: 3, maps: ['restaurant'], seats: '4~8인', desc: '2×2칸 대형 테이블' },
+  rtable:     { name: '둥근 테이블', price: 38, amb: 2, maps: ['restaurant'], seats: '2~4인', desc: '가운데 기둥 하나로 선 둥근 테이블' },
+  chair:      { name: '벨벳 의자', price: 12, amb: 0, maps: ['restaurant'], rot: true, sit: true, desc: '테이블 옆에 두면 손님 자리가 됩니다' },
   plant:      { name: '쓴꽃 화분',     price: 18, amb: 2, maps: ['restaurant', 'home'] },
   barrel:     { name: '오크 통',       price: 15, amb: 1, maps: ['restaurant', 'home'] },
   crate:      { name: '나무 상자',     price: 8,  amb: 0, maps: ['restaurant', 'home'] },

@@ -88,9 +88,10 @@
     }
     startEating() {
       this.state = 'eat'; this.timer = 6; this.bubble.setVisible(false);
-      const t = this.seat.table, c = BB.Iso.toScreen(t.x + 0.5, t.y + 0.5);
-      const side = this.seat.dir === 'l' || this.seat.dir === 'u' ? 7 : -7;
-      this.plate = this.scene.add.image(Math.round(c.x + side), Math.round(c.y - 24), 'icon_' + this.order).setDepth(BB.Iso.depth(t.x + 0.5, t.y + 0.5) + 6);
+      // 접시는 앉은 사람 쪽 상판 가장자리에
+      const t = this.seat.table, s = this.seat, du = t.x - s.x, dv = t.y - s.y, pu = t.x + 0.5 - du * 0.2, pv = t.y + 0.5 - dv * 0.2;
+      const c = BB.Iso.toScreen(pu, pv), top = (this.scene.tableTop && this.scene.tableTop[t.x + ',' + t.y]) || 24;
+      this.plate = this.scene.add.image(Math.round(c.x), Math.round(c.y - top), 'icon_' + this.order).setDepth(BB.Iso.depth(t.x + 0.5, t.y + 0.5) + 6);
     }
     // 식사를 마치면 빈 접시를 테이블에 남기고 계산대로 간다
     finishMeal() {
@@ -142,7 +143,7 @@
     }
     buffetTileNear(spot) { return (this.scene.buffetTiles || []).find((t) => Math.abs(t.x - spot.x) + Math.abs(t.y - spot.y) === 1); }
     // 인테리어 분위기 점수
-    ambience() { return (S.data.decor[this.scene.mapId] || []).reduce((a, d) => a + ((BB.Decor[d.type] || {}).amb || 0), 0); }
+    ambience() { return (S.data.decor[this.scene.mapId] || []).reduce((a, d) => a + ((BB.Decor[BB.decorBase(d.type)] || {}).amb || 0), 0); }
     patience() {
       const ev = S.data.dailyEvent && S.data.dailyEvent.id;
       return (80 + S.data.reputation * 0.2 + Math.min(30, this.ambience() * 1.5)) * (ev === 'rain' ? 1.3 : 1);
@@ -159,11 +160,36 @@
       for (const c of this.list) c.update(dt);
       this.list = this.list.filter((c) => !c.dead);
     }
+    // 좌석 = 테이블 칸을 바라보는 의자. 테이블이 없는 의자는 손님이 쓰지 않는다
+    tableKey(s) { return s.table.x + ',' + s.table.y; }
+    group(s) { const tb = this.scene.tableOf || {}; return tb[this.tableKey(s)]; }
+    usable() { return this.seats.filter((s) => this.group(s) !== undefined); }
+    // 서로 마주 보는 빈 의자 한 쌍 (같은 테이블, 반대 방향, 같은 줄)
+    facingPairs(free) {
+      const opp = { r: 'l', l: 'r', d: 'u', u: 'd' }, out = [];
+      for (const a of free) for (const b of free) {
+        if (a === b || opp[a.dir] !== b.dir || a.dir === 'l' || a.dir === 'u' || this.group(a) !== this.group(b)) continue;
+        if ((a.dir === 'r' && a.y === b.y) || (a.dir === 'd' && a.x === b.x)) out.push([a, b]);
+      }
+      return out;
+    }
     spawnOne() {
-      const free = this.seats.filter((s) => !s.occupant);
+      const seats = this.usable(), busy = new Set(seats.filter((s) => s.occupant).map((s) => this.group(s)));
+      const free = seats.filter((s) => !s.occupant);
       if (!free.length) return null;
-      const seat = free[Math.floor(Math.random() * free.length)];
-      const c = new Customer(this, seat, Math.floor(Math.random() * BB.CUSTOMER_LOOKS));
+      const quiet = free.filter((s) => !busy.has(this.group(s)));   // 모르는 손님끼리 합석하지 않도록 빈 테이블 먼저
+      const pool = quiet.length ? quiet : free, pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const look = () => Math.floor(Math.random() * BB.CUSTOMER_LOOKS);
+      const pairs = this.facingPairs(quiet), size = (s) => seats.filter((x) => this.group(x) === this.group(s)).length;
+      if (pairs.length && Math.random() < 0.45) {                     // 2인 일행: 마주 보는 두 자리에 (2인 테이블 우선)
+        const duo = pairs.filter((p) => size(p[0]) === 2), [a, b] = pick(duo.length ? duo : pairs);
+        const c1 = new Customer(this, a, look()); this.list.push(c1);
+        b.occupant = 'reserved';
+        this.scene.time.delayedCall(650, () => { if (b.occupant === 'reserved') { b.occupant = null; this.list.push(new Customer(this, b, look())); } });
+        return c1;
+      }
+      const single = pool.filter((s) => size(s) > 2);   // 혼자 온 손님은 2인 테이블을 일행에게 남겨 둔다
+      const c = new Customer(this, pick(single.length ? single : pool), look());
       this.list.push(c);
       return c;
     }

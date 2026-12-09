@@ -187,9 +187,6 @@
     const t = T(70);
     for (const [a, b] of [[0.18, 0.18], [0.74, 0.18], [0.18, 0.74], [0.74, 0.74]]) cube(t, a, b, a + 0.08, b + 0.08, 0, 17, null, sh(C.w1, C.w0));
     cube(t, 0.1, 0.1, 0.9, 0.9, 17, 21, woodTop, sh(C.w3, C.w1));
-    const p = scr(t, 0.5, 0.5, 21); // 촛대 (불꽃은 별도 애니메이션 스프라이트)
-    P.rect(t.g, p[0] - 2, p[1] - 8, 4, 7, (x) => (x > p[0] ? C.c0 : C.c1));
-    P.rect(t.g, p[0] - 4, p[1] - 1, 8, 2, C.k1); P.set(t.g, p[0] + 1, p[1] - 6, C.c2);
     P.outline(t.g); return t.g;
   }
   function buffet() {
@@ -448,11 +445,6 @@
 
   // ── 식당 v2 가구 ─────────────────────────────────────────
   const circle = (cu, cv, r, n = 16) => Array.from({ length: n }, (_, i) => [cu + Math.cos((i / n) * Math.PI * 2) * r, cv + Math.sin((i / n) * Math.PI * 2) * r]);
-  const candle = (t, z) => {
-    const p = scr(t, 0.5, 0.5, z);
-    P.rect(t.g, p[0] - 2, p[1] - 8, 4, 7, (x) => (x > p[0] ? C.c0 : C.c1));
-    P.rect(t.g, p[0] - 4, p[1] - 1, 8, 2, C.k1); P.set(t.g, p[0] + 1, p[1] - 6, C.c2);
-  };
   // 둥근 테이블: 가운데 기둥 + 둥근 상판
   function rtable() {
     const t = T(70);
@@ -461,7 +453,6 @@
     P.prism(t.g, { ox: t.ox, oy: t.oy, pts: circle(0.5, 0.5, 0.44), z0: 17, z1: 21,
       top: (x, y, u, v) => { const d = Math.hypot(u - 0.5, v - 0.5); return d > 0.4 ? C.w3 : (u * 5) % 1 < 0.07 ? C.w3 : h(x, y, 4) > 0.9 ? C.w5 : C.w4; },
       side: (x, y, f, tt, s) => (s < 0.3 ? C.w3 : f.nu > f.nv ? C.w1 : C.w2) });
-    candle(t, 21);
     P.outline(t.g); return t.g;
   }
   // 천 덮은 사각 테이블 (별실)
@@ -471,7 +462,79 @@
       (x, y, u, v) => (Math.abs(u - v) < 0.14 ? (Math.abs(u - v) > 0.1 ? C.y1 : C.r1) : h(x, y, 2) > 0.92 ? C.c1 : C.c2),
       (x, y, f, tt, s) => { if (s > 0.86) return f.nu > f.nv ? C.r0 : C.r1; if ((tt * 6) % 1 < 0.12) return C.c0; return f.nu > f.nv ? C.c0 : C.c1; });
     for (const [a, b] of [[0.1, 0.1], [0.84, 0.1], [0.1, 0.84], [0.84, 0.84]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 2, null, sh(C.w1, C.w0));
-    candle(t, 20);
+    P.outline(t.g); return t.g;
+  }
+
+  // ── 원목 테이블 (정사각 · 2인용 · 직사각 · 대형) ───────────────
+  // 상판: 판재 이음매 · 길게 늘어진 나뭇결 · 옹이 · 앞 모서리 하이라이트 / 상판 두께 / 앞치마(에이프런) / 다리
+  // b = [u0, v0, u1, v1] 상판 범위, along = 판재 방향('u' | 'v'), planks = 판재 수
+  function woodSlab(t, b, z, along, planks, seed, ends) {
+    const [u0, v0, u1, v1] = b, L = along === 'u';
+    t.slab = { b, z, along };
+    cube(t, u0, v0, u1, v1, z - 4, z, (x, y, u, v) => {
+      if (u === undefined) return C.w4;
+      const a = L ? u : v, c = L ? v : u, a0 = L ? u0 : v0, a1 = L ? u1 : v1, c0 = L ? v0 : u0, c1 = L ? v1 : u1;
+      if (u < u0 + 0.035 || v < v0 + 0.035) return C.w5;                     // 뒤쪽 모서리에 빛
+      if (ends && (a < a0 + ends || a > a1 - ends)) {                          // 마구리판(브레드보드 엔드)
+        if (Math.abs(a - (a0 + ends)) < 0.03 || Math.abs(a - (a1 - ends)) < 0.03) return C.w2;
+        return P.hash(Math.floor(c * 14), Math.floor(a * 30), seed + 7) > 0.85 ? C.w3 : C.w4;
+      }
+      const pw = (c1 - c0) / planks, k = Math.floor((c - c0) / pw), fr = ((c - c0) / pw) % 1;
+      if (k > 0 && fr < 0.09) return C.w2;                                     // 판재 이음매
+      if (k > 0 && fr < 0.16) return C.w5;
+      const off = P.hash(k, 0, seed) * 4;
+      const kn = [P.hash(k, 1, seed), P.hash(k, 2, seed)];                    // 판재마다 옹이 하나 (가끔)
+      if (kn[0] > 0.55) { const ka = a0 + 0.15 + kn[1] * (a1 - a0 - 0.3), d = Math.hypot((a - ka) * 1.4, (fr - 0.5) * pw); if (d < 0.035) return C.w2; if (d < 0.06) return C.w3; }
+      const g = P.hash(Math.floor(fr * 7), Math.floor(a * 3.2 + off), seed + k); // 결: 판재 방향으로 길쭉한 띠
+      return g > 0.78 ? C.w3 : g < 0.12 ? C.w5 : C.w4;
+    }, (x, y, f, tt, s) => (s < 0.3 ? C.w5 : f.nu > f.nv ? (s > 0.8 ? C.w1 : C.w2) : s > 0.8 ? C.w2 : C.w3));
+  }
+  function apron(t, b, z) {
+    const [u0, v0, u1, v1] = b;
+    cube(t, u0 + 0.07, v0 + 0.07, u1 - 0.07, v1 - 0.07, z - 9, z - 4, null, (x, y, f, tt, s) => (s < 0.25 ? C.w0 : f.nu > f.nv ? C.w1 : (s > 0.8 ? C.w1 : C.w2)));
+  }
+  const leg = (t, u, v, z, w = 0.075) => cube(t, u, v, u + w, v + w, 0, z, null, (x, y, f, tt, s) => (f.nu > f.nv ? (tt > 0.7 ? C.w1 : C.w0) : tt < 0.3 ? C.w3 : s > 0.9 ? C.w1 : C.w2));
+  function fourLegs(t, b, z, w) {
+    const [u0, v0, u1, v1] = b, i = 0.1;
+    for (const [u, v] of [[u0 + i, v0 + i], [u1 - i - (w || 0.075), v0 + i], [u0 + i, v1 - i - (w || 0.075)], [u1 - i - (w || 0.075), v1 - i - (w || 0.075)]]) leg(t, u, v, z - 9, w);
+  }
+  // 정사각 4인 테이블 (1×1)
+  function sqtable() {
+    const t = T(70), b = [0.08, 0.08, 0.92, 0.92];
+    fourLegs(t, b, 21); apron(t, b, 21); woodSlab(t, b, 21, 'u', 3, 11);
+    P.outline(t.g); return t.g;
+  }
+  // 2인 마주보기 테이블 (1×1): 가운데 기둥 + 십자 받침, 작은 상판 위 러너 — along 방향으로 두 사람이 마주 앉는다
+  function duotable(along) {
+    const t = T(70), b = along === 'u' ? [0.14, 0.2, 0.86, 0.8] : [0.2, 0.14, 0.8, 0.86];
+    cube(t, 0.22, 0.46, 0.78, 0.54, 0, 3, C.w2, sh(C.w1, C.w0));
+    cube(t, 0.46, 0.22, 0.54, 0.78, 0, 3, C.w2, sh(C.w1, C.w0));
+    cube(t, 0.44, 0.44, 0.56, 0.56, 3, 16, null, (x, y, f, tt, s) => (f.nu > f.nv ? C.w0 : tt < 0.35 ? C.w3 : C.w2));
+    cube(t, 0.38, 0.38, 0.62, 0.62, 13, 16, C.w2, sh(C.w2, C.w1));
+    woodSlab(t, b, 20, along === 'u' ? 'v' : 'u', 2, 23);
+    const [u0, v0, u1, v1] = b;   // 러너: 두 사람 사이를 가로지르는 천
+    const run = along === 'u' ? [u0 - 0.02, 0.43, u1 + 0.02, 0.57] : [0.43, v0 - 0.02, 0.57, v1 + 0.02];
+    cube(t, run[0], run[1], run[2], run[3], 20, 21, (x, y, u, v) => { const c = along === 'u' ? v : u; return Math.abs(c - 0.5) > 0.05 ? C.y0 : P.hash(x, y, 3) > 0.9 ? C.r2 : C.r1; }, (x, y, f) => (f.nu > f.nv ? C.r0 : C.r1));
+    P.outline(t.g); return t.g;
+  }
+  // 직사각 4~6인 테이블: along 'u'(2×1) | 'v'(1×2)
+  function longtable(along) {
+    const U = along === 'u', t = U ? T(80, 96, 32, 80 - 48) : T(80, 96, 64, 80 - 48);
+    const b = U ? [0.06, 0.1, 1.94, 0.9] : [0.1, 0.06, 0.9, 1.94];
+    fourLegs(t, b, 21, 0.085);
+    // 바닥 가로대(스트레처)
+    if (U) cube(t, 0.2, 0.47, 1.8, 0.53, 4, 6, C.w2, sh(C.w2, C.w0)); else cube(t, 0.47, 0.2, 0.53, 1.8, 4, 6, C.w2, sh(C.w2, C.w0));
+    apron(t, b, 21); woodSlab(t, b, 21, along, 3, 37, 0.12);
+    P.outline(t.g); return t.g;
+  }
+  // 대형 4~8인 테이블 (2×2): 두꺼운 다리, 가로대, 마구리판, 가운데 러너
+  function bigtable() {
+    const t = T(96, 128, 64, 96 - 64), b = [0.06, 0.06, 1.94, 1.94];
+    fourLegs(t, b, 22, 0.1);
+    leg(t, 0.95, 0.16, 13, 0.1); leg(t, 0.95, 1.74, 13, 0.1);   // 가운데 보조 다리
+    cube(t, 0.2, 0.96, 1.8, 1.04, 4, 6, C.w2, sh(C.w2, C.w0));
+    apron(t, b, 22); woodSlab(t, b, 22, 'u', 5, 53, 0.13);
+    cube(t, 0.16, 0.82, 1.84, 1.18, 22, 23, (x, y, u, v) => (Math.abs(v - 1) > 0.13 ? C.y0 : P.hash(x, y, 5) > 0.9 ? C.r2 : C.r1), (x, y, f) => (f.nu > f.nv ? C.r0 : C.r1));
     P.outline(t.g); return t.g;
   }
   // 의자: dir = 테이블 쪽 방향. 등받이는 반대편
@@ -640,7 +703,9 @@
     reg('tree0', tree(3), 112 / 128); reg('tree1', tree(9), 112 / 128); reg('lamppost', lamppost(), 92 / 100);
     reg('fence', fence()); reg('bush', bush(), 38 / 52); reg('stall', stall(), 86 / 110); reg('well', well(), 58 / 80);
     for (let f = 0; f < 3; f++) { reg('kdoor' + f, kdoor(f)); reg('kdoorh' + f, kdoor(f, true)); }
-    reg('rtable', rtable()); reg('ltable', ltable()); reg('barstool', barstool(), 48 / 64);
+    reg('rtable', rtable()); reg('ltable', ltable());
+    reg('sqtable', sqtable()); reg('duotable_u', duotable('u')); reg('duotable_v', duotable('v'));
+    reg('longtable_u', longtable('u'), 56 / 80); reg('longtable_v', longtable('v'), 56 / 80); reg('bigtable', bigtable(), 64 / 96); reg('barstool', barstool(), 48 / 64);
     for (const d of ['r', 'l', 'd', 'u']) { reg('chair_' + d, chair(d)); reg('schair_' + d, chair(d, true)); }
     reg('counter', counter('v')); reg('counterh', counter('u')); reg('counter_c', counter('c'));
     reg('dishcab', dishcab()); reg('potrack', potrack()); reg('jarshelf', jarshelf()); reg('clock', clock());

@@ -400,3 +400,7 @@ input[type=range] { accent-color: var(--y2); }
 .w-rack .brow { flex-wrap: wrap; } .w-rack .brow .bbadge { margin-left: auto; }
 .guide .gkeys { display: grid; grid-template-columns: max-content 1fr; gap: .25em .8em; margin: .2em 0 .4em; align-items: center; }
 .guide .gkeys dt { color: var(--y3); white-space: nowrap; } .guide .gkeys dd { margin: 0; color: var(--c1); }
+.bcard.pl { cursor: default; gap: .15em; } .bcard.pl:hover { border-color: var(--w2); }
+.bcard .bcact { display: flex; gap: .25em; margin-top: .15em; }
+.bcard .bcact button { font: inherit; font-size: .78em; padding: .05em .45em; color: var(--c1); background: #1a2420; border: 1px solid var(--w3); cursor: pointer; }
+.bcard .bcact button:hover { border-color: var(--y2); color: var(--y3); } .bcard .bcact button:disabled { opacity: .4; cursor: default; }

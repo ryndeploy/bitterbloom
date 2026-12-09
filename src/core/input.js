@@ -96,6 +96,7 @@
     const acts = ACTIONS.map((a) => a[0]).filter((a) => I.is(a, e.code));
     if (e.code === 'Space') acts.push('space');
     if (/^Digit[1-9]$/.test(e.code)) acts.push('digit' + e.code.slice(5));
+    if (e.code === 'KeyR' && !acts.length) acts.push('rotate');
     for (const a of acts) for (let i = handlers.length - 1; i >= 0; i--) if (handlers[i](a, e) === true) return;
   });
   document.addEventListener('keyup', (e) => down.delete(e.code));

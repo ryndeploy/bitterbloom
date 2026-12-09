@@ -38,6 +38,8 @@
       <h4>가방 · 창고</h4>
       <dl class="gkeys"><dt>칸 클릭</dt><dd>고르기 (한 번 더 누르면 사용)</dd><dt>우클릭</dt><dd>정보 · 사용 · 나누기 · 버리기 메뉴</dd>
         <dt>끌어다 놓기</dt><dd>칸 옮기기 · 가방 ↔ 창고 이동</dd><dt>Shift + 클릭</dt><dd>창고에서 한 칸 통째로 넣기 · 꺼내기</dd></dl>
+      <h4>가구 배치</h4>
+      <dl class="gkeys"><dt>클릭 · ${k('interact')}</dt><dd>그 칸에 놓기 (초록색일 때)</dd><dt><kbd>R</kbd></dt><dd>돌리기 (의자 방향 · 테이블 가로/세로)</dd><dt>우클릭 · ${k('menu')}</dt><dd>배치 취소</dd></dl>
       <h4>화면</h4>
       <dl class="gkeys"><dt>마우스 휠 · <kbd>+</kbd><kbd>-</kbd></dt><dd>카메라 줌 (주인공 기준)</dd><dt><kbd>Alt</kbd>+<kbd>Enter</kbd></dt><dd>전체 화면 전환</dd></dl>
       <p class="note">키는 설정 → 조작 탭에서 바꿀 수 있습니다.</p>
@@ -522,6 +524,7 @@
     const sc = BB.scene;
     if (!sc || !BB.game.scene.isActive('world')) return false;
     if (a === 'menu') { if (sc.placer.active) sc.placer.cancel(); else if (sc.kitchen.prep) sc.kitchen.cancelPrep(); else UI.menu(); return true; }
+    if (a === 'rotate') { if (sc.placer.active) { sc.placer.rotate(); return true; } return false; }
     if (a === 'interact') { e.preventDefault(); sc.onAction(); return true; }
     if (a === 'space') { if (sc.kitchen.prep) sc.kitchen.chop(); return true; }
     if (a === 'inventory' || a === 'quest' || a === 'map') { if (!sc.busy && !sc.kitchen.prep && !sc.placer.active) { BB.Bus.emit('sfx', 'click'); UI.panel(a); } return true; }

@@ -8,12 +8,17 @@ BB.ObjDefs = {
   trash:     { tex: 'trash' }, barrel: { tex: 'barrel' }, crate: { tex: 'crate' },
   register:  { tex: 'register', lights: [{ dx: 0, dy: -30, r: 28, kind: 'candle' }] },
   buffet:    { tex: 'buffet' },
-  table:     { tex: 'table', lights: [{ dx: 0, dy: -29, r: 40, kind: 'candle', flame: [0, -29] }] },
+  table:     { tex: 'table' },
   stool:     { tex: 'stool', block: 2, lift: 3 },
   // 식당 v2
   kdoorh:    { tex: 'kdoorh0', door: true, frames: 'kdoorh' },
-  rtable:    { tex: 'rtable', table: 24, lights: [{ dx: 0, dy: -29, r: 40, kind: 'candle', flame: [0, -29] }] },
-  ltable:    { tex: 'ltable', table: 23, lights: [{ dx: 0, dy: -28, r: 40, kind: 'candle', flame: [0, -28] }] },
+  rtable:    { tex: 'rtable', table: 24 },
+  // 원목 테이블: rot = R 키로 돌렸을 때 바뀌는 종류, base = 상점·보관함에서 쓰는 이름
+  sqtable:   { tex: 'sqtable', table: 24 },
+  duotable:  { tex: 'duotable_u', table: 23, rot: 'duotable_v', base: 'duotable' }, duotable_v: { tex: 'duotable_v', table: 23, rot: 'duotable', base: 'duotable' },
+  longtable: { tex: 'longtable_u', w: 2, h: 1, table: 24, rot: 'longtable_v', base: 'longtable' }, longtable_v: { tex: 'longtable_v', w: 1, h: 2, table: 24, rot: 'longtable', base: 'longtable' },
+  bigtable:  { tex: 'bigtable', w: 2, h: 2, table: 25 },
+  ltable:    { tex: 'ltable', table: 23 },
   chair:     { tex: 'chair', bySeat: true, lift: 7, under: true }, schair: { tex: 'schair', bySeat: true, lift: 7, under: true },
   barstool:  { tex: 'barstool', lift: 17, under: true },
   counter:   { tex: 'counter', table: 34 }, counterh: { tex: 'counterh', table: 34 }, counter_c: { tex: 'counter_c', table: 34 },
@@ -32,6 +37,9 @@ BB.ObjDefs = {
   bush:      { tex: 'bush' }, fence: { tex: 'fence' }, well: { tex: 'well' },
   stall:     { tex: 'stall', w: 2, h: 1 },
 };
+
+BB.decorBase = (t) => (BB.ObjDefs[t] && BB.ObjDefs[t].base) || t;
+BB.TABLE_TYPES = ['table', 'rtable', 'ltable', 'sqtable', 'duotable', 'duotable_v', 'longtable', 'longtable_v', 'bigtable'];
 
 BB.Maps = {
   // 문자: # 돌벽 · P 벽지벽(홀) · I 칸막이벽 · K 주방 문 · D 출입문(벽지벽) · d 출입문(돌벽)
@@ -88,17 +96,22 @@ BB.Maps = {
       // 홀
       { type: 'sign', x: 19, y: 1, id: 'sign' }, { type: 'clock', x: 14, y: 1 }, { type: 'plant', x: 25, y: 1 }, { type: 'bigplant', x: 13, y: 16 },
       { type: 'sideboard', x: 25, y: 16 },
-      { type: 'rtable', x: 16, y: 4 }, { type: 'chair', x: 15, y: 4, seat: 'r' }, { type: 'chair', x: 17, y: 4, seat: 'l' }, { type: 'chair', x: 16, y: 3, seat: 'd' }, { type: 'chair', x: 16, y: 5, seat: 'u' },
-      { type: 'rtable', x: 23, y: 5 }, { type: 'chair', x: 22, y: 5, seat: 'r' }, { type: 'chair', x: 24, y: 5, seat: 'l' }, { type: 'chair', x: 23, y: 6, seat: 'u' },
-      { type: 'rtable', x: 16, y: 9 }, { type: 'chair', x: 15, y: 9, seat: 'r' }, { type: 'chair', x: 17, y: 9, seat: 'l' }, { type: 'chair', x: 16, y: 8, seat: 'd' }, { type: 'chair', x: 16, y: 10, seat: 'u' },
-      { type: 'rtable', x: 21, y: 8 }, { type: 'chair', x: 20, y: 8, seat: 'r' }, { type: 'chair', x: 22, y: 8, seat: 'l' },
+      // 사각 4인
+      { type: 'sqtable', x: 16, y: 4 }, { type: 'chair', x: 15, y: 4, seat: 'r' }, { type: 'chair', x: 17, y: 4, seat: 'l' }, { type: 'chair', x: 16, y: 3, seat: 'd' }, { type: 'chair', x: 16, y: 5, seat: 'u' },
+      // 2인 마주보기
+      { type: 'duotable', x: 23, y: 5 }, { type: 'chair', x: 22, y: 5, seat: 'r' }, { type: 'chair', x: 24, y: 5, seat: 'l' },
+      { type: 'duotable', x: 21, y: 8 }, { type: 'chair', x: 20, y: 8, seat: 'r' }, { type: 'chair', x: 22, y: 8, seat: 'l' },
+      // 긴 테이블 6인
+      { type: 'longtable', x: 16, y: 9 }, { type: 'chair', x: 16, y: 8, seat: 'd' }, { type: 'chair', x: 17, y: 8, seat: 'd' }, { type: 'chair', x: 16, y: 10, seat: 'u' }, { type: 'chair', x: 17, y: 10, seat: 'u' },
+      { type: 'chair', x: 15, y: 9, seat: 'r' }, { type: 'chair', x: 18, y: 9, seat: 'l' },
       // 별실
       { type: 'ltable', x: 22, y: 14 }, { type: 'chair', x: 21, y: 14, seat: 'r' }, { type: 'chair', x: 23, y: 14, seat: 'l' }, { type: 'chair', x: 22, y: 13, seat: 'd' }, { type: 'chair', x: 22, y: 15, seat: 'u' },
-      // 업그레이드로 추가되는 테이블
-      { type: 'rtable', x: 15, y: 14, req: ['tables', 1] }, { type: 'chair', x: 14, y: 14, seat: 'r', req: ['tables', 1] }, { type: 'chair', x: 16, y: 14, seat: 'l', req: ['tables', 1] }, { type: 'chair', x: 15, y: 13, seat: 'd', req: ['tables', 1] },
-      { type: 'rtable', x: 19, y: 14, req: ['tables', 2] }, { type: 'chair', x: 18, y: 14, seat: 'r', req: ['tables', 2] }, { type: 'chair', x: 19, y: 15, seat: 'u', req: ['tables', 2] },
+      // 업그레이드로 추가되는 테이블: 대형 8인 · 2인 (세로)
+      { type: 'bigtable', x: 15, y: 13, req: ['tables', 1] },
+      ...[[15, 12, 'd'], [16, 12, 'd'], [15, 15, 'u'], [16, 15, 'u'], [14, 13, 'r'], [14, 14, 'r'], [17, 13, 'l'], [17, 14, 'l']].map(([x, y, seat]) => ({ type: 'chair', x, y, seat, req: ['tables', 1] })),
+      { type: 'duotable_v', x: 19, y: 14, req: ['tables', 2] }, { type: 'chair', x: 19, y: 13, seat: 'd', req: ['tables', 2] }, { type: 'chair', x: 19, y: 15, seat: 'u', req: ['tables', 2] },
     ],
-    rugs: [{ x: 15, y: 3, w: 3, h: 3 }, { x: 15, y: 8, w: 3, h: 3 }, { x: 20, y: 1, w: 1, h: 5 }, { x: 21, y: 13, w: 3, h: 3 }],
+    rugs: [{ x: 15, y: 3, w: 3, h: 3 }, { x: 15, y: 8, w: 4, h: 3 }, { x: 20, y: 1, w: 1, h: 5 }, { x: 21, y: 13, w: 3, h: 3 }],
     lanterns: [{ x: 1, y: 0 }, { x: 8, y: 0 }, { x: 13, y: 0 }, { x: 21, y: 0 }, { x: 0, y: 2 }, { x: 0, y: 6 }, { x: 0, y: 10 }, { x: 0, y: 14 }],
     // 정문(위쪽 벽) ↔ 쓴꽃 골목 · 후문(왼쪽 벽, 별실 옆) ↔ 식당 뒷골목
     doors: [
