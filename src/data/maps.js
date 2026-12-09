@@ -48,7 +48,7 @@ BB.Maps = {
   //       , 주방 타일 · . 나무 바닥 · F 외벽 · l 불 켜진 창 외벽 · R 식당 문 · H 집 문 · c 자갈길 · g 풀밭
   // 식당: i 안쪽 벽(두께 있음) · K 주방/창고 문 칸
   restaurant: {
-    name: '비터블룸 식당', interior: true, restaurant: true, playerSeats: true, parquet: true,
+    name: '비터블룸 식당', interior: true, restaurant: true, playerSeats: true, hallFloor: 'floor_slate',
     rows: [
       '###s##v###sPPPPfPwPPDPPwTf',
       '#,,,,,,,,i................',

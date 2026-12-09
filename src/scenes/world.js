@@ -102,7 +102,7 @@
         const ch = map.rows[y][x];
         if (WALL[ch]) continue;
         const p = BB.Iso.toScreen(x + 0.5, y + 0.5), v = (x * 7 + y * 13) % 4;
-        this.add.image(p.x, p.y, (ch === '.' && map.parquet ? 'floor_parquet' : FLOOR[ch] || 'floor_wood') + v).setDepth(-10000 + x + y);
+        this.add.image(p.x, p.y, (ch === '.' && map.hallFloor ? map.hallFloor : FLOOR[ch] || 'floor_wood') + v).setDepth(-10000 + x + y);
         if (rugAt[x + ',' + y] !== undefined) this.add.image(p.x, p.y, 'rug' + rugAt[x + ',' + y]).setDepth(-9000 + x + y);
         if (x === W - 1) this.addImg('edge_r' + out, x + 0.5, y + 0.5, -9500);
         if (y === H - 1) this.addImg('edge_l' + out, x + 0.5, y + 0.5, -9500);

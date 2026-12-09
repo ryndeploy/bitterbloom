@@ -43,6 +43,18 @@
     if (accent) return fu + fv < 0.6 ? C.bl2 : C.bl1;
     return fu + fv < 0.5 && P.hash(cu, cv, seed) > 0.5 ? C.c2 : C.c1;
   });
+  // 홀: 회청색 대형 석재 타일 (한 칸에 2×2장) — 장마다 톤이 조금 다르고, 은은한 얼룩 · 밝은 줄눈
+  const floorSlate = (seed) => floor((x, y, u, v) => {
+    const cu = Math.floor(u * 2), cv = Math.floor(v * 2), fu = u * 2 - cu, fv = v * 2 - cv;
+    if (fu < 0.035 || fv < 0.035) return C.sl4;                                  // 줄눈
+    if (fu < 0.08 || fv < 0.08) return C.sl3;                                    // 모서리 빛
+    if (fu > 0.95 || fv > 0.95) return C.sl0;                                    // 반대쪽 모서리 그림자
+    const tone = P.hash(cu, cv, seed), m = P.hash(Math.floor(x / 5), Math.floor(y / 3), seed + cu * 3 + cv);
+    let c = tone > 0.66 ? C.sl2 : tone > 0.33 ? C.sl1 : C.sl2;
+    if (m > 0.93) c = c === C.sl2 ? C.sl1 : C.sl2;                               // 은은한 얼룩
+    if (m < 0.02) c = C.sl3;
+    return c;
+  });
   const floorKitchen = (seed) => floor((x, y, u, v) => {
     const cu = Math.floor(u * 2), cv = Math.floor(v * 2), fu = u * 2 - cu, fv = v * 2 - cv, n = nz(x, y, seed);
     if (fu < 0.06 || fv < 0.06) return C.n1;
@@ -316,6 +328,7 @@
       reg('floor_wood' + i, floorWood(11 + i), 0.5);
       reg('floor_kitchen' + i, floorKitchen(21 + i), 0.5);
       reg('floor_parquet' + i, floorParquet(61 + i), 0.5);
+      reg('floor_slate' + i, floorSlate(81 + i), 0.5);
       reg('floor_bath' + i, floorBath(71 + i), 0.5);
       reg('floor_stone' + i, floorStone(31 + i, i % 2 === 0), 0.5);
       reg('floor_cobble' + i, floorCobble(41 + i), 0.5);

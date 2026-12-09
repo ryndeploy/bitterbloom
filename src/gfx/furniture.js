@@ -592,7 +592,14 @@
       if (pl < 0.08 || pl > 0.92 || s < 0.12 || s > 0.82) return f.nu > f.nv ? C.w0 : C.w1;
       return f.nu > f.nv ? (h(x, y, 2) > 0.85 ? C.w2 : C.w1) : h(x, y, 2) > 0.85 ? C.w3 : C.w2;
     });
-    cube(t, u0, v0, u1, v1, 28, 32, (x, y, u, v) => (h(x, y, 6) > 0.93 ? C.w4 : ((along === 'u' ? v : u) * 6) % 1 < 0.08 ? C.w1 : C.w2), (x, y, f, tt, s) => (s < 0.4 ? C.y0 : f.nu > f.nv ? C.w0 : C.w1));
+    // 윗판: 흰 대리석 (회색 결 · 앞 모서리 그림자)
+    cube(t, u0, v0, u1, v1, 28, 32, (x, y, u, v) => {
+      if (u === undefined) return C.c1;
+      const k = (u * 1.6 + v * 0.8 + Math.sin(v * 9 + u * 4) * 0.12) * 2.2, f = k - Math.floor(k);
+      if (Math.abs(f - 0.5) < 0.03) return C.s4;                       // 회색 결
+      if (Math.abs(f - 0.56) < 0.025) return C.c1;
+      return C.c2;
+    }, (x, y, f, tt, s) => (s < 0.35 ? C.c2 : f.nu > f.nv ? C.c0 : C.c1));
     P.outline(t.g); return t.g;
   }
   // 그릇장: 유리문 안에 접시
