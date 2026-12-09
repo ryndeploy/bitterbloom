@@ -10,7 +10,8 @@
   };
   const FLOOR = { ',': 'floor_kitchen', K: 'floor_kitchen', '.': 'floor_wood', c: 'floor_cobble', g: 'floor_grass', b: 'floor_bath', J: 'floor_bath' };
   const SEAT_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
-  const FACE = { r: 'right', l: 'left', d: 'down', u: 'up' };
+  // 의자 방향 → 앉은 모습: 쿼터뷰에서 +v(왼쪽 아래)·-v(오른쪽 위) 테이블도 옆모습으로 본다 (손님 faceTo 와 같은 규칙)
+  const FACE = { r: 'right', l: 'left', d: 'left', u: 'right' };
   const FADE_TEX = ['tree0', 'tree1', 'stall', 'statue', 'bookshelf', 'kdoor0', 'kdoor1', 'kdoor2', 'wardrobe', 'fridge', 'fridge_open',
     'kdoorh0', 'kdoorh1', 'kdoorh2', 'dishcab', 'clock', 'bigplant', 'potrack'];
 
