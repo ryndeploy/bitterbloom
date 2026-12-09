@@ -598,21 +598,27 @@
   // 바 카운터: along = 'v'(세로로 이어짐) | 'u'(가로) | 'c'(모서리)
   function counter(along) {
     const t = T(80);
-    const [u0, v0, u1, v1] = along === 'v' ? [0.12, 0, 0.88, 1] : along === 'u' ? [0, 0.12, 1, 0.88] : [0, 0, 0.88, 0.88];
-    cube(t, u0 + 0.04, v0 + (along === 'u' ? 0.04 : 0), u1 - 0.04, v1 - (along === 'u' ? 0.04 : 0), 0, 28, null, (x, y, f, tt, s) => {
+    const body = (x, y, f, tt, s) => {
       if (s > 0.9) return C.w0;
       const pl = (tt * 2) % 1;
       if (pl < 0.08 || pl > 0.92 || s < 0.12 || s > 0.82) return f.nu > f.nv ? C.w0 : C.w1;
       return f.nu > f.nv ? (h(x, y, 2) > 0.85 ? C.w2 : C.w1) : h(x, y, 2) > 0.85 ? C.w3 : C.w2;
-    });
+    };
     // 윗판: 흰 대리석 (회색 결 · 앞 모서리 그림자)
-    cube(t, u0, v0, u1, v1, 28, 32, (x, y, u, v) => {
+    const marble = (x, y, u, v) => {
       if (u === undefined) return C.c1;
       const k = (u * 1.6 + v * 0.8 + Math.sin(v * 9 + u * 4) * 0.12) * 2.2, f = k - Math.floor(k);
       if (Math.abs(f - 0.5) < 0.03) return C.s4;                       // 회색 결
       if (Math.abs(f - 0.56) < 0.025) return C.c1;
       return C.c2;
-    }, (x, y, f, tt, s) => (s < 0.35 ? C.c2 : f.nu > f.nv ? C.c0 : C.c1));
+    };
+    const edge = (x, y, f, tt, s) => (s < 0.35 ? C.c2 : f.nu > f.nv ? C.c0 : C.c1);
+    // 모서리: 위(-v)·왼쪽(-u)으로 이어지는 L자 — 안쪽 구석이 튀어나오지 않게 두 조각으로 (뒤 조각 먼저)
+    const parts = along === 'v' ? [[0.12, 0, 0.88, 1]] : along === 'u' ? [[0, 0.12, 1, 0.88]] : [[0, 0.12, 0.12, 0.88], [0.12, 0, 0.88, 0.88]];
+    const inset = (r) => (along === 'v' ? [r[0] + 0.04, r[1], r[2] - 0.04, r[3]] : along === 'u' ? [r[0], r[1] + 0.04, r[2], r[3] - 0.04]
+      : r[0] === 0 ? [0, r[1] + 0.04, r[2] + 0.04, r[3] - 0.04] : [r[0] + 0.04, 0, r[2] - 0.04, r[3] - 0.04]);
+    for (const r of parts) cube(t, ...inset(r), 0, 28, null, body);
+    for (const r of parts) cube(t, ...r, 28, 32, marble, edge);
     P.outline(t.g); return t.g;
   }
   // 그릇장: 유리문 안에 접시
@@ -773,6 +779,92 @@
     P.outline(t.g); return t.g;
   }
 
+  // 화장실 문 (홀 칸막이에 다는 여닫이 문): kind 'm' 남색 표지판 · 'w' 붉은 표지판. frame 0 닫힘 ~ 2 활짝
+  function rdoor(frame, kind) {
+    const t = T(124);
+    const post = (x, y, f) => (f.nu > f.nv ? C.w1 : h(x, y, 2) > 0.85 ? C.w4 : C.w3);
+    cube(t, 0.3, 0.0, 0.7, 0.12, 0, 76, C.w4, post);
+    cube(t, 0.3, 0.88, 0.7, 1.0, 0, 76, C.w4, post);
+    cube(t, 0.3, 0.0, 0.7, 1.0, 70, 76, (x, y) => (h(x, y, 3) > 0.8 ? C.w5 : C.w4), (x, y, f, tt, s) => (s < 0.2 ? C.w4 : f.nu > f.nv ? C.w1 : C.w2));
+    const plate = kind === 'm' ? C.bl1 : C.r2;
+    const leaf = (x, y, f, tt, s) => {
+      if (f.nu < 0.01 && f.nv < 0.01) return C.w2;
+      if (s > 0.9) return f.nu > f.nv ? C.k0 : C.k1;                                     // 아래 철판
+      if (tt > 0.3 && tt < 0.7 && s > 0.16 && s < 0.4) {                                // 표지판
+        const px = (tt - 0.3) / 0.4, py = (s - 0.16) / 0.24;
+        if (px < 0.1 || px > 0.9 || py < 0.08 || py > 0.92) return C.y1;
+        const head = Math.hypot((px - 0.5) / 0.6, (py - 0.28) / 0.6) < 0.16;
+        const body = kind === 'm' ? Math.abs(px - 0.5) < 0.14 && py > 0.42 && py < 0.85 : py > 0.42 && py < 0.85 && Math.abs(px - 0.5) < 0.06 + (py - 0.42) * 0.45;
+        return head || body ? C.c2 : plate;
+      }
+      if (tt > 0.82 && tt < 0.9 && Math.abs(s - 0.52) < 0.03) return C.y2;              // 손잡이
+      if (s < 0.04 || tt < 0.06 || tt > 0.94) return C.w1;
+      if (Math.abs(s - 0.62) < 0.01 || Math.abs(s - 0.82) < 0.01) return C.w2;
+      return f.nu > f.nv ? (h(x, y, 4) > 0.85 ? C.w3 : C.w2) : h(x, y, 4) > 0.85 ? C.w4 : C.w3;
+    };
+    const L = 0.76, th = 0.035, ang = [0, 0.7, 1.45][frame], eu = 0.5 + Math.sin(ang) * L, ev = 0.12 + Math.cos(ang) * L;
+    const nu = -(ev - 0.12) / L * th, nv = (eu - 0.5) / L * th;
+    P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.5 - nu, 0.12 - nv], [eu - nu, ev - nv], [eu + nu, ev + nv], [0.5 + nu, 0.12 + nv]], z0: 3, z1: 66, top: C.w3, side: leaf });
+    P.outline(t.g); return t.g;
+  }
+  // 소변기: 벽에 붙은 흰 도기 + 칸막이 판
+  function urinal() {
+    const t = T(90);
+    cube(t, 0.3, 0.02, 0.7, 0.1, 50, 58, C.k2, sh(C.k2, C.k1));                     // 물내림 장치
+    cube(t, 0.48, 0.05, 0.52, 0.1, 40, 50, C.k2, sh(C.k2, C.k1));
+    P.prism(t.g, { ox: t.ox, oy: t.oy, pts: circle(0.5, 0.2, 0.17, 12).map(([u, v]) => [u, Math.max(0.04, v)]), z0: 14, z1: 42,
+      top: C.c1, side: (x, y, f, tt, s) => (s > 0.85 ? C.c0 : tt < 0.3 ? C.c2 : f.nu > f.nv ? C.c0 : C.c1) });
+    const p = scr(t, 0.5, 0.3, 30); P.ellipse(t.g, p[0], p[1], 3, 2, C.s4);
+    cube(t, 0.92, 0.02, 0.98, 0.7, 10, 54, C.c2, (x, y, f, tt, s) => (s < 0.05 ? C.k2 : f.nu > f.nv ? C.c0 : C.c1));   // 칸막이 판
+    P.outline(t.g); return t.g;
+  }
+  // 거울 달린 세면대 (칸막이 앞에 세우는 형)
+  function wcsinkm() {
+    const t = T(110), g0 = wcsink();
+    cube(t, 0.16, 0.02, 0.84, 0.08, 30, 72, C.k2, (x, y, f, tt, s) => {
+      if (f.nu > f.nv) return C.k1;
+      if (tt < 0.07 || tt > 0.93 || s < 0.05 || s > 0.95) return C.k2;
+      const r = tt * 0.6 + s; return Math.abs(r - 0.45) < 0.05 || Math.abs(r - 0.62) < 0.03 ? C.c2 : s < 0.5 ? C.t4 : C.s4;
+    });
+    for (let y = 0; y < g0.h; y++) for (let x = 0; x < g0.w; x++) { const i = (y * g0.w + x) * 4; if (g0.d[i + 3] > 40) P.set(t.g, x, y + (t.g.h - g0.h), '#' + [0, 1, 2].map((k) => g0.d[i + k].toString(16).padStart(2, '0')).join('')); }
+    P.outline(t.g); return t.g;
+  }
+  // 화장대: 원목 탁자 + 둥근 거울 + 작은 병들 + 등
+  function vanity() {
+    const t = T(100);
+    for (const [a, b] of [[0.18, 0.2], [0.76, 0.2], [0.18, 0.74], [0.76, 0.74]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 22, null, sh(C.w3, C.w1));
+    cube(t, 0.14, 0.16, 0.86, 0.84, 22, 26, C.w4, (x, y, f, tt, s) => (s < 0.3 ? C.w5 : f.nu > f.nv ? C.w2 : C.w3));
+    P.prism(t.g, { ox: t.ox, oy: t.oy, pts: [[0.85, 0.25], [0.9, 0.25], [0.9, 0.75], [0.85, 0.75]], z0: 26, z1: 62, top: C.y1,
+      side: (x, y, f, tt, s) => { const d = Math.hypot((tt - 0.5) / 0.5, (s - 0.5) / 0.5); return d > 0.86 ? (d > 1 ? null : C.y1) : f.nu > f.nv ? (s < 0.5 ? C.t4 : C.s4) : C.y0; } });
+    const b1 = scr(t, 0.4, 0.35, 26), b2 = scr(t, 0.55, 0.5, 26);
+    P.rect(t.g, b1[0] - 1, b1[1] - 5, 3, 5, C.p2); P.set(t.g, b1[0], b1[1] - 6, C.y2);
+    P.rect(t.g, b2[0] - 1, b2[1] - 4, 2, 4, C.bl2); P.rect(t.g, b2[0] + 3, b2[1] - 3, 3, 3, C.c2);
+    P.outline(t.g); return t.g;
+  }
+  // 노란 '청소 중' 표지판 (A자 접이식)
+  function wetsign() {
+    const g = P.make(24, 30);
+    P.poly(g, [[12, 2], [20, 27], [4, 27]], (x, y) => (y > 24 ? C.y0 : x < 9 ? C.y3 : C.y2));
+    P.rect(g, 9, 12, 6, 6, C.y3); P.rect(g, 11, 13, 2, 3, C.o); P.set(g, 11, 16, C.o); P.set(g, 12, 16, C.o);   // 느낌표
+    P.outline(g); return g;
+  }
+  // 더러워진 바닥: 물웅덩이 + 휴지 조각
+  function wcmess() {
+    const g = P.make(40, 20);
+    P.ellipse(g, 18, 10, 13, 5, (x, y) => (x < 14 && y < 9 ? C.c2 : C.t4));
+    P.ellipse(g, 30, 13, 5, 2.5, C.t4);
+    P.rect(g, 8, 13, 4, 2, C.c2); P.set(g, 12, 14, C.c1); P.rect(g, 25, 6, 3, 2, C.c2);
+    return g;
+  }
+  // 고장 표지: 빨간 X 가 있는 노란 판
+  function wcbroken() {
+    const g = P.make(18, 16);
+    P.rect(g, 1, 1, 16, 12, C.y2); P.rect(g, 1, 12, 16, 1, C.y0);
+    for (let i = 0; i < 8; i++) { P.set(g, 5 + i, 3 + i, C.r2); P.set(g, 6 + i, 3 + i, C.r2); P.set(g, 12 - i, 3 + i, C.r2); P.set(g, 13 - i, 3 + i, C.r2); }
+    P.rect(g, 8, 13, 2, 3, C.k1);
+    P.outline(g); return g;
+  }
+
   // ── 등록 ────────────────────────────────────────────────
   BB.buildFurniture = function (scene) {
     const reg = (key, g, oy, ox) => { P.register(scene, key, g, 'placeholder-furniture'); BB.TexOrigin[key] = [ox != null ? ox : 0.5, oy != null ? oy : (g.h - 16) / g.h]; };
@@ -797,6 +889,9 @@
     reg('counter', counter('v')); reg('counterh', counter('u')); reg('counter_c', counter('c'));
     reg('dishcab', dishcab()); reg('potrack', potrack()); reg('jarshelf', jarshelf()); reg('clock', clock());
     reg('wcsink', wcsink()); reg('wcstall', wcstall()); reg('towelrack', towelrack());
+    reg('urinal', urinal()); reg('wcsinkm', wcsinkm()); reg('vanity', vanity());
+    for (let f = 0; f < 3; f++) { reg('rdoorm' + f, rdoor(f, 'm')); reg('rdoorw' + f, rdoor(f, 'w')); }
+    P.register(scene, 'wetsign', wetsign(), 'placeholder-prop'); P.register(scene, 'wcmess', wcmess(), 'placeholder-prop'); P.register(scene, 'wcbroken', wcbroken(), 'placeholder-prop');
     reg('sideboard', sideboard()); reg('bigplant', bigplant(), 92 / 112); reg('sacks', sacks(), 40 / 56); reg('vegcrate', vegcrate());
     P.register(scene, 'lantern', lantern(), 'placeholder-prop');
     P.register(scene, 'pot_ov', potOverlay(), 'placeholder-prop');
