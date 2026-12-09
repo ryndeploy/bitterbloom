@@ -29,7 +29,7 @@
     attach(sc) { scene = sc; UI.applySettings(); UI.hud(true); UI.inv(); UI.layout(); },
     titleOn() { return !!$('title').dataset.on; },
     paused() { return UI.overlay() || UI.titleOn(); },
-    blocking() { return !!modalState || UI.paused(); },
+    blocking() { return UI.modalOpen() || UI.paused(); },   // 목록 창 · 경영 화면 창 · 일시정지 화면이 열려 있으면 이동·상호작용 막힘
     justClosed() { return performance.now() - closedAt < 180; },
     markClosed() { closedAt = performance.now(); },
 
@@ -134,7 +134,8 @@
       if (it.keep && modalState === m) { if (m.reopen) m.reopen(); else UI.renderModal(); }
     },
     closeModal() { const m = modalState; modalState = null; closedAt = performance.now(); UI.renderModal(); m && m.onClose && m.onClose(); },
-    modalOpen() { return !!modalState; },
+    modalOpen() { return !!modalState || !!(BB.Win && BB.Win.isOpen()); },   // 목록 창 또는 경영 화면 창
+    legacyOpen() { return !!modalState; },
 
     prep(p) {
       const el = $('prep');

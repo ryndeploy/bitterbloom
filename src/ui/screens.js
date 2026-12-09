@@ -103,13 +103,14 @@
       h += `<div class="ipane">${o ? itemCard(o.id, o.q, o.n, true) + `<div class="iacts">`
           + `<button data-iact="use">사용</button><button data-iact="split" ${o.n > 1 ? '' : 'disabled'}>나누기</button>`
           + `<button data-iact="drop">1개 버리기</button><button data-iact="dropall" ${o.n > 1 ? '' : 'disabled'}>모두 버리기</button></div>`
-        : `<p class="dim empty-pane">칸을 누르면 물건 정보가 여기에 나옵니다.<br>끌어다 놓으면 칸을 옮길 수 있고, 같은 재료는 한 칸에 ${S.STACK}개까지 겹칩니다.</p>`}</div>`;
+        : `<p class="dim empty-pane">칸을 누르면 물건 정보가 여기에 나옵니다. 고른 칸을 한 번 더 누르면 사용합니다.<br>우클릭: 메뉴 · 끌어다 놓으면 칸을 옮길 수 있고, 같은 재료는 한 칸에 ${S.STACK}개까지 겹칩니다.</p>`}</div>`;
     }
     const st = (o) => Object.entries(o).filter(([, n]) => n > 0).map(([k, n]) => `${BB.Items[k].name} ${n}`).join(' · ') || '비어 있음';
     h += `</div><div class="srow"><span class="lab">정렬</span><div class="seg">${[['kind', '종류순'], ['name', '이름순'], ['q', '등급순']].map(([k, n]) => `<button data-sort="${k}">${n}</button>`).join('')}</div></div>`
       + `<p class="desc">가방 ${sl.filter(Boolean).length}/${d.invMax}칸 · 가게 자금 ${d.money}냥 · 개인 지갑 ${d.wallet}냥<br>냉장고: ${esc(st(d.storage.fridge))}<br>선반: ${esc(st(d.storage.shelf))}</p>`;
     return h;
   }
+  UI.itemCard = itemCard;
   function invAct(a) {
     const o = S.invSlots()[invSel]; if (!o) return;
     const sc = BB.scene, nm = BB.Items[o.id].name;
@@ -121,7 +122,7 @@
       return UI.toast(`${nm} — ${(BB.ItemInfo[o.id] || [])[2] || '여기서는 쓸 수 없습니다.'}`);
     }
     if (a === 'split') { const t = S.splitSlot(invSel); if (t !== false) invSel = t; return UI.renderPanel(); }
-    if (a === 'drop') { S.dropFromSlot(invSel, 1); BB.Bus.emit('toast', `${nm} 1개를 버렸습니다.`); return UI.renderPanel(); }
+    if (a === 'drop') { const s0 = invSel; return UI.confirm({ title: '버릴까요?', text: `${nm} 1개를 버립니다. 되돌릴 수 없습니다.`, buttons: [{ label: '버리기', danger: true, fn: () => { S.dropFromSlot(s0, 1); BB.Bus.emit('toast', `${nm} 1개를 버렸습니다.`); UI.renderPanel(); } }, { label: '취소', fn: () => {} }] }); }
     if (a === 'dropall') return UI.confirm({ title: '모두 버릴까요?', text: `${nm} ${o.n}개를 버립니다. 되돌릴 수 없습니다.`, buttons: [{ label: '버리기', danger: true, fn: () => { S.dropFromSlot(invSel, o.n); UI.renderPanel(); } }, { label: '취소', fn: () => {} }] });
   }
   // 칸 선택(클릭) · 끌어서 옮기기(가방 창과 하단 퀵슬롯 공통) · 툴팁
@@ -129,7 +130,7 @@
   const tipEl = () => $('itip');
   function showTip(el, e) {
     const t = tipEl(); if (!t) return;
-    if (!el || drag || !S.settings.tooltips) { t.hidden = true; return; }
+    if (!el || drag || !S.settings.tooltips || document.getElementById('ctxm')) { t.hidden = true; return; }
     let html = '';
     if (el.dataset.tool) html = itemCard(el.dataset.tool, 0, 1);
     else { const o = S.invSlots()[+el.dataset.slot]; if (o) html = itemCard(o.id, o.q, o.n); }
@@ -177,7 +178,18 @@
       invSel = S.invSlots()[i] ? i : null; if (invCat === 'tool') invCat = 'all';
       return UI.panel('inventory');
     }
+    if (invSel === i && S.invSlots()[i] && el.closest('#panel')) return invAct('use');   // 이미 고른 칸을 한 번 더 누르면 사용
     invSel = S.invSlots()[i] ? i : null; UI.renderPanel();
+  });
+  // 가방 우클릭 메뉴: 정보 · 사용 · 나누기 · 버리기
+  document.addEventListener('contextmenu', (e) => {
+    const el = e.target.closest && e.target.closest('#panel [data-slot]'); if (!el || !BB.ctxMenu) return;
+    e.preventDefault();
+    const i = +el.dataset.slot, o = S.invSlots()[i]; if (!o) return;
+    invSel = i; UI.renderPanel();
+    BB.ctxMenu(e, [{ label: `${BB.Items[o.id].name} · 정보`, fn: () => { invSel = i; UI.renderPanel(); } }, { label: '사용', fn: () => { invSel = i; invAct('use'); } },
+      { label: '나누기', disabled: o.n < 2, fn: () => { invSel = i; invAct('split'); } }, { label: '1개 버리기', danger: true, fn: () => { invSel = i; UI.confirm({ title: '버릴까요?', text: `${BB.Items[o.id].name} 1개를 버립니다. 되돌릴 수 없습니다.`, buttons: [{ label: '버리기', danger: true, fn: () => { S.dropFromSlot(i, 1); UI.renderPanel(); } }, { label: '취소', fn: () => {} }] }); } },
+      { label: '모두 버리기', danger: true, disabled: o.n < 2, fn: () => { invSel = i; invAct('dropall'); } }]);
   });
   UI.invRefresh = () => { if (panelView === 'inventory' && !drag) UI.renderPanel(); };
 
@@ -474,11 +486,19 @@
       else nav(root);
       return true;
     }
-    if (UI.modalOpen()) {
+    if (UI.legacyOpen()) {
       if (a === 'menu' || (a === 'interact' && e.code !== 'Enter')) { UI.closeModal(); return true; }
       if (a === 'interact') { activate($('modal'), e); return true; }
       if (a.startsWith('digit')) { UI.pick(+a.slice(5) - 1); return true; }
       nav($('modal')); return true;
+    }
+    if (BB.Win && BB.Win.isOpen()) {            // 경영 화면 창: Esc = 가장 최근 창부터 닫기
+      if (document.getElementById('ctxm')) { if (a === 'menu') BB.ctxClose(); return true; }   // 우클릭 메뉴가 먼저 닫힘
+      if (e.target && e.target.tagName === 'INPUT' && a !== 'menu') return true;
+      if (a === 'menu') { BB.Win.back(); return true; }
+      if (a === 'interact') { if (e.code === 'Enter') activate($('win'), e); else BB.Win.back(); return true; }
+      if (a.startsWith('digit')) { const v = BB.Win.top(); if (v.key) { v.key(+a.slice(5) - 1); BB.Win.refresh(); } return true; }
+      nav($('win')); return true;
     }
     if (menuView) {
       if (a === 'menu') { if (menuView === 'main' || menuFromGear) UI.closeMenu(); else UI.menu('main'); }
@@ -486,7 +506,7 @@
       else nav($('menu'));
       return true;
     }
-    if (panelView) { if (a === 'menu' || a === panelView) UI.closePanel(); return true; }
+    if (panelView) { if (document.getElementById('ctxm')) { if (a === 'menu') BB.ctxClose(); return true; } if (a === 'menu' || a === panelView) UI.closePanel(); return true; }
     const sc = BB.scene;
     if (!sc || !BB.game.scene.isActive('world')) return false;
     if (a === 'menu') { if (sc.placer.active) sc.placer.cancel(); else if (sc.kitchen.prep) sc.kitchen.cancelPrep(); else UI.menu(); return true; }

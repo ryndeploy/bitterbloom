@@ -223,13 +223,17 @@
       if (amt > 0) d.stats.earned += amt; else d.stats.spent -= amt;
       const book = amt > 0 ? d.ledger.today.income : d.ledger.today.expense;
       const c = cat || why; book[c] = (book[c] || 0) + Math.abs(amt);
+      S.logTx({ m: Math.floor(d.minute), why, cat: c, amt });
       d.log.push({ day: d.day, amt, why });
       if (d.log.length > 200) d.log.shift();
       BB.Bus.emit('money', amt);
     },
+    // 장부 거래 기록 (오늘): 시각(분) · 내용 · 분류 · 금액(+수입/−지출) · w=개인 지갑
+    logTx(x) { const t = S.data.ledger.today; (t.tx = t.tx || []).push(x); if (t.tx.length > 300) t.tx.shift(); },
     // 개인 지갑 (집 가구·치료비·개인 지출)
     addWallet(amt, why) {
       const d = S.data; d.wallet += amt;
+      S.logTx({ m: Math.floor(d.minute), why, cat: '개인 지갑', amt, w: 1 });
       d.log.push({ day: d.day, amt, why, wallet: true }); if (d.log.length > 200) d.log.shift();
       BB.Bus.emit('money', amt);
     },

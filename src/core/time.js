@@ -70,10 +70,11 @@
     newDay(days = 1) {
       const d = S.data, t = d.ledger.today;
       const inc = Object.values(t.income).reduce((a, b) => a + b, 0), exp = Object.values(t.expense).reduce((a, b) => a + b, 0);
-      const summary = { day: d.day, income: { ...t.income }, expense: { ...t.expense }, net: inc - exp, served: d.stats.served };
+      const summary = { day: d.day, income: { ...t.income }, expense: { ...t.expense }, net: inc - exp, served: d.stats.served, tx: (t.tx || []).slice() };
       d.ledger.history.push(summary);
       if (d.ledger.history.length > 60) d.ledger.history.shift();
-      d.ledger.today = { income: {}, expense: {} };
+      d.ledger.history.forEach((h, i, a) => { if (i < a.length - 14) delete h.tx; });   // 거래별 기록은 최근 14일만 (그 전은 분류별 합계)
+      d.ledger.today = { income: {}, expense: {}, tx: [] };
       d.day += days;
       d.dailyEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
       T.restockMarket();

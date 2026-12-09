@@ -86,17 +86,8 @@
 
     // ── 보관: 냉장고 / 선반 ──
     capacity() { return 30 + S.data.upgrades.fridge * 10; }
-    storageMenu(which) {
-      const box = S.data.storage[which], title = which === 'fridge' ? '냉장고' : '식재료 선반';
-      const total = Object.values(box).reduce((a, b) => a + b, 0);
-      const items = Object.keys(BB.Items).filter((k) => BB.Items[k].store === which).map((k) => ({
-        icon: k, label: `${iname(k)} 꺼내기`, sub: `보관 ${box[k] || 0}개`, disabled: !(box[k] > 0) || !S.canAdd(k, 2), keep: true,
-        onPick: () => { if (S.addItem(k, 2)) { box[k]--; this.player.act('interact', 0.3); } },
-      }));
-      S.uniqueItems().forEach(({ it, n }) => { if (BB.Items[it.id].store === which) items.push({ icon: it.id, label: `${iname(it.id)} 다시 넣기`, sub: `가방에 ${n}개`, keep: true, disabled: total >= this.capacity(), onPick: () => { const i = S.findItem(it.id); if (i >= 0) { S.removeAt(i); box[it.id] = (box[it.id] || 0) + 1; } } }); });
-      if (which === 'fridge') this.setTex('fridge', 'fridge_open');
-      BB.UI.modal({ title, desc: `보관 ${total}/${this.capacity()} · 재료는 골목 시장 노점에서 사면 이곳으로 배달됩니다.`, items, onClose: () => this.setTex('fridge', 'fridge'), reopen: () => this.storageMenu(which) });
-    }
+    // 가방 ↔ 창고 화면 · 조리 도구 보관대 화면은 src/ui/bwin.js
+    storageMenu(which) { BB.Win.open(BB.Views.storage(which)); }
     setTex(id, tex) { const o = this.objs[id]; if (o) o.img.setTexture(tex); }
 
     // ── 도마: 손질 미니게임 ──
@@ -163,14 +154,7 @@
     }
 
     // ── 조리 도구 보관대 ──
-    rackMenu() {
-      const items = Object.entries(BB.Knives).map(([k, kn]) => ({
-        label: kn.name + (S.data.kitchen.knife === k ? ' (사용 중)' : ''), sub: `손질 성공 구간 ${Math.round(kn.zone * 100)}%`,
-        disabled: k === 'sharp' && !S.data.upgrades.knife,
-        onPick: () => { S.data.kitchen.knife = k; this.player.act('interact', 0.4); BB.Bus.emit('toast', kn.name + '을(를) 집었습니다.'); },
-      }));
-      BB.UI.modal({ title: '조리 도구 보관대', desc: '검은강철 칼은 계산대의 시설 업그레이드에서 구입합니다.', items });
-    }
+    rackMenu() { BB.Win.open(BB.Views.rack()); }
     trashMenu() {
       const items = S.uniqueItems().map(({ it, i, n }) => ({ icon: it.id, label: iname(it.id) + ' 1개 버리기', sub: `가방에 ${n}개 · 되돌릴 수 없습니다`, onPick: () => S.removeAt(i) }));
       if (!items.length) return BB.Bus.emit('toast', '가방이 비어 있습니다.');

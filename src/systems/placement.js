@@ -5,14 +5,14 @@
   BB.Placer = class {
     constructor(scene) { this.scene = scene; this.type = null; this.ghost = null; this.tile = null; this.mouse = false; }
     get active() { return !!this.type; }
-    begin(type) {
-      this.type = type; this.mouse = false;
+    begin(type, opt) {
+      this.type = type; this.mouse = false; this.buy = opt && opt.buy;   // buy: 미리 놓아 보기 — 놓는 순간 구매
       const def = BB.ObjDefs[type];
       this.ghost = this.scene.add.image(0, 0, def.tex).setAlpha(0.65).setDepth(9500);
       const o = BB.TexOrigin[def.tex]; if (o) this.ghost.setOrigin(o[0], o[1]);
-      BB.Bus.emit('toast', `${BB.Decor[type].name} 배치: 칸을 고르고 클릭 또는 E · Esc 취소`);
+      BB.Bus.emit('toast', this.buy ? `${BB.Decor[type].name} 미리 놓아 보기: 놓으면 ${opt.price}냥에 구매 · Esc 취소` : `${BB.Decor[type].name} 배치: 칸을 고르고 클릭 또는 E · Esc 취소`);
     }
-    cancel() { if (this.ghost) this.ghost.destroy(); this.ghost = null; this.type = null; }
+    cancel() { if (this.ghost) this.ghost.destroy(); this.ghost = null; this.type = null; this.buy = null; }
     // 통로 검사: 놓은 칸 하나만 줄어들고 나머지 도달 가능한 칸은 그대로여야 한다
     reach(g, from) {
       const seen = new Set(), q = [[from.x, from.y]], k = (x, y) => y * g.w + x;
@@ -60,6 +60,7 @@
       if (!this.type || !this.tile) return;
       if (!this.ok) return BB.Bus.emit('toast', '여기에는 놓을 수 없습니다. (통로·문·시설 앞을 막음)');
       const map = this.scene.mapId, type = this.type;
+      if (this.buy && !this.buy()) return BB.Bus.emit('toast', '돈이 부족해 구매할 수 없습니다.');
       S.data.decor[map].push({ type, x: this.tile.x, y: this.tile.y });
       S.data.decorStock[type]--; S.data.stats.placed = (S.data.stats.placed || 0) + 1; BB.Bus.emit('stats');
       this.cancel();
