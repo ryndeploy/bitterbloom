@@ -49,7 +49,10 @@
           S.addRep(-3); S.data.stats.left++;
           this.leave(true);
         }
-      } else if (this.state === 'eat' && (this.timer -= dt) <= 0) this.finishMeal();
+      } else if (this.state === 'eat') {
+        if (this.wcAt > 0 && this.timer < this.wcAt) { this.wcAt = 0; this.goRestroom(); }
+        else if ((this.timer -= dt) <= 0) this.finishMeal();
+      }
       if (this.bubble.visible) {
         const p = this.w.screenPos();
         this.bubble.setPosition(Math.round(p.x), Math.round(p.y - 2));
@@ -88,10 +91,37 @@
     }
     startEating() {
       this.state = 'eat'; this.timer = 6; this.bubble.setVisible(false);
+      this.wcAt = this.sys.wcSpot && Math.random() < 0.2 ? 2 + Math.random() * 2.5 : 0;
       // 접시는 앉은 사람 쪽 상판 가장자리에
       const t = this.seat.table, s = this.seat, du = t.x - s.x, dv = t.y - s.y, pu = t.x + 0.5 - du * 0.2, pv = t.y + 0.5 - dv * 0.2;
       const c = BB.Iso.toScreen(pu, pv), top = (this.scene.tableTop && this.scene.tableTop[t.x + ',' + t.y]) || 24;
       this.plate = this.scene.add.image(Math.round(c.x), Math.round(c.y - top), 'icon_' + this.order).setDepth(BB.Iso.depth(t.x + 0.5, t.y + 0.5) + 6);
+    }
+    // 식사 도중 가끔 화장실에 다녀온다 (접시는 그대로, 돌아와서 마저 먹음)
+    goRestroom() {
+      const wc = this.sys.wcSpot; if (!wc) return;
+      this.state = 'wc'; this.standUp();
+      const back = () => {
+        if (this.dead || this.state !== 'wc') return;
+        this.goTo(this.seat.x, this.seat.y, () => {
+          if (this.dead || this.state !== 'wc') return;
+          this.w.sitting = true; this.w.lift = this.seat.lift || 3; this.w.depthBias = 0.6;
+          this.w.faceTo(this.seat.table.x + 0.5, this.seat.table.y + 0.5); this.w.sync();
+          this.state = 'eat';
+        }) || (this.state = 'eat');
+      };
+      const ok = this.goTo(wc.x, wc.y, () => {
+        if (this.dead) return;
+        this.w.faceTo(wc.x + 0.5, wc.y - 0.5);
+        this.scene.tweens.add({ targets: [this.w.spr, this.w.shadow], alpha: 0, duration: 300 });
+        BB.Bus.emit('sfx', 'door');
+        this.scene.time.delayedCall(4000 + Math.random() * 3000, () => {
+          if (this.dead) return;
+          this.scene.tweens.add({ targets: this.w.spr, alpha: 1, duration: 300 }); this.scene.tweens.add({ targets: this.w.shadow, alpha: 0.42, duration: 300 });
+          back();
+        });
+      });
+      if (!ok) { this.state = 'eat'; this.sit(); this.state = 'eat'; }
     }
     // 식사를 마치면 빈 접시를 테이블에 남기고 계산대로 간다
     finishMeal() {
@@ -133,6 +163,8 @@
     constructor(scene, map) {
       this.scene = scene; this.spawn = map.spawn; this.paySpot = map.pay; this.buffetSpots = map.buffetSpots || [];
       this.register = map.objects.find((o) => o.id === 'register');
+      const wc = (map.doors || []).find((d) => d.to === 'restroom');   // 화장실 문 앞 칸
+      if (wc) { const [du, dv] = BB.MapLinks.inward(map, wc); this.wcSpot = { x: wc.x + du, y: wc.y + dv }; }
       this.seats = []; this.list = []; this.timer = 3;
     }
     addSeat(x, y, dir, table) { this.seats.push({ x, y, dir, table, occupant: null }); }

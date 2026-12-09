@@ -5,9 +5,10 @@
   const WALL = {
     '#': ['stone'], v: ['stone', 'window'], s: ['stone', 'shelf'], d: ['stone', 'door'],
     P: ['paper'], w: ['paper', 'window'], f: ['paper', 'frame'], D: ['paper', 'door'],
+    T: ['paper', 'wcdoor'], U: ['tile'], M: ['tile', 'mirror'], Y: ['tile', 'door'],
     I: ['part'], i: ['iw'], F: ['facade'], l: ['facade', 'litwindow'], R: ['facade', 'door'], H: ['facade', 'door'],
   };
-  const FLOOR = { ',': 'floor_kitchen', K: 'floor_kitchen', '.': 'floor_wood', c: 'floor_cobble', g: 'floor_grass' };
+  const FLOOR = { ',': 'floor_kitchen', K: 'floor_kitchen', '.': 'floor_wood', c: 'floor_cobble', g: 'floor_grass', b: 'floor_bath' };
   const SEAT_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
   const FACE = { r: 'right', l: 'left', d: 'down', u: 'up' };
   const FADE_TEX = ['tree0', 'tree1', 'stall', 'statue', 'bookshelf', 'kdoor0', 'kdoor1', 'kdoor2', 'wardrobe', 'fridge', 'fridge_open',
@@ -101,7 +102,7 @@
         const ch = map.rows[y][x];
         if (WALL[ch]) continue;
         const p = BB.Iso.toScreen(x + 0.5, y + 0.5), v = (x * 7 + y * 13) % 4;
-        this.add.image(p.x, p.y, (FLOOR[ch] || 'floor_wood') + v).setDepth(-10000 + x + y);
+        this.add.image(p.x, p.y, (ch === '.' && map.parquet ? 'floor_parquet' : FLOOR[ch] || 'floor_wood') + v).setDepth(-10000 + x + y);
         if (rugAt[x + ',' + y] !== undefined) this.add.image(p.x, p.y, 'rug' + rugAt[x + ',' + y]).setDepth(-9000 + x + y);
         if (x === W - 1) this.addImg('edge_r' + out, x + 0.5, y + 0.5, -9500);
         if (y === H - 1) this.addImg('edge_l' + out, x + 0.5, y + 0.5, -9500);
@@ -125,8 +126,8 @@
         const img = this.addImg(key, x + 0.5, y + 0.5, BB.Iso.depth(x + 0.5, y + 0.5) + 4);
         if (st === 'part') this.fades.push(img);
         const fp = this.wallFacePos(x, y, face, 30);
-        if (deco === 'window') this.addLight({ x: fp.x, y: fp.y, r: 40, kind: 'cold' }, this.handles.base);
-        if (deco === 'litwindow') this.addLight({ x: fp.x, y: fp.y + 6, r: 40, kind: 'window' }, this.handles.base);
+        if (deco === 'window') this.addLight({ x: fp.x, y: fp.y - 25, r: 40, kind: 'cold' }, this.handles.base);   // 창 가운데 (바닥에서 55px)
+        if (deco === 'litwindow') this.addLight({ x: fp.x, y: fp.y - 15, r: 40, kind: 'window' }, this.handles.base);
       }
       for (const l of map.lanterns || []) {
         const face = this.faceOf(l.x, l.y), p = this.wallFacePos(l.x, l.y, face, 52);
@@ -249,6 +250,7 @@
         case 'desk': return t('책상|장부·꾸미기', () => M.deskMenu());
         case 'chest': return t('보관 상자|열기', () => M.chestMenu());
         case 'armchair': return t('안락의자|앉기', () => this.sitDown(o));
+        case 'wcsink': return t('세면대|손 씻기', () => this.washHands(o));
         case 'stall': return t(() => (BB.Time.isOpenHours('market') ? '시장 노점|재료 사기' : `시장 노점 (영업 ${BB.Time.hoursLabel('market')})|살펴보기`), () => M.marketMenu());
         case 'well': return t('우물|물 마시기', () => BB.Bus.emit('toast', '차가운 물을 한 모금 마셨습니다. (피로 -2)') || S.addFatigue(-2));
       }
@@ -259,6 +261,14 @@
       if (!exit) return;
       this.player.sitOn({ x: o.x, y: o.y, dir: 'down', lift: 5, exit });
       BB.Bus.emit('toast', '의자에 앉아 잠시 쉽니다. (움직이면 일어남)');
+    }
+    // 화장실 세면대: 짧은 동작 + 피로 조금 회복 (자주 씻어도 효과는 1분에 한 번)
+    washHands(o) {
+      const p = this.player; p.faceTo(o.x + 0.5, o.y + 0.5); p.act('interact', 0.8);
+      BB.Bus.emit('sfx', 'wash');
+      const now = this.time.now, ok = !this.washT || now - this.washT > 60000;
+      if (ok) { this.washT = now; S.addFatigue(-2); }
+      BB.Bus.emit('toast', ok ? '찬물에 손을 씻으니 개운합니다. (피로 -2)' : '손을 씻었습니다.');
     }
     // 식당 의자에 앉기 (손님에게는 그동안 배정하지 않는다)
     sitSeat(rec) {

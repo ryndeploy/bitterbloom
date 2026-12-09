@@ -24,6 +24,7 @@ BB.ObjDefs = {
   counter:   { tex: 'counter', table: 34 }, counterh: { tex: 'counterh', table: 34 }, counter_c: { tex: 'counter_c', table: 34 },
   dishcab:   { tex: 'dishcab' }, potrack: { tex: 'potrack' }, jarshelf: { tex: 'jarshelf' }, clock: { tex: 'clock' },
   sideboard: { tex: 'sideboard' }, bigplant: { tex: 'bigplant' }, sacks: { tex: 'sacks' }, vegcrate: { tex: 'vegcrate' },
+  wcsink:    { tex: 'wcsink' }, wcstall: { tex: 'wcstall' }, towelrack: { tex: 'towelrack' },
   bookshelf: { tex: 'bookshelf' }, plant: { tex: 'plant' }, bloomvase: { tex: 'bloomvase' }, statue: { tex: 'statue' },
   candelabra:{ tex: 'candelabra', lights: [{ dx: 0, dy: -56, r: 56, kind: 'candle', flames: [[-10, -51], [0, -55], [10, -51]] }] },
   sign:      { tex: 'sign_closed' },
@@ -47,9 +48,9 @@ BB.Maps = {
   //       , 주방 타일 · . 나무 바닥 · F 외벽 · l 불 켜진 창 외벽 · R 식당 문 · H 집 문 · c 자갈길 · g 풀밭
   // 식당: i 안쪽 벽(두께 있음) · K 주방/창고 문 칸
   restaurant: {
-    name: '비터블룸 식당', interior: true, restaurant: true, playerSeats: true,
+    name: '비터블룸 식당', interior: true, restaurant: true, playerSeats: true, parquet: true,
     rows: [
-      '###s##v###sPPPPfPwPPDPPwPf',
+      '###s##v###sPPPPfPwPPDPPwTf',
       '#,,,,,,,,i................',
       '#,,,,,,,,i................',
       '#,,,,,,,,i................',
@@ -117,9 +118,29 @@ BB.Maps = {
     doors: [
       { id: 'rest_front', x: 20, y: 0, to: 'alley', toDoor: 'alley_rest', label: '정문 · 쓴꽃 골목으로' },
       { id: 'rest_back', x: 0, y: 12, to: 'backalley', toDoor: 'back_rest', label: '후문 · 뒷골목으로' },
+      { id: 'rest_wc', x: 24, y: 0, to: 'restroom', toDoor: 'wc_door', label: '화장실' },
     ],
     spawn: { x: 20, y: 1 }, pay: { x: 13, y: 3 }, buffetSpots: [{ x: 13, y: 5 }, { x: 13, y: 6 }],
     start: { x: 3.5, y: 3.5 },
+  },
+  // 식당 화장실: 홀 윗벽 오른쪽 문 ↔ 왼쪽 벽 문
+  restroom: {
+    name: '비터블룸 화장실', interior: true,
+    rows: [
+      'UMMUUUU',
+      'Ubbbbbb',
+      'Ubbbbbb',
+      'Ybbbbbb',
+      'Ubbbbbb',
+    ],
+    objects: [
+      { type: 'wcsink', x: 1, y: 1 }, { type: 'wcsink', x: 2, y: 1 },
+      { type: 'wcstall', x: 4, y: 1 }, { type: 'wcstall', x: 5, y: 1 },
+      { type: 'towelrack', x: 6, y: 3 }, { type: 'plant', x: 6, y: 1 },
+    ],
+    lanterns: [{ x: 3, y: 0 }, { x: 0, y: 1 }],
+    doors: [{ id: 'wc_door', x: 0, y: 3, to: 'restaurant', toDoor: 'rest_wc', label: '홀로 나가기' }],
+    start: { x: 1.5, y: 3.5 },
   },
   home: {
     name: '나의 집', interior: true,

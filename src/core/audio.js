@@ -165,6 +165,7 @@
         case 'click': { const s = A.osc('square', 1100, t, 0.04, 0.05, o); s.frequency.exponentialRampToValueAtTime(700, t + 0.04); } break;
         case 'cancel': { const s = A.osc('square', 600, t, 0.06, 0.04, o); s.frequency.exponentialRampToValueAtTime(380, t + 0.06); } break;
         case 'cook': A.noiseBurst(t, 0.9, 0.08, o, 'highpass', 3500, 0.7, 0.05); A.osc('sine', 160, t, 0.12, 0.08, o); break;
+        case 'wash': A.noiseBurst(t, 0.7, 0.07, o, 'highpass', 2200, 0.7, 0.1); A.osc('sine', 900, t + 0.05, 0.05, 0.02, o); break;
         case 'chop': A.osc('sine', 190 + r * 30, t, 0.07, 0.35, o); A.noiseBurst(t, 0.03, 0.18, o, 'highpass', 2500); break;
         case 'oven': A.noiseBurst(t, 0.6, 0.12, o, 'lowpass', 600, 0.7, 0.15); A.osc('square', 900, t + 0.1, 0.03, 0.05, o); break;
         case 'done': A.inst.bell(NOTE(84), t, 0.6, 0.12, o); A.inst.bell(NOTE(91), t + 0.12, 0.8, 0.1, o); break;

@@ -22,6 +22,27 @@
       return c;
     });
   };
+  // 홀: 헤링본(ㅅ자) 호두나무 마루 — 한 칸에 띠 2줄, 띠마다 판재 방향이 엇갈린다
+  const floorParquet = (seed) => floor((x, y, u, v) => {
+    const band = Math.floor(u * 2), fu = u * 2 - band, odd = band % 2 === 1;
+    if (fu < 0.045) return C.w0;                                         // 띠 경계
+    const c = odd ? v + u : v - u, K = 5, ci = Math.floor(c * K + 50), fc = c * K + 50 - ci;
+    if (fc < 0.12) return C.w1;                                          // 판재 이음매
+    const hp = P.hash(ci, band, seed), a = odd ? v - u : v + u;          // a: 판재 길이 방향 (결)
+    const g = P.hash(Math.floor(fc * 4), Math.floor(a * 9 + hp * 5), seed + ci);
+    let col = hp > 0.62 ? C.w3 : C.w2;
+    if (fc > 0.88 && col === C.w2) col = C.w3;                           // 판재 한쪽 모서리 빛
+    else if (g > 0.9) col = col === C.w3 ? C.w2 : C.w1;                  // 결
+    return col;
+  });
+  // 화장실: 작은 크림색 타일 + 파란 포인트 타일
+  const floorBath = (seed) => floor((x, y, u, v) => {
+    const cu = Math.floor(u * 4), cv = Math.floor(v * 4), fu = u * 4 - cu, fv = v * 4 - cv;
+    if (fu < 0.1 || fv < 0.1) return C.c0;
+    const accent = (cu + cv) % 4 === 0 && (cu - cv + 8) % 4 === 0;
+    if (accent) return fu + fv < 0.6 ? C.bl2 : C.bl1;
+    return fu + fv < 0.5 && P.hash(cu, cv, seed) > 0.5 ? C.c2 : C.c1;
+  });
   const floorKitchen = (seed) => floor((x, y, u, v) => {
     const cu = Math.floor(u * 2), cv = Math.floor(v * 2), fu = u * 2 - cu, fv = v * 2 - cv, n = nz(x, y, seed);
     if (fu < 0.06 || fv < 0.06) return C.n1;
@@ -30,6 +51,7 @@
     if (n < 0.12) c = dark ? C.t0 : C.s2;
     if (n > 0.95) c = dark ? C.t2 : C.s4;
     if (fv < 0.16 && n > 0.5) c = dark ? C.t2 : C.s4;
+    if (!dark && Math.abs(fu - fv - 0.25) < 0.05 && fu < 0.6) c = C.s4;   // 광택
     return c;
   });
   const floorStone = (seed, mossy) => floor((x, y, u, v) => {
@@ -68,9 +90,9 @@
     P.fill(g, (x, y) => inD(x, y, 32, 16, 30, 15), (x, y) => {
       const [u, v] = tileUV(x, y), n = nz(x, y, 31);
       const e = Math.min(mask & 1 ? u : 1, mask & 2 ? 1 - u : 1, mask & 4 ? v : 1, mask & 8 ? 1 - v : 1);
-      if (e < 0.08) return C.r0;
-      if (e < 0.16) return n > 0.3 ? C.y0 : C.r0;
-      if (e < 0.22) return C.r0;
+      if (e < 0.08) return C.n1;                       // 남색 테두리
+      if (e < 0.12) return C.c0;                       // 크림 선
+      if (e < 0.2) return n > 0.85 ? C.bl1 : C.bl0;
       const k = (Math.floor(u * 8) + Math.floor(v * 8)) % 2;
       return k ? (n > 0.85 ? C.r2 : C.r1) : n > 0.9 ? C.p1 : C.r1;
     });
@@ -96,14 +118,15 @@
   function wallBlock(seed, style, h, decoL, decoR) {
     const H = h + 32, g = P.make(64, H);
     const R = P.rng(seed), vines = [];
-    for (let i = 0; i < 3; i++) if (R() > (style === 'paper' ? 0.85 : 0.45)) vines.push({ t: R() * 0.9 + 0.05, len: 0.2 + R() * 0.5, side: R() > 0.5 ? 'L' : 'R' });
+    for (let i = 0; i < 3; i++) if (R() > (style === 'paper' ? 0.85 : 0.45) && style !== 'tile') vines.push({ t: R() * 0.9 + 0.05, len: 0.2 + R() * 0.5, side: R() > 0.5 ? 'L' : 'R' });
     const face = (side, dark) => (x, y, t, s) => {
       const deco = side === 'L' ? decoL : decoR, sy = s * h, n = nz(x, y, seed);
-      const d = decoPix(deco, x, y, t, sy, h, n, seed);
+      const d = decoPix(deco, x, y, t, sy, h, n, seed, style);
       if (d) return d;
       for (const vn of vines) if (vn.side === side && Math.abs(t - vn.t) < 0.03 + (P.hash(Math.floor(sy), 3, seed) > 0.7 ? 0.03 : 0) && s < vn.len) return n > 0.5 ? C.m2 : C.m1;
       if (style === 'paper') return paperCol(x, y, t, sy, h, dark, n);
       if (style === 'facade') return facadeCol(x, y, t, sy, h, dark, n, seed);
+      if (style === 'tile') return tileCol(x, y, t, sy, h, dark, n);
       return stoneCol(x, y, t, sy, dark, n, seed);
     };
     P.box(g, { cx: 32, by: H - 16, hw: 32, hh: 16, h, left: face('L', false), right: face('R', true),
@@ -111,50 +134,96 @@
         const n = nz(x, y, seed + 2);
         if (style === 'paper') return u < 0.08 || v < 0.08 || u > 0.92 || v > 0.92 ? C.w4 : (u * 4) % 1 < 0.1 ? C.w2 : n > 0.9 ? C.w4 : C.w3;
         if (style === 'facade') return n > 0.85 ? C.n3 : C.n2;
+        if (style === 'tile') return u < 0.08 || v < 0.08 || u > 0.92 || v > 0.92 ? C.c1 : C.c0;
         if (u < 0.06 || v < 0.06 || u > 0.94 || v > 0.94) return C.s2;
         return n > 0.93 ? C.s2 : n < 0.08 ? C.m0 : C.s1;
       },
-      hi: style === 'paper' ? C.w5 : style === 'facade' ? C.n3 : C.s3, edge: C.o });
+      hi: style === 'paper' ? C.w5 : style === 'facade' ? C.n3 : style === 'tile' ? C.c2 : C.s3, edge: C.o });
     return g;
   }
-  function decoPix(deco, x, y, t, sy, h, n, seed) {
+  // 장식 높이: 창문은 징두리판(벽 60%)보다 위, 외벽은 처마 아래 · 가로 들보 사이
+  function decoPix(deco, x, y, t, sy, h, n, seed, style) {
     if (!deco) return null;
-    const top = h - 50; // 장식 기준 높이 (벽 높이에 맞춤)
-    if (deco === 'window' && t > 0.28 && t < 0.72 && sy > top + 8 && sy < top + 36) {
-      const tt = (t - 0.28) / 0.44, ss = (sy - top - 8) / 28;
+    const [wy0, wy1] = style === 'facade' ? [23, 55] : [9, 41], wh = wy1 - wy0;
+    if ((deco === 'window' || deco === 'litwindow') && t > 0.24 && t < 0.76 && sy >= wy1 && sy < wy1 + 3) {   // 창턱
+      return sy < wy1 + 1 ? C.w4 : C.w2;
+    }
+    if (deco === 'window' && t > 0.28 && t < 0.72 && sy > wy0 && sy < wy1) {
+      const tt = (t - 0.28) / 0.44, ss = (sy - wy0) / wh;
       if (ss < 0.22 && Math.abs(tt - 0.5) > Math.sqrt(Math.max(0, 0.25 - ((0.22 - ss) / 0.22) ** 2 * 0.25))) return null;
-      if (tt < 0.1 || tt > 0.9 || ss > 0.88) return C.w1;
-      if (Math.abs(tt - 0.5) < 0.06 || Math.abs(ss - 0.5) < 0.05) return C.w2;
+      if (tt < 0.1 || tt > 0.9 || ss > 0.92) return C.w1;
+      if (Math.abs(tt - 0.5) < 0.06 || Math.abs(ss - 0.52) < 0.04) return C.w2;
       return n > 0.8 ? C.t4 : ss < 0.5 ? C.t3 : C.t2;
     }
-    if (deco === 'litwindow' && t > 0.28 && t < 0.72 && sy > top + 8 && sy < top + 36) {
-      const tt = (t - 0.28) / 0.44, ss = (sy - top - 8) / 28;
-      if (tt < 0.1 || tt > 0.9 || ss < 0.08 || ss > 0.9) return C.w1;
-      if (Math.abs(tt - 0.5) < 0.06 || Math.abs(ss - 0.5) < 0.05) return C.w1;
+    if (deco === 'litwindow' && t > 0.28 && t < 0.72 && sy > wy0 && sy < wy1) {
+      const tt = (t - 0.28) / 0.44, ss = (sy - wy0) / wh;
+      if (tt < 0.1 || tt > 0.9 || ss < 0.07 || ss > 0.92) return C.w1;
+      if (Math.abs(tt - 0.5) < 0.06 || Math.abs(ss - 0.5) < 0.04) return C.w1;
       return n > 0.8 ? C.y3 : ss < 0.5 ? C.y2 : C.y1; // 따뜻한 창문 불빛
     }
-    if (deco === 'door' && t > 0.06 && t < 0.94 && sy > h - 74) { // 문: 벽 한 칸 거의 전체 폭 · 높이 74 (캐릭터 64px) · 나무 문틀 + 문지방
-      const tt = (t - 0.06) / 0.88, ss = (sy - (h - 74)) / 74;
+    // 문: 벽 한 칸 거의 전체 폭 · 높이 74 (캐릭터 64px). style 별로 다른 문짝
+    //   paper/facade = 정문: 위 유리창 두 칸 + 아래 판넬 + 황동 손잡이 · stone = 후문: 판자 + 쇠띠 + 철판
+    //   wcdoor = 화장실: 좁은 남색 문 + 표지판
+    if ((deco === 'door' || deco === 'wcdoor') && t > 0.06 && t < 0.94 && sy > h - 74) {
+      const tt = (t - 0.06) / 0.88, ss = (sy - (h - 74)) / 74, wc = deco === 'wcdoor';
       if (ss < 0.1 && Math.abs(tt - 0.5) > Math.sqrt(Math.max(0, 0.25 - ((0.1 - ss) / 0.1) ** 2 * 0.25))) return null;   // 위쪽 둥근 아치
-      if (tt < 0.05 || tt > 0.95) return C.w0;                                     // 문틀 바깥선
-      if (tt < 0.13 || tt > 0.87 || ss < 0.05) return n > 0.8 ? C.w3 : C.w2;      // 문틀
-      if (ss > 0.965) return C.w1;                                                 // 문지방
-      const it = (tt - 0.13) / 0.74;                                               // 문짝 안쪽 좌표
-      if (Math.abs(ss - 0.3) < 0.022 || Math.abs(ss - 0.78) < 0.022) return C.k0;  // 쇠띠
-      if (it > 0.76 && it < 0.86 && Math.abs(ss - 0.55) < 0.03) return C.y2;      // 손잡이
-      const pl = Math.floor(it * 4);
-      return it * 4 - pl < 0.12 ? C.w1 : n > 0.85 ? C.w4 : C.w3;
+      const fo = wc ? 0.16 : 0.05, fi = wc ? 0.24 : 0.13;                    // 화장실 문은 좁게 (문틀이 넓다)
+      if (wc && (tt < fo || tt > 1 - fo)) return null;
+      if (tt < fo || tt > 1 - fo) return C.w0;                               // 문틀 바깥선
+      if (tt < fi || tt > 1 - fi || ss < 0.05) return n > 0.8 ? C.w3 : C.w2; // 문틀
+      if (ss > 0.965) return C.w1;                                           // 문지방
+      const it = (tt - fi) / (1 - 2 * fi);                                   // 문짝 안쪽 좌표 0~1
+      if (wc) {
+        if (it < 0.06 || it > 0.94) return C.bl0;
+        if (ss > 0.22 && ss < 0.36 && it > 0.22 && it < 0.78) {             // 표지판: 크림 바탕에 두 사람
+          const px = (it - 0.22) / 0.56, py = (ss - 0.22) / 0.14;
+          if (px < 0.08 || px > 0.92 || py < 0.12 || py > 0.88) return C.k2;
+          const fig = (cx) => (Math.abs(px - cx) < 0.06 && py < 0.38) || (Math.abs(px - cx) < 0.1 && py > 0.45 && py < 0.8);
+          if (fig(0.3)) return C.n2; if (fig(0.7)) return C.r2;
+          return C.c2;
+        }
+        if (it > 0.74 && it < 0.86 && Math.abs(ss - 0.56) < 0.025) return C.k2;  // 손잡이
+        if (Math.abs(ss - 0.5) < 0.012 || (ss > 0.62 && (it < 0.14 || it > 0.86))) return C.bl0;
+        return n > 0.88 ? C.bl2 : C.bl1;
+      }
+      if (style === 'stone') {
+        if (ss > 0.82) return Math.floor(it * 8) % 4 === 0 && Math.abs(ss - 0.86) < 0.02 ? C.k2 : n > 0.85 ? C.k1 : C.k0;   // 철판 + 리벳
+        if (Math.abs(ss - 0.3) < 0.022 || Math.abs(ss - 0.66) < 0.022) return C.k0;   // 쇠띠
+        if (it > 0.76 && it < 0.86 && Math.abs(ss - 0.52) < 0.03) return C.k2;        // 쇠 손잡이
+        const pl = Math.floor(it * 4);
+        return it * 4 - pl < 0.12 ? C.w1 : n > 0.85 ? C.w3 : C.w2;
+      }
+      // 정문
+      if (it < 0.05 || it > 0.95 || Math.abs(it - 0.5) < 0.03) return C.w1;           // 문짝 테두리 · 가운데 이음
+      if (ss > 0.12 && ss < 0.5) {                                                     // 유리창 두 칸
+        const gi = it < 0.5 ? (it - 0.1) / 0.36 : (it - 0.54) / 0.36;
+        if (gi < 0 || gi > 1 || ss < 0.15 || ss > 0.47) return C.w2;
+        if (Math.abs(ss - 0.31) < 0.012) return C.w2;                                   // 창살
+        return gi + (ss - 0.15) * 1.6 < 0.35 ? C.t4 : ss < 0.31 ? C.t3 : C.t2;         // 유리 (빛 반사)
+      }
+      if (ss > 0.56 && ss < 0.9) {                                                     // 아래 판넬
+        const pi = it < 0.5 ? (it - 0.1) / 0.36 : (it - 0.54) / 0.36, ps = (ss - 0.56) / 0.34;
+        if (pi > 0 && pi < 1 && ps > 0.06 && ps < 0.94) return pi < 0.1 || ps < 0.12 ? C.w5 : pi > 0.9 || ps > 0.88 ? C.w2 : C.w4;
+      }
+      if (Math.abs(it - 0.5) < 0.1 && Math.abs(ss - 0.53) < 0.025 && Math.abs(it - 0.5) > 0.04) return C.y2;   // 황동 손잡이 한 쌍
+      return n > 0.88 ? C.w4 : C.w3;
     }
-    if (deco === 'shelf' && t > 0.15 && t < 0.85 && sy > top + 10 && sy < top + 30) {
-      const ss = sy - top - 10;
+    if (deco === 'mirror' && t > 0.26 && t < 0.74 && sy > 10 && sy < 40) {   // 세면대 위 거울
+      const tt = (t - 0.26) / 0.48, ss = (sy - 10) / 30;
+      if (tt < 0.08 || tt > 0.92 || ss < 0.06 || ss > 0.94) return C.k2;
+      const r = tt * 0.6 + ss;
+      return Math.abs(r - 0.45) < 0.06 || Math.abs(r - 0.62) < 0.03 ? C.c2 : ss < 0.5 ? C.t4 : C.s4;
+    }
+    if (deco === 'shelf' && t > 0.15 && t < 0.85 && sy > 18 && sy < 38) {
+      const ss = sy - 18;
       if (ss > 18) return C.w2;
       if (ss > 16) return C.w4;
       const j = Math.floor(t * 10), hj = P.hash(j, 1, seed);
       if (ss > 16 - (6 + hj * 6) && hj > 0.25) return [C.t2, C.r2, C.y1, C.p2, C.m2][j % 5];
       return C.n0;
     }
-    if (deco === 'frame' && t > 0.3 && t < 0.7 && sy > top + 6 && sy < top + 28) { // 액자 (홀 벽)
-      const tt = (t - 0.3) / 0.4, ss = (sy - top - 6) / 22;
+    if (deco === 'frame' && t > 0.3 && t < 0.7 && sy > 13 && sy < 37) { // 액자 (홀 벽)
+      const tt = (t - 0.3) / 0.4, ss = (sy - 13) / 24;
       if (tt < 0.1 || tt > 0.9 || ss < 0.1 || ss > 0.9) return n > 0.6 ? C.y1 : C.y0;
       if (Math.hypot(tt - 0.5, (ss - 0.45) * 1.2) < 0.18) return n > 0.5 ? C.r2 : C.r3; // 쓴꽃 그림
       return ss > 0.6 ? C.n1 : C.n2;
@@ -187,6 +256,16 @@
     let c = stripe ? (dark ? C.r0 : C.r1) : dark ? '#4a141b' : '#6e1f25';
     if (n > 0.94) c = dark ? C.r1 : C.r2;
     return c;
+  }
+  // 화장실 벽: 위는 크림 타일, 허리 아래는 파란 타일, 사이에 파란 띠
+  function tileCol(x, y, t, sy, h, dark, n) {
+    const band = h * 0.55;
+    if (sy < 3) return dark ? C.c0 : C.c1;
+    if (Math.abs(sy - band) < 2) return dark ? C.n1 : C.bl0;
+    const tw = sy > band ? 7 : 8, row = Math.floor(sy / tw), k = (t * 8 + (row % 2) * 0.5) % 1;
+    if (sy % tw < 1 || k < 0.07) return sy > band ? C.n1 : C.c0;
+    if (sy > band) return dark ? C.bl0 : n > 0.85 ? C.bl2 : C.bl1;
+    return dark ? (n > 0.85 ? C.c1 : C.c0) : n > 0.85 ? C.c2 : C.c1;
   }
   function facadeCol(x, y, t, sy, h, dark, n, seed) {
     if (sy < 16) { // 지붕 처마 (슬레이트)
@@ -236,6 +315,8 @@
     for (let i = 0; i < 4; i++) {
       reg('floor_wood' + i, floorWood(11 + i), 0.5);
       reg('floor_kitchen' + i, floorKitchen(21 + i), 0.5);
+      reg('floor_parquet' + i, floorParquet(61 + i), 0.5);
+      reg('floor_bath' + i, floorBath(71 + i), 0.5);
       reg('floor_stone' + i, floorStone(31 + i, i % 2 === 0), 0.5);
       reg('floor_cobble' + i, floorCobble(41 + i), 0.5);
       reg('floor_grass' + i, floorGrass(51 + i), 0.5);
@@ -243,11 +324,11 @@
     for (let m = 0; m < 16; m++) reg('rug' + m, rugTile(m), 0.5);
     reg('edge_l', edgeSlab('l'), 18 / 48); reg('edge_r', edgeSlab('r'), 18 / 48);
     reg('edge_lo', edgeSlab('l', true), 18 / 48); reg('edge_ro', edgeSlab('r', true), 18 / 48);
-    const styles = { stone: 80, paper: 80, part: 44, facade: 84 };  // 64px 캐릭터 기준 벽 높이
+    const styles = { stone: 80, paper: 80, part: 44, facade: 84, tile: 80 };  // 64px 캐릭터 기준 벽 높이
     for (const st in styles) {
       const style = st === 'part' ? 'paper' : st, h = styles[st];
       for (let i = 0; i < 3; i++) reg(`wall_${st}${i}`, wallBlock(60 + i * 7 + h, style, h, null, null));
-      for (const deco of ['window', 'litwindow', 'shelf', 'door', 'frame']) {
+      for (const deco of ['window', 'litwindow', 'shelf', 'door', 'frame', 'wcdoor', 'mirror']) {
         reg(`wall_${st}_${deco}L`, wallBlock(80 + h, style, h, deco, null));
         reg(`wall_${st}_${deco}R`, wallBlock(81 + h, style, h, null, deco));
       }

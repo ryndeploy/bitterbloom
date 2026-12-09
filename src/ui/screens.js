@@ -10,7 +10,6 @@
   const OPTS = {
     screenMode: [['window', '창모드'], ['borderless', '전체 창모드'], ['fullscreen', '전체 화면']],
     resolution: [['1280x720', '1280×720'], ['1366x768', '1366×768'], ['1600x900', '1600×900'], ['1920x1080', '1920×1080']],
-    uiSize: [[0.85, '작게'], [1, '보통'], [1.2, '크게']],
     dark: [[0.6, '약하게'], [0.8, '조금 약하게'], [1, '보통'], [1.2, '진하게']],
     envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
     muteAll: [[false, '끔'], [true, '켬']], muteBgm: [[false, '끔'], [true, '켬']], reduceFx: [[false, '끔'], [true, '켬']],
@@ -59,7 +58,6 @@
       body = seg('screenMode', '화면 모드', D && !D.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '창모드: 아래 해상도 크기의 창 · 전체 창모드: 브라우저 창 가득')
         + seg('resolution', '해상도', '창모드의 창 크기')
         + `<div class="srow"><span class="lab">카메라 줌<small>게임 안에서 마우스 휠 · + / - 키로도 바로 조절</small></span><div class="rng"><input type="range" min="${D ? D.ZMIN : 80}" max="${D ? D.ZMAX : 150}" step="5" data-zoom="1" value="${cz}"><output>${cz}%</output></div></div>`
-        + seg('uiSize', 'UI 크기')
         + `<div class="srow"><span class="lab">전체 화면 전환<small>Alt+Enter</small></span><div class="seg"><button data-act="fstoggle">${document.fullscreenElement ? '전체 화면 끄기' : '전체 화면 켜기'}</button></div></div>`
         + `<p class="note">출력: ${D ? `${Math.round(D.rect.width)}×${Math.round(D.rect.height)} · ${Number.isInteger(D.px) ? `${D.px}배 (정수 배율)` : `${D.px.toFixed(2)}배`} · Nearest` : ''}</p>`
         + seg('dark', '조명 (밤의 어둠)') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');

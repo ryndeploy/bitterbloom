@@ -43,7 +43,7 @@
       const ui = $('ui'), R = (BB.Display && BB.Display.rect) || cv.getBoundingClientRect();
       // UI 는 월드와 다른 레이어: 카메라 줌과 상관없이 출력 영역 크기(세로 540 = 1배) × UI 크기 설정으로 정한다
       // 기본 글자 = 세로 540 기준 6px (작은 창에서도 11px 아래로 내려가지 않음) × UI 크기 설정 (작게·보통·크게가 항상 다르게 보이도록 최소값 뒤에 곱한다)
-      const scr = R.height / 540, fs = Math.round(Math.max(11, 6 * scr) * (S.settings.uiSize || 1)), zoom = fs / 6;
+      const scr = R.height / 540, fs = Math.round(Math.max(11, 6 * scr)), zoom = fs / 6;   // UI 크기는 '보통' 고정
       Object.assign(ui.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
       const r = { width: R.width, zoom };
       ui.style.fontSize = fs + 'px';
