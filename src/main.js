@@ -47,9 +47,24 @@
     canFull: !!(document.documentElement.requestFullscreen),
     // 줌(%) → 가상 해상도
     virtual(z) { const w = Math.round(BB.BASE_VIRTUAL_W * 100 / (z || 100) / 16) * 16; return [w, w * 9 / 16]; },   // 16의 배수 → 정확한 16:9
+    ZMIN: 80, ZMAX: 150,
+    // 지금 쓰는 줌: 타이틀은 항상 100% (카메라 줌은 게임 안에서만)
+    viewZoom() { return BB.UI && BB.UI.titleOn && BB.UI.titleOn() ? 100 : (S.settings.camZoom || 100); },
+    // 줌 바로 바꾸기 (설정 슬라이더 · 마우스 휠 · +/- 키). 값은 자동 저장
+    setZoom(z, tip) {
+      z = Math.max(D.ZMIN, Math.min(D.ZMAX, Math.round(z / 5) * 5));
+      if (z !== S.settings.camZoom) S.set('camZoom', z);
+      if (tip) D.zoomTip(z);
+    },
+    zoomTip(z) {
+      let el = document.getElementById('zoomtip');
+      if (!el) { el = document.createElement('div'); el.id = 'zoomtip'; document.getElementById('ui').appendChild(el); }
+      el.textContent = `줌 ${z}%`; el.classList.add('on');
+      clearTimeout(D.tipT); D.tipT = setTimeout(() => el.classList.remove('on'), 900);
+    },
     fit() {
       const s = S.settings || {}, dpr = window.devicePixelRatio || 1;
-      const [VW, VH] = D.virtual(s.camZoom);
+      const [VW, VH] = D.virtual(D.viewZoom());
       // 출력에 쓸 수 있는 영역(CSS px): 창모드면 고른 해상도, 아니면 창 전체
       let aw = window.innerWidth, ah = window.innerHeight;
       if (s.screenMode === 'window' && !document.fullscreenElement) {
@@ -108,7 +123,21 @@
   // Alt+Enter: 전체 화면 전환
   document.addEventListener('keydown', (e) => { if (e.altKey && e.key === 'Enter') { e.preventDefault(); D.toggleFullscreen(); } }, true);
   window.addEventListener('resize', D.fit);
-  BB.Bus.on('settings', () => { const s = S.settings; const key = [s.camZoom, s.resolution, s.screenMode, s.uiSize].join(); if (key !== D.lastKey) { D.lastKey = key; D.fit(); } });
+  // 게임 안 줌: 마우스 휠 · + / - 키 (타이틀·메뉴·창이 열려 있을 때는 동작하지 않음)
+  const zoomable = () => BB.scene && BB.UI && !BB.UI.titleOn() && !BB.UI.paused() && !(BB.UI.modalOpen && BB.UI.modalOpen());
+  game.events.once('ready', () => game.canvas.addEventListener('wheel', (e) => {
+    if (!zoomable()) return;
+    e.preventDefault();
+    D.setZoom((S.settings.camZoom || 100) + (e.deltaY < 0 ? 5 : -5), true);
+  }, { passive: false }));
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !zoomable()) return;
+    const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    const d = ['Equal', 'NumpadAdd'].includes(e.code) ? 5 : ['Minus', 'NumpadSubtract'].includes(e.code) ? -5 : 0;
+    if (!d) return;
+    e.preventDefault(); D.setZoom((S.settings.camZoom || 100) + d, true);
+  });
+  BB.Bus.on('settings', () => { const s = S.settings; const key = [D.viewZoom(), s.resolution, s.screenMode, s.uiSize].join(); if (key !== D.lastKey) { D.lastKey = key; D.fit(); } });
   // 브라우저 확대/축소·모니터 이동으로 devicePixelRatio 가 바뀌면 다시 맞춘다
   (function watchDpr() { const m = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`); m.addEventListener('change', () => { D.fit(); watchDpr(); }, { once: true }); })();
   game.events.once('ready', D.fit);

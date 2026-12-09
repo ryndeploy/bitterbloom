@@ -51,7 +51,10 @@
       // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)
       const dpr = window.devicePixelRatio || 1, ico = (em) => (16 * Math.max(1, Math.round((fs * em * dpr) / 16))) / dpr + 'px';
       const z = zoom;
-      if (BB.Skin) { if (!BB.Skin.urls.btn) BB.Skin.build(); BB.Skin.apply(ui, zoom); const lg = $('t-logo-img'); if (lg && !lg.src) { const L = BB.Skin.logo(); lg.src = L.url; lg.dataset.w = L.w; } if (lg && lg.dataset.w) lg.style.width = lg.dataset.w * 1.7 * zoom + 'px'; }
+      if (BB.Skin) { if (!BB.Skin.urls.btn) BB.Skin.build(); BB.Skin.apply(ui, zoom); const lg = $('t-logo-img'); if (lg && !lg.src) { const L = BB.Skin.logo(); lg.src = L.url; lg.dataset.w = L.w; } if (lg && lg.dataset.w) {
+        const lp = Math.max(1, Math.round(2.4 * zoom * dpr)) / dpr;   // 로고 1칸 = 실제 화면 픽셀 정수배 (점 크기 고르게)
+        lg.style.width = lg.dataset.w * lp + 'px'; ui.style.setProperty('--lgp', lp + 'px');
+      } }
       const gi = $('gear').firstChild; if (gi && !gi.src && BB.Skin) gi.src = BB.Skin.gear();
       ui.style.setProperty('--ico', ico(1.6)); ui.style.setProperty('--ico-s', ico(1.2));
     },

@@ -32,6 +32,15 @@
       };
       for (const k in sets) SK.urls[k] = `url(${frame(k === 'panel' ? 16 : 14, sets[k]).toDataURL()})`;
       SK.slice = { btn: 6, panel: 7, slot: 6 };
+      SK.urls.flower = `url(${SK.flower()})`;
+    },
+    // 타이틀 메뉴 선택 표시: 9×9 쓴꽃(분홍 꽃잎 · 금색 꽃술 · 검정 외곽선)
+    flower() {
+      const rows = ['...ooo...', '..oPPPo..', '.ooPpPoo.', 'oPPoYoPPo', 'oPpYyYpPo', 'oPPoYoPPo', '.ooPpPoo.', '..oPPPo..', '...ooo...'];
+      const col = { o: '#0b0d16', P: '#f0a890', p: '#b85a58', Y: '#f2d27a', y: '#c89a3a' };
+      const [cv, x] = mk(9, 9);
+      rows.forEach((r, y) => { for (let i = 0; i < 9; i++) if (col[r[i]]) dot(x, i, y, col[r[i]]); });
+      return cv.toDataURL();
     },
     apply(ui, z) {
       for (const k in SK.urls) ui.style.setProperty('--sk-' + k, SK.urls[k]);

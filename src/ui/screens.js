@@ -10,7 +10,6 @@
   const OPTS = {
     screenMode: [['window', '창모드'], ['borderless', '전체 창모드'], ['fullscreen', '전체 화면']],
     resolution: [['1280x720', '1280×720'], ['1366x768', '1366×768'], ['1600x900', '1600×900'], ['1920x1080', '1920×1080']],
-    camZoom: [[80, '80%'], [100, '100%'], [125, '125%'], [150, '150%']],
     uiSize: [[0.85, '작게'], [1, '보통'], [1.15, '크게']],
     dark: [[0.6, '약하게'], [0.8, '조금 약하게'], [1, '보통'], [1.2, '진하게']],
     shake: ONOFF, envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
@@ -42,11 +41,10 @@
     const s = S.settings, z = BB.Display ? BB.Display.zoom : 1;
     let body = '';
     if (setTab === 'graphics') {
-      const D = BB.Display, [vw, vh] = D ? D.virtual(s.camZoom) : [0, 0];
+      const D = BB.Display, cz = s.camZoom || 100;
       body = seg('screenMode', '화면 모드', D && !D.canFull ? '이 브라우저는 전체 화면을 지원하지 않음' : '창모드: 아래 해상도 크기의 창 · 전체 창모드: 브라우저 창 가득')
         + seg('resolution', '해상도', '창모드의 창 크기')
-        + `<div class="srow"><span class="lab">화면 비율<small>다른 비율의 모니터에서는 늘리지 않고 검은 여백</small></span><div class="seg"><button class="on" disabled>16:9 고정</button></div></div>`
-        + seg('camZoom', '카메라 줌', `보이는 범위 ${vw}×${vh} 게임 픽셀 · 클수록 가깝게`)
+        + `<div class="srow"><span class="lab">카메라 줌<small>게임 안에서 마우스 휠 · + / - 키로도 바로 조절</small></span><div class="rng"><input type="range" min="${D ? D.ZMIN : 80}" max="${D ? D.ZMAX : 150}" step="5" data-zoom="1" value="${cz}"><output>${cz}%</output></div></div>`
         + seg('uiSize', 'UI 크기')
         + `<div class="srow"><span class="lab">전체 화면 전환<small>Alt+Enter</small></span><div class="seg"><button data-act="fstoggle">${document.fullscreenElement ? '전체 화면 끄기' : '전체 화면 켜기'}</button></div></div>`
         + `<p class="note">출력: ${D ? `${Math.round(D.rect.width)}×${Math.round(D.rect.height)} · ${Number.isInteger(D.px) ? `${D.px}배 (정수 배율)` : `${D.px.toFixed(2)}배`} · Nearest` : ''}</p>`
@@ -264,6 +262,7 @@
     // ── 타이틀 ──
     showTitle() {
       const t = $('title'); t.hidden = false; t.dataset.on = '1'; $('ui').classList.add('titling');
+      BB.Display && BB.Display.fit();                              // 타이틀은 항상 100% 화면
       menuView = null; panelView = null; dlg = null; $('menu').hidden = true; $('panel').hidden = true; $('dialogue').hidden = true;
       UI.applySettings();
       t.querySelector('[data-t="continue"]').disabled = !S.latest();
@@ -272,7 +271,7 @@
       BB.Audio && BB.Audio.play('title');
       BB.Audio && BB.Audio.setAmb({ rain: 1, wind: 0.5, night: 0.3 });
     },
-    hideTitle() { const t = $('title'); t.hidden = true; delete t.dataset.on; $('ui').classList.remove('titling'); UI.closeConfirm(); UI.applySettings(); },
+    hideTitle() { const t = $('title'); t.hidden = true; delete t.dataset.on; $('ui').classList.remove('titling'); UI.closeConfirm(); UI.applySettings(); BB.Display && BB.Display.fit(); },
     titleSub(view) {
       if (view !== subView) selSlot = null;
       subView = view;
@@ -435,6 +434,9 @@
     if (ds.act) return menuAct(ds.act);
   });
   document.addEventListener('input', (e) => {
+    if (e.target.dataset && e.target.dataset.zoom) {           // 카메라 줌: 움직이는 즉시 적용
+      BB.Display.setZoom(+e.target.value); e.target.nextElementSibling.textContent = S.settings.camZoom + '%'; return;
+    }
     const k = e.target.dataset && e.target.dataset.range; if (!k) return;
     S.settings[k] = +e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value;
     S.saveSettings();

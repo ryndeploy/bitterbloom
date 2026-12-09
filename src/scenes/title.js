@@ -25,10 +25,12 @@
     ],
     lanterns: [{ x: 6, y: 0 }, { x: 9, y: 0 }, { x: 0, y: 5 }, { x: 0, y: 9 }, { x: 15, y: 0 }],
     puddles: [[6.2, 3.4], [10.5, 4.6], [3.6, 3.2], [8.6, 7.4], [13.3, 2.6]],
+    // 골목 주민 (게임과 같은 주민 도트 · 8프레임 걷기): 상인은 노점 앞을 오가고, 젊은 여성은 우산을 쓰고 골목을 지나고, 노인은 우물 옆을 천천히 걷는다
+    // 왕복 경로는 처음 자리로 돌아와 끝나므로 끊김 없이 되풀이된다 · pause = 끝에서 잠깐 서 있는 시간(초)
     walkers: [
-      { look: 2, path: [[1.5, 3.5], [16.5, 3.5]], speed: 1.1, umbrella: 0 },
-      { look: 5, path: [[9.5, 11.5], [9.5, 2.5], [1.5, 2.5]], speed: 1.3, umbrella: 1 },
-      { look: 6, path: [[16.5, 2.5], [9.5, 2.5], [9.5, 11.5]], speed: 0.9, umbrella: 2 },
+      { key: 'npc_merchant', path: [[13.5, 2.5], [16.5, 2.5], [16.5, 3.5], [13.5, 3.5], [13.5, 2.5]], speed: 0.9, pause: 2.5 },
+      { key: 'npc_woman', path: [[9.5, 11.5], [9.5, 2.5], [1.5, 2.5]], speed: 1.2, umbrella: 1, pause: 1.5 },
+      { key: 'npc_elder', path: [[2.5, 4.5], [2.5, 7.5], [3.5, 7.5], [2.5, 4.5]], speed: 0.55, pause: 3 },
     ],
   };
   const LIGHTS = { lamppost: [{ dx: 0, dy: -70, r: 80, kind: 'lantern' }] };
@@ -117,6 +119,11 @@
           for (let y = 0; y < 8; y++) { const w = Math.round(Math.sqrt(1 - Math.pow((8 - y) / 8, 2)) * 11); P.rect(g, 12 - w, y, w * 2, 1, y < 3 ? l : d); }
           for (let x = 1; x < 23; x += 5) P.set(g, x, 8, d);
           P.rect(g, 11, 8, 1, 6, '#2a1a10'); P.outline(g, '#0b0d16'); P.commit(g); P.register(this, 't_umb' + i, g, 'title');
+          // 주민 키(48×72)에 맞춘 큰 우산 36×20: 위쪽 밝은 면 · 살 끝 · 손잡이
+          const u = P.make(36, 22);
+          for (let y = 0; y < 12; y++) { const w = Math.round(Math.sqrt(1 - Math.pow((12 - y) / 12, 2)) * 17); P.rect(u, 18 - w, y, w * 2, 1, y < 4 ? l : d); }
+          for (let x = 1; x < 35; x += 7) P.set(u, x, 12, d);
+          P.rect(u, 17, 12, 1, 10, '#2a1a10'); P.set(u, 16, 21, '#2a1a10'); P.outline(u, '#0b0d16'); P.commit(u); P.register(this, 't_umbL' + i, u, 'title');
         });
         for (let f = 0; f < 2; f++) {
           const c = P.make(12, 10), k = '#151722';
@@ -129,9 +136,9 @@
       }
       this.puddles = MAP.puddles.map(([u, v], i) => { const p = BB.Iso.toScreen(u, v); const im = this.add.image(Math.round(p.x), Math.round(p.y), 't_puddle').setDepth(-8000).setAlpha(0.45); im.ph = i; return im; });
       this.walkers = MAP.walkers.map((w) => {
-        const a = new BB.Walker(this, 'cust' + w.look, w.path[0][0], w.path[0][1]);
-        a.speed = w.speed; a.def = w; a.leg = 0;
-        a.umb = this.add.image(0, 0, 't_umb' + w.umbrella).setOrigin(0.5, 1);
+        const a = new BB.Walker(this, w.key, w.path[0][0], w.path[0][1]);
+        a.speed = w.speed; a.def = w; a.leg = 0; a.wait = 0;
+        a.umb = w.umbrella != null ? this.add.image(0, 0, 't_umbL' + w.umbrella).setOrigin(0.5, 1) : null;
         a.walkTo(w.path.slice(1).map(([x, y]) => ({ x: x - 0.5, y: y - 0.5 })), () => {});
         return a;
       });
@@ -144,10 +151,12 @@
     updateLife(dt, t, anim) {
       for (const w of this.walkers) {
         if (anim) {
-          if (!w.path.length) { const p = w.def.path; w.u = p[0][0]; w.v = p[0][1]; w.walkTo(p.slice(1).map(([x, y]) => ({ x: x - 0.5, y: y - 0.5 })), () => {}); }
+          if (!w.path.length && (w.wait += dt) >= (w.def.pause || 0)) {   // 끝에서 잠깐 쉬었다가 다시 출발
+            w.wait = 0; const p = w.def.path; w.u = p[0][0]; w.v = p[0][1]; w.walkTo(p.slice(1).map(([x, y]) => ({ x: x - 0.5, y: y - 0.5 })), () => {});
+          }
           w.step(dt);
         } else { w.play('idle'); w.sync(); }
-        w.umb.setPosition(w.spr.x, w.spr.y - 40).setDepth(w.spr.depth + 0.1);
+        if (w.umb) w.umb.setPosition(w.spr.x + 4, w.spr.y - 49).setDepth(w.spr.depth + 0.1);
       }
       if (anim && (this.catT -= dt) <= 0) { this.catT = 0.6 + Math.random() * 2.2; this.cat.setTexture(this.cat.texture.key === 't_cat0' ? 't_cat1' : 't_cat0'); }
       for (const pd of this.puddles) pd.setAlpha(0.38 + (anim ? Math.sin(t * 1.7 + pd.ph * 2) * 0.08 : 0));

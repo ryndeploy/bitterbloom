@@ -137,7 +137,7 @@ button { font: inherit; color: inherit; }
 .seg button.wait { background: var(--y2); color: var(--ink); }
 .rng { display: flex; align-items: center; gap: .5em; }
 .rng input { width: 10em; accent-color: var(--y2); }
-.rng output { width: 2em; text-align: right; color: var(--y3); }
+.rng output { min-width: 2.6em; white-space: nowrap; text-align: right; color: var(--y3); }
 
 /* 가방 · 퀘스트 · 지도 */
 .igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: .25em; margin: .4em 0; }
@@ -175,9 +175,19 @@ button { font: inherit; color: inherit; }
 .t-logo { position: relative; flex: none; }
 #t-logo-img { display: block; image-rendering: pixelated; }
 .t-sub { margin: .6em 0 0 .4em; color: var(--c1); letter-spacing: .14em; font-size: 1.05em; text-shadow: calc(var(--z, 2) * 1px) calc(var(--z, 2) * 1px) 0 var(--o); }
-#t-menu { position: relative; margin-top: 1.6em; width: 11em; flex: 0 1 auto; min-height: 0; display: grid; grid-auto-rows: minmax(1.8em, 3.2em); grid-template-rows: repeat(5, minmax(1.8em, 3.2em)); align-content: start; gap: calc(var(--z, 2) * 2px); }
-#t-menu .btn { min-height: 3.2em; }
-#t-menu .btn { letter-spacing: .08em; min-height: 0; height: 100%; padding-top: 0; padding-bottom: 0; }
+#t-menu { position: relative; margin: 2.6em 0 0 var(--lgp, 4px); width: 14.5em; flex: 0 1 auto; min-height: 0; display: grid; grid-template-rows: repeat(5, minmax(1.7em, 2.8em)); align-content: start; gap: .45em; }
+/* 타이틀 메뉴: 로고와 같은 은청색 글자 · 반투명 남색 띠 · 왼쪽 끝을 로고에 맞춤 · 선택하면 쓴꽃과 가로등 빛 */
+#t-menu .btn { position: relative; height: 100%; min-height: 0; align-items: flex-start; padding: 0 0 0 2.3em; border: 0; border-image: none; letter-spacing: .12em; font-size: 1.2em;
+  color: #d6eeff; background: linear-gradient(90deg, rgba(12, 20, 40, .82) 0, rgba(12, 20, 40, .55) 62%, rgba(12, 20, 40, 0) 100%);
+  box-shadow: inset calc(var(--z, 2) * 2px) 0 0 #5c86c4; text-shadow: calc(var(--z, 2) * 1px) calc(var(--z, 2) * 1px) 0 #0b0d16; }
+#t-menu .btn::before { content: ''; position: absolute; left: .65em; top: 50%; width: calc(var(--z, 2) * 9px); height: calc(var(--z, 2) * 9px); transform: translateY(-50%);
+  background: var(--sk-flower) center / 100% 100% no-repeat; image-rendering: pixelated; opacity: 0; }
+#t-menu .btn:hover:not(:disabled), #t-menu .btn:focus { color: #ffd27a; outline: none; box-shadow: inset calc(var(--z, 2) * 2px) 0 0 #f2c46a;
+  background: linear-gradient(90deg, rgba(58, 36, 22, .86) 0, rgba(40, 28, 26, .6) 62%, rgba(40, 28, 26, 0) 100%); }
+#t-menu .btn:hover:not(:disabled)::before, #t-menu .btn:focus::before { opacity: 1; }
+#t-menu .btn:disabled { color: #56607a; box-shadow: inset calc(var(--z, 2) * 2px) 0 0 #2a3550; background: linear-gradient(90deg, rgba(12, 20, 40, .6) 0, rgba(12, 20, 40, 0) 90%); }
+#zoomtip { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); padding: .2em .8em; color: var(--c2); background: rgba(8, 11, 22, .8); border: 1px solid var(--w3); font-size: 1.1em; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#zoomtip.on { opacity: 1; }
 #t-sub { font-size: .88em; position: absolute; left: 31%; top: 23%; width: 62%; max-height: 76%; overflow-x: hidden; overflow-y: auto; }
 #title footer { position: absolute; right: 1.2em; bottom: .7em; color: var(--c0); font-size: .85em; text-shadow: 1px 1px 0 var(--o); }
 .credits p { margin: .2em 0 .5em; line-height: 1.5; color: var(--c1); }
@@ -199,7 +209,7 @@ button { font: inherit; color: inherit; }
 /* 작은 창(캔버스 1배율 근처): 타이틀 글자와 메뉴를 줄여 화면 안에 모두 넣는다 */
 #ui.tiny #title { font-size: 1.12em; }
 #ui.tiny #title { padding-top: 5%; }
-#ui.tiny #t-menu { margin-top: 1em; width: 12em; }
+#ui.tiny #t-menu { margin-top: 1.6em; width: 13em; }
 #ui.tiny #t-sub { left: 30%; top: 20%; width: 67%; max-height: 76%; }
 #ui.tiny .sv { height: 5em; }
 
