@@ -573,13 +573,26 @@
     if (!behind) drawBack(28);   // 앞쪽 등받이는 낮게 (앉은 손님을 가리지 않게)
     P.outline(t.g); return t.g;
   }
-  // 바 의자: 높은 둥근 좌석
+  // 바 의자: 아래로 벌어진 원목 다리 4개 + 황동 발받침 링 + 파란 방석 (손님 의자와 한 벌)
   function barstool() {
-    const g = P.make(64, 64), by = 48;
-    [[27, by - 1], [37, by - 1], [30, by + 2], [34, by + 2]].forEach(([x, y]) => P.rect(g, x, y - 24, 2, 24, (xx) => (xx % 2 ? C.w0 : C.w1)));
-    P.rect(g, 27, by - 10, 12, 1, C.w2);
-    P.ellipse(g, 32, by - 25, 8, 4, C.w1);
-    P.ellipse(g, 32, by - 27, 8, 4, (x, y) => (x < 30 ? C.r3 : h(x, y, 3) > 0.85 ? C.r3 : C.r2));
+    const g = P.make(64, 64), by = 48, cx = 32, top = by - 23;
+    const leg = (x0, y0, x1, y1, c) => { P.line(g, x0, y0, x1, y1, c); P.line(g, x0 + 1, y0, x1 + 1, y1, c); };
+    leg(cx - 4, top - 1, cx - 7, by - 3, C.w2); leg(cx + 3, top - 1, cx + 6, by - 3, C.w2);               // 뒤 다리
+    for (let x = cx - 10; x <= cx + 10; x++) for (let y = by - 14; y <= by - 4; y++) {
+      const d = ((x - cx) / 10) ** 2 + ((y - (by - 9)) / 4.5) ** 2, d2 = ((x - cx) / 8.5) ** 2 + ((y - (by - 9)) / 3.2) ** 2;
+      if (d <= 1 && d2 > 1) P.set(g, x, y, y > by - 9 ? C.y1 : C.y0);   // 황동 발받침 링
+    }
+    leg(cx - 7, top, cx - 12, by, C.w4); leg(cx + 6, top, cx + 11, by, C.w3);                              // 앞 다리 (벌어짐)
+    P.set(g, cx - 12, by - 1, C.w5);
+    P.ellipse(g, cx, top + 1, 10, 4.5, C.w3);                                                               // 좌판 받침
+    P.ellipse(g, cx, top - 1, 10, 4.5, C.w4);
+    P.ellipse(g, cx, top - 3, 10, 4.5, (x, y) => (y > top - 3 ? C.bl1 : C.bl0));                           // 방석 옆면
+    P.ellipse(g, cx, top - 5, 10, 4.5, (x, y) => {                                                          // 방석 윗면
+      const d = ((x - cx) / 10) ** 2 + ((y - (top - 5)) / 4.5) ** 2;
+      if (d > 0.7) return C.c1;                                                                              // 크림 테두리
+      return x < cx - 2 && y < top - 5 ? C.bl2 : C.bl1;
+    });
+    P.set(g, cx, top - 5, C.bl0);
     P.outline(g); return g;
   }
   // 바 카운터: along = 'v'(세로로 이어짐) | 'u'(가로) | 'c'(모서리)
