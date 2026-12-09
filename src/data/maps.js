@@ -68,7 +68,7 @@ BB.Maps = {
       { type: 'worktable', x: 8, y: 1, id: 'work4' },
       { type: 'stove', x: 1, y: 2, id: 'stove' }, { type: 'oven', x: 1, y: 3, id: 'oven' }, { type: 'worktable', x: 1, y: 4, id: 'work2' },
       { type: 'cutting', x: 1, y: 5, id: 'cut1' }, { type: 'trash', x: 1, y: 7, id: 'trash' },
-      { type: 'cutting', x: 4, y: 4, id: 'cut2' }, { type: 'worktable', x: 5, y: 4, id: 'work3' }, { type: 'worktable', x: 4, y: 5 }, { type: 'vegcrate', x: 6, y: 5 },
+      { type: 'cutting', x: 4, y: 4, id: 'cut2' }, { type: 'worktable', x: 5, y: 4, id: 'work3' }, { type: 'worktable', x: 4, y: 5 }, { type: 'vegcrate', x: 4, y: 1 },
       { type: 'kdoor', x: 9, y: 4, id: 'kdoor' }, { type: 'kdoorh', x: 4, y: 8, id: 'sdoor' },
       // 창고 + 직원 휴게 테이블
       { type: 'crate', x: 1, y: 9 }, { type: 'sacks', x: 2, y: 9 }, { type: 'jarshelf', x: 3, y: 9 }, { type: 'shelf', x: 5, y: 9, id: 'shelf2' },

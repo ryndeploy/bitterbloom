@@ -47,15 +47,31 @@
     zoom: 1, px: 1,
     canFull: !!(document.documentElement.requestFullscreen),
     // 줌(%) → 가상 해상도
-    virtual(z) { const w = Math.round(BB.BASE_VIRTUAL_W * 100 / (z || 100) / 16) * 16; return [w, w * 9 / 16]; },   // 16의 배수 → 정확한 16:9
+    virtual(z, fine) {
+      if (fine) { const w = Math.round(BB.BASE_VIRTUAL_W * 100 / (z || 100)); return [w, Math.round(w * 9 / 16)]; }   // 줌 전환 중: 1px 단위 (부드럽게)
+      const w = Math.round(BB.BASE_VIRTUAL_W * 100 / (z || 100) / 16) * 16; return [w, w * 9 / 16];                   // 멈춘 뒤: 16의 배수 → 정확한 16:9
+    },
     ZMIN: 80, ZMAX: 150,
     // 지금 쓰는 줌: 타이틀은 항상 100% (카메라 줌은 게임 안에서만)
-    viewZoom() { return BB.UI && BB.UI.titleOn && BB.UI.titleOn() ? 100 : (S.settings.camZoom || 100); },
-    // 줌 바로 바꾸기 (설정 슬라이더 · 마우스 휠 · +/- 키). 값은 자동 저장
+    viewZoom() { return BB.UI && BB.UI.titleOn && BB.UI.titleOn() ? 100 : D.zCur != null ? D.zCur : (S.settings.camZoom || 100); },
+    zCur: null, zTarget: 100, zRaf: 0,
+    // 줌 바꾸기 (설정 슬라이더 · 마우스 휠 · +/- 키): 목표 배율만 정하고 화면은 약 0.25초 동안 부드럽게 다가간다. 값은 자동 저장
+    // 게임 화면 크기를 매 프레임 1px 단위로 바꾸고(Nearest 그대로), 월드 장면은 그때마다 카메라를 주인공에 다시 맞춘다
     setZoom(z, tip) {
       z = Math.max(D.ZMIN, Math.min(D.ZMAX, Math.round(z / 5) * 5));
-      if (z !== S.settings.camZoom) S.set('camZoom', z);
+      const from = D.viewZoom(), title = BB.UI && BB.UI.titleOn && BB.UI.titleOn();
+      if (z !== S.settings.camZoom) { if (!title && D.zCur == null) D.zCur = from; S.set('camZoom', z); }
       if (tip) D.zoomTip(z);
+      if (title || (z === from && !D.zRaf)) { D.zCur = null; return; }
+      D.zTarget = z;
+      if (D.zCur == null) D.zCur = from;
+      // 게임 루프의 그리기 직전(prestep)에 크기를 바꾼다 → 크기 변경으로 지워진 화면이 그대로 보이는 검은 깜빡임 없음
+      if (!D.zRaf) { let last = null; const step = (t) => {
+        const dt = last == null ? 1 / 60 : Math.max(0, Math.min(0.12, (t - last) / 1000)); last = t;   // 음수 방지
+        D.zCur += (D.zTarget - D.zCur) * (1 - Math.exp(-dt / 0.07));
+        if (Math.abs(D.zTarget - D.zCur) < 0.12) { D.zCur = null; D.zRaf = 0; game.events.off('prestep', step); D.fit(); return; }   // 도착: 정확한 16:9 · 정수배 맞춤
+        D.fit(true);
+      }; D.zRaf = 1; game.events.on('prestep', step); }
     },
     zoomTip(z) {
       let el = document.getElementById('zoomtip');
@@ -63,9 +79,9 @@
       el.textContent = `줌 ${z}%`; el.classList.add('on');
       clearTimeout(D.tipT); D.tipT = setTimeout(() => el.classList.remove('on'), 900);
     },
-    fit() {
+    fit(anim) {
       const s = S.settings || {}, dpr = window.devicePixelRatio || 1;
-      const [VW, VH] = D.virtual(D.viewZoom());
+      const [VW, VH] = D.virtual(D.viewZoom(), anim);
       // 출력에 쓸 수 있는 영역(CSS px): 창모드면 고른 해상도, 아니면 창 전체
       let aw = window.innerWidth, ah = window.innerHeight;
       if (s.screenMode === 'window' && !document.fullscreenElement) {
@@ -78,7 +94,7 @@
       let sc = P / VW;
       // 정수배에 아주 가까우면 정수배로 맞춰 완전한 Nearest 출력 (몇 픽셀 줄어드는 대신 선명)
       const n = Math.round(sc);
-      if (n >= 1 && Math.abs(sc - n) < 0.04 && VW * n <= aw * dpr + 0.5) { sc = n; P = VW * n; }
+      if (!anim && n >= 1 && Math.abs(sc - n) < 0.04 && VW * n <= aw * dpr + 0.5) { sc = n; P = VW * n; }
       const Q = Math.round(P * 9 / 16);
       D.px = sc;
       D.zoom = P / dpr / VW;                                     // CSS px / 게임 px
@@ -94,6 +110,7 @@
       const cv = game.canvas;
       if (cv) Object.assign(cv.style, pos);
       document.body.dataset.mode = document.fullscreenElement ? 'fullscreen' : s.screenMode || 'borderless';
+      if (anim) return;                                          // 줌 전환 중에는 UI 배치를 다시 하지 않음 (출력 영역은 그대로)
       if (BB.UI) BB.UI.layout();
       setTimeout(() => BB.UI && BB.UI.layout(), 20);
     },

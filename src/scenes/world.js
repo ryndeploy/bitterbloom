@@ -353,7 +353,12 @@
     // ── 조명: 어둠 위에서 광원 모양을 지우고(느린 밝기 흔들림), 따뜻한 빛을 더한다 ──
     buildLighting() {
       this.dark = this.add.renderTexture(0, 0, BB.VIEW_W, BB.VIEW_H).setOrigin(0).setScrollFactor(0).setDepth(20000);
-      const off = BB.Bus.on('viewresize', (v) => { if (this.dark && this.dark.scene) this.dark.resize(v.w, v.h); });
+      // 화면 크기(줌)가 바뀌면 어둠 레이어를 맞추고, 카메라를 바로 주인공에 다시 맞춘다 → 주인공 기준으로 멀어지고 가까워짐
+      const off = BB.Bus.on('viewresize', (v) => {
+        if (this.dark && this.dark.scene) this.dark.resize(v.w, v.h);
+        const cam = this.cameras.main, p = this.player && this.player.spr;
+        if (p && cam) { cam.setSize(v.w, v.h); cam.centerOn(p.x, p.y - 20); }
+      });
       this.events.once('shutdown', off);
       this.masks = {};
       for (const r of [28, 40, 56, 80]) this.masks[r] = this.make.image({ key: 'lightmask' + r, add: false }).setOrigin(0.5);
