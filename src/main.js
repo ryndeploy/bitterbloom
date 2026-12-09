@@ -17,6 +17,7 @@
       if (BB.buildNPCs) BB.buildNPCs(this);
       if (BB.buildNPCSheets) BB.buildNPCSheets(this);
       BB.bootScene = this;
+      BB.MapLinks.validate();                    // 출입구 연결 검사 (오류는 콘솔에 표시)
       this.scene.launch('title');
       BB.UI.showTitle();
       BB.Bus.emit('booted');

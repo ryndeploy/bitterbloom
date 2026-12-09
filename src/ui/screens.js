@@ -324,6 +324,7 @@
           + node('home', 6, 8, '나의 집', '침대 · 옷장 · 책상 · 상자')
           + node('restaurant', 62, 8, '비터블룸 식당', `${d.open ? '영업 중' : T.isOpenHours('restaurant') ? '영업 가능' : '영업 전'} · ${T.hoursLabel('restaurant')}`)
           + node('alley', 34, 38, '쓴꽃 골목', `노점 ${T.isOpenHours('market') ? '열림' : '닫힘'} · ${T.hoursLabel('market')}`)
+          + node('backalley', 6, 38, '식당 뒷골목', '식당 후문 · 쓴꽃 골목 왼쪽 길')
           + node('town', 34, 78, '마을 광장', '아직 길이 닫혀 있음', true) + node('forest', 70, 78, '숲길', '아직 갈 수 없음', true) + '</div>'
           + `<p class="desc">${T.dateLabel()} ${T.clock()} (${T.phase()}) · 오늘의 일: ${d.dailyEvent ? esc(d.dailyEvent.name) : '없음'}</p>`;
       }

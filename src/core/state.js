@@ -1,6 +1,6 @@
 // 게임 상태(단일 출처) · 저장 슬롯 · 설정 · 이벤트 버스
 (function () {
-  const VERSION = 4;
+  const VERSION = 5;
   const MANUAL = ['1', '2', '3', '4', '5'];
   const SLOT_IDS = ['auto', ...MANUAL];
   const KEY = (id) => 'bitterbloom.slot.' + id;
@@ -13,6 +13,8 @@
     money: 80, wallet: 30, reputation: 50, open: false, fatigue: 10,   // money = 가게 자금, wallet = 개인 지갑
     player: { map: 'restaurant', x: 3.5, y: 3.5, dir: 'down', outfit: 0 },
     lastPos: {},                                  // 맵별 마지막 위치
+    doors: {},                                    // 출입구 상태 {id: {locked}} (열쇠·진행으로 바뀐 것만)
+    maps: {},                                     // 맵별 변경 사항 {mapId: {...}} (채집물·상자·이벤트 등, 맵을 오가도 유지)
     inventory: [], invMax: 8,
     storage: { fridge: { meat: 4, fish: 4 }, shelf: { mushroom: 6, root: 6, herb: 6, flour: 4 } },
     kitchen: { plates: 6, dirty: [], knife: 'basic', buffet: [] },
@@ -58,6 +60,11 @@
       if (d.lastPos) delete d.lastPos.restaurant;
       d.version = 4;
     }
+    if (d.version === 4) {                        // 멀티맵: 출입구 상태 · 맵별 변경 사항 칸 추가 (위치는 그대로)
+      d.doors = d.doors || {}; d.maps = d.maps || {};
+      if (d.player && !BB.Maps[d.player.map]) { d.player.map = 'restaurant'; d.player.x = 20.5; d.player.y = 1.5; d.player.dir = 'down'; }
+      d.version = 5;
+    }
     return d.version === VERSION ? d : null;
   }
   function valid(d) {
@@ -96,6 +103,7 @@
     },
     saveSettings() { ls.set(SETTINGS_KEY, JSON.stringify(S.settings)); BB.Bus.emit('settings'); },
     set(k, v) { S.settings[k] = v; S.saveSettings(); },
+    mapState(id) { const m = (S.data.maps = S.data.maps || {}); return (m[id] = m[id] || {}); },   // 맵별 변경 사항 보관함
     unsaved() { return Math.max(0, S.data.playTime - S.savedPlay); },
 
     // ── 저장 슬롯 ──

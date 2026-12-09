@@ -33,7 +33,7 @@
     valid(x, y) {
       const sc = this.scene, g = sc.grid, map = sc.map;
       if (g.get(x, y) !== 0 || g.staffOnly[y * g.w + x]) return false;
-      const reserved = [map.spawn, map.pay, ...(map.buffetSpots || []), map.start, ...(map.doors || []).map((d) => ({ x: d.x, y: d.y + 1 })), ...(map.doors || []).map((d) => ({ x: d.x + 1, y: d.y }))].filter(Boolean);
+      const reserved = [map.spawn, map.pay, ...(map.buffetSpots || []), map.start, ...(map.doors || []).map((d) => { const [du, dv] = BB.MapLinks.inward(map, d); return { x: d.x + du, y: d.y + dv }; })].filter(Boolean);
       if (reserved.some((r) => Math.floor(r.x) === x && Math.floor(r.y) === y)) return false;
       const pu = Math.floor(sc.player.u), pv = Math.floor(sc.player.v);
       if (pu === x && pv === y) return false;

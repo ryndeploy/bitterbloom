@@ -39,7 +39,7 @@
       for (const o of map.objects) if (!o.req) this.addObject(o, this.handles.base);
       this.syncReq();
       this.buildDecor();
-      for (const d of map.doors || []) this.interactables.push({ x: d.x, y: d.y, cx: d.x + 0.5, cy: d.y + 0.5, r: 1.4, door: true, label: () => d.label, use: () => this.travel(d) });
+      for (const d of map.doors || []) if (d.interact !== false) this.interactables.push({ x: d.x, y: d.y, cx: d.x + 0.5, cy: d.y + 0.5, r: 1.4, door: true, label: () => d.label, use: () => this.travel(d) });
       if (map.vendor) {
         const vk = this.textures.exists('vendor') ? 'vendor' : 'cust7';
         this.vendor = new BB.Walker(this, vk, map.vendor.x + 0.5, map.vendor.y + 0.5);
@@ -52,7 +52,10 @@
       // 플레이어
       const ps = S.data.player;
       let sx = ps.x, sy = ps.y;
-      if (this.grid.collides(sx, sy, 0.24)) { sx = map.start.x; sy = map.start.y; }
+      if (this.grid.collides(sx, sy, 0.24)) {          // 건물·가구 안에 생기지 않게: 가장 가까운 빈 칸으로
+        const near = this.nearestFree(Math.floor(sx), Math.floor(sy));
+        if (near) { sx = near.x + 0.5; sy = near.y + 0.5; } else { sx = map.start.x; sy = map.start.y; }
+      }
       this.player = new BB.Player(this, sx, sy, ps.dir || 'down');
       this.cameras.main.startFollow(this.player.spr, true, 0.12, 0.12, 0, 20);
       this.cameras.main.fadeIn(350, 0, 0, 0);
@@ -293,23 +296,43 @@
     // 문 칸으로 걸어 들어갔을 때 (플레이어 이동에서 호출)
     walkIntoDoor(x, y) {
       if (this.busy || this.player.locked) return false;
-      const d = (this.map.doors || []).find((o) => o.x === x && o.y === y && o.to);
+      const d = (this.map.doors || []).find((o) => o.x === x && o.y === y);
       if (!d) return false;
+      const c = BB.MapLinks.check(d);
+      if (!c.ok) {                                     // 잠김·영업시간 밖: 안내만 (같은 문은 2초에 한 번)
+        const now = this.time.now;
+        if (this.doorMsg !== d.id || now - (this.doorMsgT || 0) > 2000) { this.doorMsg = d.id; this.doorMsgT = now; BB.Bus.emit('toast', c.msg); }
+        return false;
+      }
       this.travel(d); return true;
     }
+    // 출입구 → 짝 출입구 바로 앞 빈 칸으로 이동 (문을 등지고 맵 안쪽을 본다)
     travel(d) {
-      if (!d.to) return BB.Bus.emit('toast', `${d.label} — 마을 지도는 다음 단계에서 열립니다.`);
+      const c = BB.MapLinks.check(d);
+      if (!c.ok) return BB.Bus.emit('toast', c.msg);
+      const a = BB.MapLinks.arrival(d.to, d.toDoor);
+      if (!a) return BB.Bus.emit('toast', `${d.label} — 연결된 출입구를 찾지 못했습니다.`);
       if (this.customers && this.customers.active().length) BB.Bus.emit('toast', '가게를 비운 사이 손님들이 돌아갔습니다.');
-      this.go(d.to, d.at.x + 0.5, d.at.y + 0.5, 'down');
+      this.go(d.to, a.x, a.y, a.dir, d.toDoor);
     }
-    go(map, x, y, dir) {
+    nearestFree(x0, y0) {
+      const g = this.grid, seen = new Set([x0 + ',' + y0]), q = [[x0, y0]];
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (!g.collides(x + 0.5, y + 0.5, 0.24)) return { x, y };
+        if (seen.size > 400) return null;
+        for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (a >= 0 && b >= 0 && a < g.w && b < g.h && !seen.has(a + ',' + b)) { seen.add(a + ',' + b); q.push([a, b]); }
+      }
+      return null;
+    }
+    go(map, x, y, dir, viaDoor) {
       if (this.busy) return; this.busy = true;
       this.kitchen.cancelPrep(); this.placer.cancel(); this.player.route = null;
       BB.Bus.emit('sfx', 'door');
       this.cameras.main.fade(300, 0, 0, 0, true);
       this.time.delayedCall(320, () => {
         S.data.lastPos[this.mapId] = { x: +this.player.u.toFixed(2), y: +this.player.v.toFixed(2) };
-        S.data.player = { ...S.data.player, map, x, y, dir };
+        S.data.player = { ...S.data.player, map, x, y, dir, door: viaDoor || null };
         this.scene.restart();
       });
     }
@@ -471,7 +494,7 @@
       const A = BB.Audio; if (!A) return;
       const d = S.data, ev = d.dailyEvent && d.dailyEvent.id, night = BB.Time.outdoorDark() > 0.5, rain = ev === 'rain';
       const busy = this.customers ? Math.min(1, this.customers.active().length / 4) : 0;
-      let music = this.mapId === 'home' ? 'home' : this.mapId === 'alley' ? 'town' : 'restaurant';
+      let music = this.mapId === 'home' ? 'home' : this.map.outdoor ? 'town' : 'restaurant';
       if (this.map.restaurant && d.open && (ev === 'rush' || ev === 'rare')) music = 'event';
       A.play(music);
       if (this.map.outdoor) A.setAmb({ rain: rain ? 1 : 0, wind: night ? 0.6 : 0.35, night: night ? 1 : 0.2 });

@@ -1,4 +1,4 @@
-// 오브젝트 정의 + 맵 데이터 (식당 · 집 · 골목)
+// 오브젝트 정의 + 맵 데이터 (식당 · 집 · 골목 · 뒷골목). 출입구 형식은 src/world/links.js 참고
 // 오브젝트: tex 텍스처, block(1 막힘 / 2 손님 의자), w/h 점유 칸, lights 조명, flames 불꽃 스프라이트
 // 조명 dx,dy 는 점유 영역 중심(바닥) 기준 화면 오프셋
 BB.ObjDefs = {
@@ -100,9 +100,10 @@ BB.Maps = {
     ],
     rugs: [{ x: 15, y: 3, w: 3, h: 3 }, { x: 15, y: 8, w: 3, h: 3 }, { x: 20, y: 1, w: 1, h: 5 }, { x: 21, y: 13, w: 3, h: 3 }],
     lanterns: [{ x: 1, y: 0 }, { x: 8, y: 0 }, { x: 13, y: 0 }, { x: 21, y: 0 }, { x: 0, y: 2 }, { x: 0, y: 6 }, { x: 0, y: 10 }, { x: 0, y: 14 }],
+    // 정문(위쪽 벽) ↔ 쓴꽃 골목 · 후문(왼쪽 벽, 별실 옆) ↔ 식당 뒷골목
     doors: [
-      { x: 20, y: 0, to: 'alley', at: { x: 4, y: 1 }, label: '골목으로 나가기' },
-      { x: 0, y: 12, to: 'alley', at: { x: 4, y: 1 }, label: '뒷문 · 골목으로' },
+      { id: 'rest_front', x: 20, y: 0, to: 'alley', toDoor: 'alley_rest', label: '정문 · 쓴꽃 골목으로' },
+      { id: 'rest_back', x: 0, y: 12, to: 'backalley', toDoor: 'back_rest', label: '후문 · 뒷골목으로' },
     ],
     spawn: { x: 20, y: 1 }, pay: { x: 13, y: 3 }, buffetSpots: [{ x: 13, y: 5 }, { x: 13, y: 6 }],
     start: { x: 3.5, y: 3.5 },
@@ -127,7 +128,7 @@ BB.Maps = {
     ],
     rugs: [{ x: 2, y: 4, w: 4, h: 3 }],
     lanterns: [{ x: 0, y: 2 }, { x: 4, y: 0 }, { x: 0, y: 7 }],
-    doors: [{ x: 8, y: 0, to: 'alley', at: { x: 14, y: 1 }, label: '골목으로 나가기' }],
+    doors: [{ id: 'home_door', x: 8, y: 0, to: 'alley', toDoor: 'alley_home', label: '현관 · 쓴꽃 골목으로' }],
     start: { x: 8.5, y: 1.5 },
   },
   alley: {
@@ -151,12 +152,40 @@ BB.Maps = {
       { type: 'bush', x: 2, y: 5 }, { type: 'bush', x: 11, y: 5 }, { type: 'bush', x: 17, y: 4 }, { type: 'well', x: 4, y: 5 },
       { type: 'barrel', x: 1, y: 1 }, { type: 'crate', x: 7, y: 1 }, { type: 'plant', x: 16, y: 1 }, { type: 'fence', x: 0, y: 3 }, { type: 'fence', x: 0, y: 2 },
     ],
+    // 식당 정문 · 나의 집 현관 · 왼쪽 끝 길(뒷골목) · 아래쪽 길(마을 광장: 다음 단계에서 열림)
     doors: [
-      { x: 4, y: 0, to: 'restaurant', at: { x: 20, y: 1 }, label: '비터블룸 식당' },
-      { x: 14, y: 0, to: 'home', at: { x: 8, y: 1 }, label: '나의 집' },
-      { x: 8, y: 9, to: null, label: '마을로 가는 길', edge: true },
+      { id: 'alley_rest', x: 4, y: 0, to: 'restaurant', toDoor: 'rest_front', label: '비터블룸 식당 · 정문' },
+      { id: 'alley_home', x: 14, y: 0, to: 'home', toDoor: 'home_door', label: '나의 집' },
+      { id: 'alley_west', x: -1, y: 4, to: 'backalley', toDoor: 'back_east', label: '식당 뒷골목으로' },
+      { id: 'alley_town', x: 8, y: 10, to: null, label: '마을로 가는 길', locked: '마을로 가는 길 — 아직 닫혀 있습니다. (마을 광장은 다음 단계에서 열립니다)' },
     ],
     vendor: { x: 9, y: 1 },
     start: { x: 4.5, y: 1.5 },
+  },
+  // 식당 뒷골목: 식당 건물의 뒷면(후문) · 쓰레기통 · 상자 · 빨래 없는 좁은 길. 오른쪽 끝은 쓴꽃 골목 왼쪽 길로 이어진다
+  backalley: {
+    name: '식당 뒷골목', outdoor: true,
+    rows: [
+      'FFlFFRFFlFFFFF',
+      'Fccccccccccccc',
+      'Fccccccccccccc',
+      'lccccccccccccc',
+      'Fcccccggcccccc',
+      'Fccggggggggccc',
+      'Fggggggggggggg',
+      'lggggggggggggg',
+    ],
+    objects: [
+      { type: 'trash', x: 1, y: 1 }, { type: 'barrel', x: 2, y: 1 }, { type: 'crate', x: 3, y: 1 }, { type: 'sacks', x: 7, y: 1 },
+      { type: 'barrel', x: 8, y: 1 }, { type: 'crate', x: 1, y: 2 }, { type: 'lamppost', x: 10, y: 1 },
+      { type: 'tree1', x: 2, y: 6 }, { type: 'bush', x: 6, y: 6 }, { type: 'bush', x: 12, y: 5 }, { type: 'tree', x: 10, y: 7 },
+      { type: 'fence', x: 13, y: 6 }, { type: 'fence', x: 13, y: 7 },
+    ],
+    lanterns: [{ x: 4, y: 0 }, { x: 7, y: 0 }, { x: 0, y: 4 }],
+    doors: [
+      { id: 'back_rest', x: 5, y: 0, to: 'restaurant', toDoor: 'rest_back', label: '비터블룸 식당 · 후문' },
+      { id: 'back_east', x: 14, y: 2, to: 'alley', toDoor: 'alley_west', label: '쓴꽃 골목으로' },
+    ],
+    start: { x: 5.5, y: 1.5 },
   },
 };
