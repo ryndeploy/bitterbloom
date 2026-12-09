@@ -99,8 +99,12 @@
       }
       const out = map.outdoor ? 'o' : '';
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const ch = map.rows[y][x];
-        if (WALL[ch]) continue;
+        let ch = map.rows[y][x];
+        if (WALL[ch]) {   // 얇은 칸막이 벽 칸: 벽 밑이 비지 않게 옆 칸의 바닥을 깐다 (바깥벽은 건너뜀)
+          if (WALL[ch][0] !== 'iw') continue;
+          const nb = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dy]) => (map.rows[y + dy] || '')[x + dx]).find((c) => c && !WALL[c]);
+          ch = nb || '.';
+        }
         const p = BB.Iso.toScreen(x + 0.5, y + 0.5), v = (x * 7 + y * 13) % 4;
         this.add.image(p.x, p.y, (ch === '.' && map.hallFloor ? map.hallFloor : FLOOR[ch] || 'floor_wood') + v).setDepth(-10000 + x + y);
         if (rugAt[x + ',' + y] !== undefined) this.add.image(p.x, p.y, 'rug' + rugAt[x + ',' + y]).setDepth(-9000 + x + y);
