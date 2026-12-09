@@ -42,17 +42,17 @@
       const cv = document.querySelector('#game canvas'); if (!cv) return;
       const ui = $('ui'), R = (BB.Display && BB.Display.rect) || cv.getBoundingClientRect();
       // UI 는 월드와 다른 레이어: 카메라 줌과 상관없이 출력 영역 크기(세로 540 = 1배) × UI 크기 설정으로 정한다
-      const zoom = (R.height / 540) * (S.settings.uiSize || 1);
+      // 기본 글자 = 세로 540 기준 6px (작은 창에서도 11px 아래로 내려가지 않음) × UI 크기 설정 (작게·보통·크게가 항상 다르게 보이도록 최소값 뒤에 곱한다)
+      const scr = R.height / 540, fs = Math.round(Math.max(11, 6 * scr) * (S.settings.uiSize || 1)), zoom = fs / 6;
       Object.assign(ui.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
       const r = { width: R.width, zoom };
-      const fs = Math.max(9, Math.round(5 * zoom));
       ui.style.fontSize = fs + 'px';
       ui.classList.toggle('small', fs < 12); ui.classList.toggle('tiny', r.width < 900);
       // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)
       const dpr = window.devicePixelRatio || 1, ico = (em) => (16 * Math.max(1, Math.round((fs * em * dpr) / 16))) / dpr + 'px';
       const z = zoom;
       if (BB.Skin) { if (!BB.Skin.urls.btn) BB.Skin.build(); BB.Skin.apply(ui, zoom); const lg = $('t-logo-img'); if (lg && !lg.src) { const L = BB.Skin.logo(); lg.src = L.url; lg.dataset.w = L.w; } if (lg && lg.dataset.w) {
-        const lp = Math.max(1, Math.round(2.4 * zoom * dpr)) / dpr;   // 로고 1칸 = 실제 화면 픽셀 정수배 (점 크기 고르게)
+        const lp = Math.max(1, Math.round(2.4 * scr * dpr)) / dpr;   // 로고 1칸 = 실제 화면 픽셀 정수배 (점 크기 고르게)
         lg.style.width = lg.dataset.w * lp + 'px'; ui.style.setProperty('--lgp', lp + 'px');
       } }
       const gi = $('gear').firstChild; if (gi && !gi.src && BB.Skin) gi.src = BB.Skin.gear();

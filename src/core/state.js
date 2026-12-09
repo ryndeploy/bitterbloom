@@ -88,7 +88,7 @@
     settings: null,
     DEFAULT_SETTINGS: {
       // 그래픽
-      screenMode: 'borderless', resolution: '1600x900', camZoom: 100, uiSize: 1, dark: 1, shake: true, envAnim: true,
+      screenMode: 'borderless', resolution: '1600x900', camZoom: 100, uiSize: 1, dark: 1, envAnim: true,
       // 사운드
       master: 0.8, bgm: 0.6, sfx: 0.8, amb: 0.6, weather: 0.5, muteAll: false, muteBgm: false,
       // 조작 (null = 기본값)

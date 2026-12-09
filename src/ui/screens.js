@@ -10,9 +10,9 @@
   const OPTS = {
     screenMode: [['window', '창모드'], ['borderless', '전체 창모드'], ['fullscreen', '전체 화면']],
     resolution: [['1280x720', '1280×720'], ['1366x768', '1366×768'], ['1600x900', '1600×900'], ['1920x1080', '1920×1080']],
-    uiSize: [[0.85, '작게'], [1, '보통'], [1.15, '크게']],
+    uiSize: [[0.85, '작게'], [1, '보통'], [1.2, '크게']],
     dark: [[0.6, '약하게'], [0.8, '조금 약하게'], [1, '보통'], [1.2, '진하게']],
-    shake: ONOFF, envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
+    envAnim: ONOFF, tooltips: ONOFF, prompts: ONOFF, saveNotice: ONOFF,
     muteAll: [[false, '끔'], [true, '켬']], muteBgm: [[false, '끔'], [true, '켬']], reduceFx: [[false, '끔'], [true, '켬']],
     textSpeed: [['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게'], ['instant', '즉시']],
     timeDisplay: [['24h', '24시간'], ['12h', '12시간'], ['off', '숨김']],
@@ -48,7 +48,7 @@
         + seg('uiSize', 'UI 크기')
         + `<div class="srow"><span class="lab">전체 화면 전환<small>Alt+Enter</small></span><div class="seg"><button data-act="fstoggle">${document.fullscreenElement ? '전체 화면 끄기' : '전체 화면 켜기'}</button></div></div>`
         + `<p class="note">출력: ${D ? `${Math.round(D.rect.width)}×${Math.round(D.rect.height)} · ${Number.isInteger(D.px) ? `${D.px}배 (정수 배율)` : `${D.px.toFixed(2)}배`} · Nearest` : ''}</p>`
-        + seg('dark', '조명 (밤의 어둠)') + seg('shake', '화면 흔들림') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
+        + seg('dark', '조명 (밤의 어둠)') + seg('envAnim', '환경 애니메이션', '비 · 안개 · 구름 · 먼지');
     } else if (setTab === 'sound') {
       const A = BB.Audio, cur = A && (A.nextId || (A.track && A.track.id));
       body = range('master', '전체 음량') + range('bgm', '배경음악') + range('sfx', '효과음') + range('amb', '환경음') + range('weather', '날씨 소리 (비)')
@@ -246,8 +246,8 @@
         body += `<p class="desc">일시정지 중 — 시간 · 손님 · NPC 가 모두 멈춰 있습니다. ${BB.Time.dateLabel()} ${BB.Time.clock()}</p>`;
       } else if (menuView === 'save' || menuView === 'load') {
         title = menuView === 'save' ? '저장하기' : '불러오기';
-        cls = 'wide'; body = slotScreen(menuView);
-      } else if (menuView === 'settings') { title = '설정'; cls = 'wide settings'; body = settingsHTML() + (menuFromGear ? '' : `<div class="foot"><button class="btn" data-act="view:main">일시정지 메뉴로</button></div>`); }
+        cls = 'slots'; body = slotScreen(menuView);
+      } else if (menuView === 'settings') { title = '설정'; cls = 'settings'; body = settingsHTML() + (menuFromGear ? '' : `<div class="foot"><button class="btn" data-act="view:main">일시정지 메뉴로</button></div>`); }
       el.innerHTML = `<div class="panel ${cls}"><header><h2>${esc(title)}</h2><button class="x" data-act="resume">닫기 ${esc(BB.Input.label('menu'))}</button></header><div class="${menuView === 'save' || menuView === 'load' ? 'body' : menuView === 'settings' ? 'list sets' : 'list'}">${body}</div></div>`;
       if (selSlot) { const f = el.querySelector('[data-act="doload"]'); f && f.focus(); }
     },
@@ -275,7 +275,7 @@
     titleSub(view) {
       if (view !== subView) selSlot = null;
       subView = view;
-      const box = $('t-sub'); box.hidden = !view; box.classList.toggle('settings', view === 'settings');
+      const box = $('t-sub'); box.hidden = !view; box.classList.toggle('settings', view === 'settings'); box.dataset.view = view || '';
       $('title').classList.toggle('sub', !!view);
       if (!view) return;
       let h = '';

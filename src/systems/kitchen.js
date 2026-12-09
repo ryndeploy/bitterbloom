@@ -123,7 +123,6 @@
       p.chops++; if (hit) p.clean++; BB.Bus.emit('sfx', 'chop');
       p.flash = hit ? 1 : -1; p.zone = this.newZone(); p.speed += 0.1;
       this.player.spr.anims.resume(); this.player.act('chop', 0.36, () => { if (this.prep) { this.player.play('chop'); this.player.spr.anims.pause(); } });
-      if (S.settings.shake && !S.settings.reduceFx) this.scene.cameras.main.shake(60, hit ? 0.0015 : 0.003);
       S.addFatigue(0.3);
       if (p.chops >= p.need) {
         const q = p.clean >= 4 ? 2 : 1;

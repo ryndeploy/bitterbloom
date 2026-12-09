@@ -24,7 +24,9 @@ button { font: inherit; color: inherit; }
   box-shadow: inset 0 0 0 1px var(--w3), inset 0 0 0 2px var(--w0), inset 0 0 0 3px rgba(200,162,90,.22), 0 .3em 0 rgba(0,0,0,.35); }
 .panel { border: calc(7px * var(--z, 2)) solid transparent; border-image: var(--sk-panel) 7 fill / calc(7px * var(--z, 2)) stretch; image-rendering: pixelated; background: none; }
 .panel { position: relative; width: min(32em, 94%); max-height: 88%; overflow: auto; padding: .8em 1em; scrollbar-width: thin; scrollbar-color: var(--w4) var(--n1); }
-.panel.wide { width: min(46em, 96%); }
+.panel.wide { width: min(40em, 96%); }
+.panel.slots { width: min(38em, 94%); }
+.panel.settings { width: min(34em, 94%); }
 .panel header { display: flex; justify-content: space-between; align-items: center; gap: .5em; border-bottom: 1px solid var(--w2); padding-bottom: .35em; margin-bottom: .4em; }
 .panel h2 { margin: 0; font-size: 1.2em; color: var(--y3); font-weight: normal; letter-spacing: .03em; }
 .panel h2 em, .tabs em { display: none; }
@@ -188,10 +190,12 @@ button { font: inherit; color: inherit; }
 #t-menu .btn:disabled { color: #56607a; box-shadow: inset calc(var(--z, 2) * 2px) 0 0 #2a3550; background: linear-gradient(90deg, rgba(12, 20, 40, .6) 0, rgba(12, 20, 40, 0) 90%); }
 #zoomtip { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); padding: .2em .8em; color: var(--c2); background: rgba(8, 11, 22, .8); border: 1px solid var(--w3); font-size: 1.1em; opacity: 0; pointer-events: none; transition: opacity .2s; }
 #zoomtip.on { opacity: 1; }
-#t-sub { font-size: .88em; position: absolute; left: 31%; top: 23%; width: 62%; max-height: 76%; overflow-x: hidden; overflow-y: auto; }
+#t-sub { font-size: .8em; position: absolute; left: 33%; top: 27%; width: min(38em, 62%); max-height: 69%; overflow-x: hidden; overflow-y: auto; }
+/* 타이틀 하위 창: 가로로 길지 않게 내용별 최대 폭 */
+#t-sub[data-view="credits"] { width: min(27em, 60%); }
+#t-sub[data-view="load"] { width: min(38em, 62%); }
 #title footer { position: absolute; right: 1.2em; bottom: .7em; color: var(--c0); font-size: .85em; text-shadow: 1px 1px 0 var(--o); }
 .credits p { margin: .2em 0 .5em; line-height: 1.5; color: var(--c1); }
-@media (max-aspect-ratio: 4/3) { #t-sub { left: 3%; width: 94%; z-index: 5; } }
 #ui.titling #hud, #ui.titling #bag, #ui.titling #gear, #ui.titling #prompt { display: none; }
 .sv.blank .si { grid-row: 1 / 3; grid-column: 2; align-self: center; }
 
@@ -210,13 +214,13 @@ button { font: inherit; color: inherit; }
 #ui.tiny #title { font-size: 1.12em; }
 #ui.tiny #title { padding-top: 5%; }
 #ui.tiny #t-menu { margin-top: 1.6em; width: 13em; }
-#ui.tiny #t-sub { left: 30%; top: 20%; width: 67%; max-height: 76%; }
+#ui.tiny #t-sub { left: 32%; top: 25%; max-height: 72%; }
 #ui.tiny .sv { height: 5em; }
 
 /* 설정 창: 탭을 바꿔도 크기가 변하지 않는 고정 크기 + 내용만 스크롤 */
 #ui { word-break: keep-all; overflow-wrap: break-word; }
 .panel.settings, #t-sub.settings { display: flex; flex-direction: column; height: min(36em, 88%); overflow: hidden; }
-#t-sub.settings { height: 76%; }
+#t-sub.settings { height: 69%; }
 .sets { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .sets .sbody { overflow-y: auto; flex: 1; min-height: 0; padding-right: .4em; scrollbar-width: thin; scrollbar-color: var(--w4) var(--n1); }
 .sets .tabs { flex-wrap: nowrap; flex: none; }
