@@ -88,7 +88,7 @@ def frame(base, side, i, n=8, stride=3.0, lift=2.0, bob=1):
     return o
 if __name__ == '__main__':
     BG = (58, 62, 74, 255)
-    bl = Image.open('rdc_bl.png').convert('RGBA'); br = Image.open('rdc_br.png').convert('RGBA')
+    bl = Image.open('base_bl.png').convert('RGBA'); br = Image.open('base_br.png').convert('RGBA')
     fl = [frame(bl, 'L', i) for i in range(8)]; fr = [frame(br, 'R', i) for i in range(8)]
     H = Image.open('/home/user/bitterbloom/assets/sprites/player/hero0.png').convert('RGBA')
     W = Image.open('/home/user/bitterbloom/assets/sprites/player/hero0_walk.png').convert('RGBA')
