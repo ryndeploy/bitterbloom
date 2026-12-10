@@ -22,6 +22,17 @@ def redot(img, box, rows=64, cx=24, foot=67, ox=0, oy=0):
     s = (y1 - y0 + 1) / rows
     tw, th = round(w / s), round(h / s)
     cp = crop.load()
+    # 배경: 가장자리에서 시작해 배경색과 비슷한 칸만 채워 나감 (윤곽 안쪽의 어두운 셔츠는 배경이 아님)
+    bgm = set(); st = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    def nearbg(c): return sum(abs(a - b) for a, b in zip(c, BG)) <= 24
+    st = [q for q in st if nearbg(cp[q])]; bgm.update(st)
+    while st:
+        x, y = st.pop()
+        for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)):
+            q = (x + dx, y + dy)
+            if 0 <= q[0] < w and 0 <= q[1] < h and q not in bgm and nearbg(cp[q]):
+                bgm.add(q); st.append(q)
+    def isfg(x, y): return (x, y) not in bgm
     out = Image.new('RGBA', (48, 72), (0, 0, 0, 0)); op = out.load()
     # 셀마다: 전경 비율로 투명 판정, 전경 픽셀의 중앙값 색
     cells = {}
@@ -30,10 +41,10 @@ def redot(img, box, rows=64, cx=24, foot=67, ox=0, oy=0):
             xs = range(int(tx * s), min(w, int((tx + 1) * s)))
             ys = range(int(ty * s), min(h, int((ty + 1) * s)))
             px = [cp[x, y] for y in ys for x in xs]
-            f = [c for c in px if fg(c)]
+            f = [cp[x, y] for y in ys for x in xs if isfg(x, y)]
             if len(f) < len(px) * 0.45: continue
             # 셀 가운데 쪽 픽셀을 더 믿음
-            inner = [cp[x, y] for y in ys[1:-1] for x in xs[1:-1] if fg(cp[x, y])] or f
+            inner = [cp[x, y] for y in ys[1:-1] for x in xs[1:-1] if isfg(x, y)] or f
             inner.sort(key=lambda c: sum(c))
             m = inner[len(inner) // 2]
             cells[(tx, ty)] = near(m)
