@@ -24,7 +24,8 @@ def texture(src, x, y, x0, x1):
     for dy in (8, 9, 7, 10, 6):
         c = src[x, y - dy] if src else None
         if c and c[3] and c[:3] in NAME and NAME[c[:3]] in 'HLlMDE': k = NAME[c[:3]]; break
-    steps = (1 if y >= 24 else 0) + (1 if y >= 26 else 0) + (1 if min(x - x0, x1 - x) <= 1 else 0)
+    # 목덜미 가운데는 밝은 은발이 이어지고, 가장자리와 맨 아랫줄만 어둡게 (가운데가 구멍처럼 보이지 않게)
+    steps = (1 if y >= 26 else 0) + (1 if min(x - x0, x1 - x) <= 1 else 0) + (1 if y >= 28 else 0)
     for _ in range(steps): k = DARKER[k]
     return k
 
