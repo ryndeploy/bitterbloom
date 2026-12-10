@@ -62,6 +62,7 @@ def drop_lines(o, n_rows=4, n_cols=2, gap=8, keep_rows=(), keep_cols=()):
     row = lambda y: [p[x, y] for x in range(48)]
     col = lambda x: [p[x, y] for y in range(72)]
     def pick(lines, get, n, keep):
+        if n <= 0: return set()
         c = sorted((_cost(get(a), get(b)), b) for a, b in zip(lines, lines[1:]) if b not in keep and b != lines[-1])
         out = []
         for _, b in c:
