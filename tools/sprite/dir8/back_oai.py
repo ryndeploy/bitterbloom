@@ -1,6 +1,6 @@
 # 후면 좌·우 대각선 정지 원화: OpenAI 그림(oai/back_left_gen.png)을 48×72 원작 격자로 옮긴 뒤 정리
 # 후면 우 대각선은 원작 규칙(앞 우 대각선 = 앞 좌 대각선 좌우 반전)과 같게 좌우 반전으로 만듦
-# 실행: python3 tools/sprite/dir8/back_oai.py  (저장소 최상위에서)
+# 실행: python3 tools/sprite/dir8/back_oai.py  (저장소 최상위에서, 이전 방식은 뒤에 resample)
 import sys
 from collections import Counter
 from PIL import Image
@@ -76,20 +76,32 @@ def close_inward(o, y_from=19):
     for x, y in ch: p[x, y] = (24, 18, 30, 255)
     return o
 
-if __name__ == '__main__':
+def build_native():
+    # 현재 방식(사용자 선택): OpenAI 그림을 그 그림의 픽셀 칸 그대로 읽고(축소 재샘플링 없음),
+    # 원작 키·머리 폭에 맞추려고 옆 줄과 거의 같은 줄 4개·열 2개만 통째로 뺀 뒤, 끊긴 외곽선 계단만 이음
+    from oai_native import native, drop_lines
+    o = native('tools/sprite/dir8/oai/back_left_gen.png'); p = o.load()
+    ys = [y for y in range(72) if any(p[x, y][3] for x in range(48))]
+    xs = [x for x in range(48) if any(p[x, y][3] for y in range(72))]
+    o, dr, dc = drop_lines(o, keep_rows=set(ys[:4] + ys[-6:]), keep_cols=set(xs[:5] + xs[-5:]), gap=5)
+    print('뺀 줄', dr, '뺀 열', dc)
+    return to_foot(fix_outline(o))
+
+def build_resample():
+    # 이전 방식(보관용): 63줄 배율로 다시 샘플링 후 테두리 정리
     o = redot('tools/sprite/dir8/oai/back_left_gen.png')
     o = drop_specks(o)
     o, n = clean_specks(o)
     o = soften_apron_edge(o)
-    # 턱선 바깥의 회청색 두 칸(대각선으로 붙어 있어 위 규칙에 안 걸림) → 외곽선
     q = o.load(); q[16, 24] = (24, 18, 30, 255); q[17, 25] = (14, 15, 23, 255)
     o = fix_outline(o)
     o, t = tidy_edge(o)
-    o, t2 = smooth_silhouette(o); t += t2
+    o, t2 = smooth_silhouette(o)
     o = close_inward(o)
-    o, t3 = tidy_edge(o); t += t3
-    o = to_foot(fix_outline(close_inward(o)))
-    print('테두리 정리', t)
+    o, t3 = tidy_edge(o)
+    return to_foot(fix_outline(close_inward(o)))
+
+if __name__ == '__main__':
+    o = build_resample() if 'resample' in sys.argv else build_native()
     o.save('tools/sprite/dir8/out/still_6_back_left.png')
     o.transpose(Image.FLIP_LEFT_RIGHT).save('tools/sprite/dir8/out/still_8_back_right.png')
-    print('정리한 점', n)
