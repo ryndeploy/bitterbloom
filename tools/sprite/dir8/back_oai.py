@@ -34,6 +34,48 @@ def soften_apron_edge(o, x=16, rows=range(48, 56)):
         if p[x, y][3] and c in DARKER: p[x, y] = DARKER[c] + (255,)
     return o
 
+N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+def tidy_edge(o, hair_until=19, rounds=3):
+    # 테두리 정리: 몸·팔·발에서 1칸만 붙어 튀어나온 점은 지우고, 3면이 막힌 홈은 외곽선으로 메움
+    # 머리카락 끝(hair_until 행 위)의 뾰족한 돌기는 원작에도 있는 모양이라 남김
+    p = o.load(); w, h = o.size; n = 0
+    op = lambda x, y: 0 <= x < w and 0 <= y < h and p[x, y][3] > 0
+    for _ in range(rounds):
+        cut = [(x, y) for y in range(hair_until, h) for x in range(w) if op(x, y) and sum(op(x+dx, y+dy) for dx, dy in N4) <= 1]
+        fill = [(x, y) for y in range(h) for x in range(w) if not op(x, y) and sum(op(x+dx, y+dy) for dx, dy in N4) >= 3]
+        if not cut and not fill: break
+        for x, y in cut: p[x, y] = (0, 0, 0, 0)
+        for x, y in fill: p[x, y] = (24, 18, 30, 255)
+        n += len(cut) + len(fill)
+    return o, n
+
+def smooth_silhouette(o, y_from=19, rounds=2):
+    # 몸 실루엣을 3×3 다수결로 다듬어 계단식으로 튀어나온 점선을 없앰
+    # 새로 채워지는 칸은 외곽선 색, 빠지는 칸은 투명. 머리카락(y_from 위)은 그대로 둠
+    p = o.load(); w, h = o.size; n = 0
+    for _ in range(rounds):
+        op = [[p[x, y][3] > 0 for x in range(w)] for y in range(h)]
+        ch = []
+        for y in range(y_from, h - 1):
+            for x in range(1, w - 1):
+                k = sum(op[y+dy][x+dx] for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+                if op[y][x] and k <= 3: ch.append((x, y, (0, 0, 0, 0)))
+                elif not op[y][x] and k >= 6: ch.append((x, y, (24, 18, 30, 255)))
+        for x, y, c in ch: p[x, y] = c
+        n += len(ch)
+        if not ch: break
+    return o, n
+
+def close_inward(o, y_from=19):
+    # 테두리에 드러난 밝은 회색(셔츠·바지) 칸은 바깥에 외곽선을 덧대지 않고 그 칸을 외곽선으로 바꿈
+    # (바깥에 덧대면 지운 돌기가 다시 생김)
+    p = o.load(); w, h = o.size
+    op = lambda x, y: 0 <= x < w and 0 <= y < h and p[x, y][3] > 0
+    ch = [(x, y) for y in range(y_from, h) for x in range(w)
+          if op(x, y) and sum(p[x, y][:3]) > 120 and greyish(p[x, y]) and any(not op(x+dx, y+dy) for dx, dy in N4)]
+    for x, y in ch: p[x, y] = (24, 18, 30, 255)
+    return o
+
 if __name__ == '__main__':
     o = redot('tools/sprite/dir8/oai/back_left_gen.png')
     o = drop_specks(o)
@@ -41,7 +83,13 @@ if __name__ == '__main__':
     o = soften_apron_edge(o)
     # 턱선 바깥의 회청색 두 칸(대각선으로 붙어 있어 위 규칙에 안 걸림) → 외곽선
     q = o.load(); q[16, 24] = (24, 18, 30, 255); q[17, 25] = (14, 15, 23, 255)
-    o = to_foot(fix_outline(o))
+    o = fix_outline(o)
+    o, t = tidy_edge(o)
+    o, t2 = smooth_silhouette(o); t += t2
+    o = close_inward(o)
+    o, t3 = tidy_edge(o); t += t3
+    o = to_foot(fix_outline(close_inward(o)))
+    print('테두리 정리', t)
     o.save('tools/sprite/dir8/out/still_6_back_left.png')
     o.transpose(Image.FLIP_LEFT_RIGHT).save('tools/sprite/dir8/out/still_8_back_right.png')
     print('정리한 점', n)
