@@ -9,8 +9,8 @@
   // 실제 화면 속도 ÷ 주기 거리 = 초당 주기 → 6프레임 애니(기준 초당 1주기)의 timeScale
   const CYCLE_PX = { walk: { side: 84, vert: 44 }, run: { side: 120, vert: 64 }, carrywalk: { side: 80, vert: 42 } };   // 걷기 약 3.3걸음/초 · 달리기 약 4.2걸음/초
 
-  // 화면 이동 방향 → 바라보는 방향 (옆으로 크게 움직이면서 위쪽이면 뒤 대각선)
-  BB.dirFromScreen = (dx, dy) => Math.abs(dx) > Math.abs(dy) * 1.2 ? (dy < -0.5 ? (dx < 0 ? 'upleft' : 'upright') : dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  // 화면 이동 방향 → 바라보는 방향 (원래 도트 4방향: 앞·뒤·앞 대각선). 뒤 대각선은 WASD 대각선 입력에서만 쓴다
+  BB.dirFromScreen = (dx, dy) => Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
 
   class Actor {
     constructor(scene, key, u, v, dir = 'down') {
