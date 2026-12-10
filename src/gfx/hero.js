@@ -16,6 +16,24 @@
     for (const [k, uri] of Object.entries(BB.PORTRAITS || {})) scene.load.image('portrait_' + k, uri);   // 80×80 초상화
   };
 
+  // 뒤 대각선(upleft·upright) 애니메이션
+  // 대각선 원화가 있으면: 서기·걷기·달리기 = 대각선 원화 (걷기·달리기는 [위,위,기본,기본]×2 로 1px 흔듦 — 2·6번이 두 발 모은 기본 자세)
+  //                      그 밖의 동작(요리·들기·앉기 등) = 뒷모습(up) 프레임
+  // 원화가 없으면: 모든 동작을 지금까지처럼 앞 대각선(left·right) 프레임으로
+  const BOB = [1, 1, 0, 0, 1, 1, 0, 0];
+  function addDiagAnims(scene, key, has, order) {
+    for (const [dir, side, fb] of [['upleft', 'L', 'left'], ['upright', 'R', 'right']]) {
+      for (const a of order) {
+        const k = `${key}_${a}_${dir}`; if (scene.anims.exists(k)) scene.anims.remove(k);
+        const base = scene.anims.get(`${key}_${a}_${has ? 'up' : fb}`); if (!base) continue;
+        let frames = base.frames.map(f => ({ key, frame: f.frame.name })), frameRate = base.frameRate;
+        if (has && a === 'idle') { frames = [{ key, frame: 'bd' + side + '0' }]; frameRate = 1; }
+        else if (has && (a === 'walk' || a === 'run')) { frames = BOB.map(b => ({ key, frame: 'bd' + side + b })); frameRate = base.frameRate * BOB.length / base.frames.length; }
+        scene.anims.create({ key: k, frames, frameRate, repeat: base.repeat });
+      }
+    }
+  }
+
   // 원본 시트 → 프레임이 나뉜 텍스처 + 동작 애니메이션
   function buildSheet(scene, key, src) {
     const ORDER = Object.keys(BB.ANIMS), total = BB.ANIM_TOTAL;
@@ -24,15 +42,20 @@
     const img = scene.textures.get(srcKey).getSourceImage();
     if (img.width !== FW * total || img.height !== FH * 4) console.warn('sprite sheet size', src, img.width, img.height);
     if (scene.textures.exists(key)) {
-      for (const a of ORDER) for (const dir of BB.DIRS) scene.anims.remove(`${key}_${a}_${dir}`);
+      for (const a of ORDER) for (const dir of [...BB.DIRS, 'upleft', 'upright']) scene.anims.remove(`${key}_${a}_${dir}`);
       scene.textures.remove(key);
     }
     // 걷기 전용 시트(_walk: 8프레임 × walk·run·carrywalk)가 있으면 오른쪽에 붙여 그 동작만 바꿔 쓴다
     const wKey = srcKey + '_walk', wimg = scene.textures.exists(wKey) ? scene.textures.get(wKey).getSourceImage() : null;
+    // 뒤 대각선 정지 원화(_bdiag: 뒤 왼쪽·뒤 오른쪽)가 있으면 아래 줄에 붙이고, 걷기용으로 1px 올라간 칸도 만든다 (4프레임 걷기 전까지 임시)
+    const bKey = srcKey + '_bdiag', bimg = scene.textures.exists(bKey) ? scene.textures.get(bKey).getSourceImage() : null;
     const tex = scene.textures.addCanvas(key, (() => {
-      const c = document.createElement('canvas'); c.width = img.width + (wimg ? wimg.width : 0); c.height = img.height;
-      const g = c.getContext('2d'); g.drawImage(img, 0, 0); if (wimg) g.drawImage(wimg, img.width, 0); return c;
+      const c = document.createElement('canvas'); c.width = Math.max(img.width + (wimg ? wimg.width : 0), 4 * FW); c.height = img.height + (bimg ? FH : 0);
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0); if (wimg) g.drawImage(wimg, img.width, 0);
+      if (bimg) for (let s = 0; s < 2; s++) for (let b = 0; b < 2; b++) g.drawImage(bimg, s * FW, 0, FW, FH, (s * 2 + b) * FW, img.height - b, FW, FH);
+      return c;
     })());
+    if (bimg) ['bdL0', 'bdL1', 'bdR0', 'bdR1'].forEach((n, i) => tex.add(n, 0, i * FW, img.height, FW, FH));
     for (let d = 0; d < 4; d++) for (let f = 0; f < total; f++) tex.add(d * total + f, 0, f * FW, d * FH, FW, FH);
     // 걷기 시트 프레임 수는 시트마다 다를 수 있다 (주인공 6 · 다른 캐릭터 8): 폭 ÷ (48 × 3동작)
     const WN = wimg ? Math.round(wimg.width / FW / 3) : BB.WALK_FRAMES, WALK6 = { walk: 0, run: WN, carrywalk: 2 * WN }, W0 = 4 * total;
@@ -48,6 +71,7 @@
         s += n;
       }
     });
+    addDiagAnims(scene, key, !!bimg, ORDER);
     BB.CharFrame[key + '_walk6'] = !!wimg;
     BB.CharFrame[key] = { w: FW, h: FH, ox: 0.5, oy: (FOOT + 0.5) / FH, head: FOOT - 2 };
     if (BB.ASSET_MANIFEST) BB.ASSET_MANIFEST.textures[key] = { kind: 'character', w: img.width, h: img.height };

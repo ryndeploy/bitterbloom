@@ -4,7 +4,7 @@
   --c1:#e3dac6; --c0:#a59b86; --c2:#f4eee0; --ink:#1e1812; --y2:#c8a25a; --y3:#ecd9a0; --r2:#7a2a22; --r3:#a8463a; --m3:#7a9040; --t3:#4a8576; --t2:#2c5a55;
   --g0:#6e3a30; --g1:#6f6a5c; --g2:#4a9a82; --g3:#d8b060; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #050605; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: #050605; overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 폰 브라우저가 작은 글자를 멋대로 키우지 않게 */
 body { color: var(--c1); -webkit-font-smoothing: none; }
 #game { position: fixed; inset: 0; }
 #game canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }

@@ -91,7 +91,7 @@
       let t;
       const [w, h] = this.size();
       if (this.mouse) { const wp = ptr.positionToCamera(sc.cameras.main), r = BB.Iso.toTile(wp.x, wp.y); t = { x: Math.floor(r.u - (w - 1) / 2), y: Math.floor(r.v - (h - 1) / 2) }; }
-      else { const p = sc.player, f = { down: [0.7, 0.7], up: [-0.7, -0.7], left: [-0.7, 0.7], right: [0.7, -0.7] }[p.dir]; t = { x: Math.floor(p.u + f[0]), y: Math.floor(p.v + f[1]) }; }
+      else { const p = sc.player, f = { down: [0.7, 0.7], up: [-0.7, -0.7], left: [-0.7, 0.7], right: [0.7, -0.7], upleft: [-0.9, 0], upright: [0, -0.9] }[p.dir] || [0.7, 0.7]; t = { x: Math.floor(p.u + f[0]), y: Math.floor(p.v + f[1]) }; }
       this.tile = t;
       this.autoFace(t.x, t.y);
       const c = BB.Iso.toScreen(t.x + w / 2, t.y + h / 2), ok = this.valid(t.x, t.y);

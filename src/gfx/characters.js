@@ -209,7 +209,8 @@
     BB.CharFrame[key + '_walk6'] = true;
   };
   BB.drawCharFrame = drawFrame; // 디버그·미리보기용
-  BB.frameOf = (anim, dir, i = 0) => BB.DIRS.indexOf(dir) * total + START[anim] + i;
+  BB.DIR_BASE = { upleft: 'up', upright: 'up' };   // 뒤 대각선: 시트 행이 따로 없으므로 첫 프레임 번호는 뒷모습 행으로
+  BB.frameOf = (anim, dir, i = 0) => BB.DIRS.indexOf(BB.DIR_BASE[dir] || dir) * total + START[anim] + i;
 
   const skins = [['#e3b48f', '#b98466'], ['#c99272', '#96624a'], ['#9fb39a', '#6f8670'], ['#b7b0c8', '#857c99'], ['#e0c7a8', '#b39272']];
   const base = { skin: '#e8b996', skinLo: '#b9876a', blush: '#d98a7a', hair: C.w1, hairHi: C.w2, pants: C.w1, pantsLo: C.w0, boot: C.o };

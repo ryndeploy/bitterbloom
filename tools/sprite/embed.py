@@ -8,6 +8,9 @@ SHEETS=[('hero0','player/hero0'),('hero1','player/hero1'),('hero2','player/hero2
         ('npc_merchant','npc/npc_merchant'),('npc_woman','npc/npc_woman'),('npc_elder','npc/npc_elder'),
         ('staff_navy_walk','staff/staff_navy_walk'),('staff_brown_walk','staff/staff_brown_walk'),
         ('npc_merchant_walk','npc/npc_merchant_walk'),('npc_woman_walk','npc/npc_woman_walk'),('npc_elder_walk','npc/npc_elder_walk')]
+# 뒤 대각선 정지 원화(96×72: 뒤 왼쪽 · 뒤 오른쪽) — 승인된 캐릭터만 파일이 있음
+for k,p in list(SHEETS):
+    if not k.endswith('_walk') and os.path.exists(os.path.join(R,'assets/sprites/'+p+'_bdiag.png')): SHEETS.append((k+'_bdiag',p+'_bdiag'))
 PORTRAITS=['hero','merchant','woman','elder']
 def uri(p): return 'data:image/png;base64,'+base64.b64encode(open(os.path.join(R,p),'rb').read()).decode()
 L=['// 자동 생성 (tools/sprite/embed.py) — 48×72 캐릭터 시트·80×80 초상화를 data URI 로 담아 file:// 에서도 불러온다','BB.SPRITE_SHEETS = {']

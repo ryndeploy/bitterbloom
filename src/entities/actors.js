@@ -1,11 +1,16 @@
 // 플레이어 · 경로 이동 NPC
 (function () {
-  const OPP = { left: 'right', right: 'left', up: 'down', down: 'up' };
-  const VIA = { left: 'down', right: 'down', up: 'left', down: 'right' }; // 반대 방향 전환 시 거쳐 가는 방향
+  const OPP = { left: 'right', right: 'left', up: 'down', down: 'up', upleft: 'right', upright: 'left' };
+  const VIA = { left: 'down', right: 'down', up: 'left', down: 'right', upleft: 'up', upright: 'up' }; // 반대 방향 전환 시 거쳐 가는 방향
+  const DIAG_FB = { upleft: 'left', upright: 'right' };
+  const PART = { upleft: ['up', 'left'], upright: ['up', 'right'] };   // 대각선을 이루는 두 방향   // 대각선 애니가 없는 캐릭터(절차 생성 손님 등)는 앞 대각선으로
 
   // 걸음 주기(두 걸음)당 화면 이동 거리(px): 옆모습은 보폭이 크게 보이고, 앞/뒷모습은 화면상 이동이 짧다.
   // 실제 화면 속도 ÷ 주기 거리 = 초당 주기 → 6프레임 애니(기준 초당 1주기)의 timeScale
   const CYCLE_PX = { walk: { side: 84, vert: 44 }, run: { side: 120, vert: 64 }, carrywalk: { side: 80, vert: 42 } };   // 걷기 약 3.3걸음/초 · 달리기 약 4.2걸음/초
+
+  // 화면 이동 방향 → 바라보는 방향 (옆으로 크게 움직이면서 위쪽이면 뒤 대각선)
+  BB.dirFromScreen = (dx, dy) => Math.abs(dx) > Math.abs(dy) * 1.2 ? (dy < -0.5 ? (dx < 0 ? 'upleft' : 'upright') : dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
 
   class Actor {
     constructor(scene, key, u, v, dir = 'down') {
@@ -16,7 +21,8 @@
       this.sync();
     }
     play(name, timeScale = 1) {
-      const k = `${this.key}_${name}_${this.dir}`;
+      let k = `${this.key}_${name}_${this.dir}`;
+      if (DIAG_FB[this.dir] && !this.scene.anims.exists(k)) k = `${this.key}_${name}_${DIAG_FB[this.dir]}`;
       if (this.spr.anims.isPaused) this.spr.anims.resume();
       if (this.spr.anims.currentAnim?.key !== k) {
         // 이동 중 방향 전환: 같은 걷기 동작이면 발 위치(프레임 순서)를 이어서 재생해 발이 튀지 않게
@@ -31,7 +37,7 @@
     faceTo(u, v) {
       const dx = (u - this.u - (v - this.v)) * 32, dy = (u - this.u + (v - this.v)) * 16;
       if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-      this.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+      this.dir = BB.dirFromScreen(dx, dy);
     }
     sync() {
       const p = BB.Iso.toScreen(this.u, this.v);
@@ -46,7 +52,7 @@
     stepRate(anim, du, dv, dt) {
       if (!BB.CharFrame[this.key + '_walk6']) return Math.hypot(du, dv) / dt / 2.6;
       const px = Math.hypot((du - dv) * 32, (du + dv) * 16) / Math.max(dt, 1e-3);
-      const c = CYCLE_PX[anim] || CYCLE_PX.walk, side = this.dir === 'left' || this.dir === 'right';
+      const c = CYCLE_PX[anim] || CYCLE_PX.walk, side = this.dir !== 'up' && this.dir !== 'down';
       return Math.max(0.6, Math.min(3.2, px / (side ? c.side : c.vert)));
     }
     moveAnim(anim, du, dv, dt) {
@@ -107,7 +113,10 @@
       const carry = S.carrying();
       if (!moving) { this.stopAnim(carry ? 'carry' : 'idle', dt); this.sync(); return; }
       // 방향 전환: 정반대로 돌 때는 옆 방향을 잠깐 거쳐 자연스럽게 돈다
-      const want = sx < 0 ? 'left' : sx > 0 ? 'right' : sy < 0 ? 'up' : 'down';
+      // 위쪽 대각선(위+왼쪽·위+오른쪽)은 뒤 대각선 모습
+      let want = sy < 0 && sx ? (sx < 0 ? 'upleft' : 'upright') : sx < 0 ? 'left' : sx > 0 ? 'right' : sy < 0 ? 'up' : 'down';
+      // 대각선에서 두 키를 떼는 순간이 조금 어긋나 한쪽 키만 잠깐 남아도 방향이 튀지 않게: 0.1초 동안은 대각선 유지
+      if (PART[this.dir] && PART[this.dir].includes(want)) { this.diagT = (this.diagT || 0) + dt; if (this.diagT < 0.1) want = this.dir; } else this.diagT = 0;
       if (want !== this.wantDir) { this.wantDir = want; if (OPP[this.dir] === want) { this.dir = VIA[want]; this.turnT = 0.07; } }
       if (this.turnT > 0) this.turnT -= dt; else this.dir = want;
       const tired = S.data.fatigue >= 75, running = I.isDown('run') && S.data.fatigue < 95 && !carry;

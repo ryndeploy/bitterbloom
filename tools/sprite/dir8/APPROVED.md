@@ -9,3 +9,9 @@
   4. 뒤 오른쪽 = 뒤 왼쪽 좌우 반전
 - 측면(still_4, still_5)은 이번 범위에서 제외
 - 게임 적용은 아직 안 함 (걷기 4프레임 → 앉기 → 게임 적용 순서로 각 단계 승인 후 진행)
+
+## 2026-12-10 승인: 주인공 뒤 왼쪽·뒤 오른쪽 머리 볼륨 수정본
+- out/still_6_back_left.png, out/still_8_back_right.png (oai/hero_bh_gen2 → back_oai.py 기본 build_bighead)
+- hero1·hero2 대각선은 hero0과 같음 (원작 뒷모습도 세 캐릭터가 같음)
+- 정후면(뒤)은 원작 그대로 유지 (사용자 결정). back_head.py 와 out/sheets/ 의 수정 시트는 쓰지 않음
+- 게임 적용: assets/sprites/player/hero{0,1,2}_bdiag.png (96×72), 걷기는 정지 원화 1px 흔들기(임시, 4프레임 걷기 전까지)

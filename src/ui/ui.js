@@ -43,11 +43,13 @@
       const ui = $('ui'), R = (BB.Display && BB.Display.rect) || cv.getBoundingClientRect();
       // UI 는 월드와 다른 레이어: 카메라 줌과 상관없이 출력 영역 크기(세로 540 = 1배) × UI 크기 설정으로 정한다
       // 기본 글자 = 세로 540 기준 6px (작은 창에서도 11px 아래로 내려가지 않음) × UI 크기 설정 (작게·보통·크게가 항상 다르게 보이도록 최소값 뒤에 곱한다)
-      const scr = R.height / 540, fs = Math.round(Math.max(11, 6 * scr)), zoom = fs / 6;   // UI 크기는 '보통' 고정
+      // 화면 높이 900 이상(컴퓨터): 지금처럼 세로 540 기준 6px, 최소 11px
+      // 900 미만(폰·작은 창): 컴퓨터 900 화면과 같은 비율로 그대로 줄인다 (최소 11px 고정 때문에 폰에서 UI가 화면을 꽉 채우던 문제)
+      const scr = R.height / 540, fs = R.height >= 900 ? Math.round(Math.max(11, 6 * scr)) : R.height * 11 / 900, zoom = fs / 6;   // UI 크기는 '보통' 고정
       Object.assign(ui.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
       const r = { width: R.width, zoom };
       ui.style.fontSize = fs + 'px';
-      ui.classList.toggle('small', fs < 12); ui.classList.toggle('tiny', r.width < 900);
+      ui.classList.toggle('small', fs < 12); ui.classList.toggle('tiny', false);   // 폰에서도 컴퓨터와 같은 배치 (좁은 화면 전용 배치 끔)
       // 16×16 아이콘은 실제 픽셀 기준 정수배로만 표시 (흐림·들쭉날쭉한 점 방지)
       const dpr = window.devicePixelRatio || 1, ico = (em) => (16 * Math.max(1, Math.round((fs * em * dpr) / 16))) / dpr + 'px';
       const z = zoom;
