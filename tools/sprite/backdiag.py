@@ -1,169 +1,131 @@
 """뒤 대각선(3/4 뒷모습) 프레임 생성기.
 
-쿼터뷰에서 왼쪽 위를 보는 캐릭터(ul)의 실루엣은 오른쪽 아래를 보는 모습(dr)을 좌우 반전한 것과 같고,
-그건 곧 지금 시트의 '왼쪽'(dl, 앞 대각선) 프레임 실루엣과 같다. 그래서 dl 프레임을 그대로 가져와
-  1) 얼굴(피부 + 눈·입)을 뒷머리로 덮고, 머리띠를 뒤통수까지 이어 매듭을 단다
-  2) 앞치마 앞판을 셔츠·바지 색으로 바꾸고, 어깨끈 · 허리끈 리본 · 바지 가운데 솔기를 그린다
-오른쪽 위(ur)는 ul 을 좌우 반전해서 만든다.
+원래 시트의 뒷모습(up) 프레임을 3/4 로 돌려 '왼쪽 위를 보는' 프레임(ul)을 만든다. 오른쪽 위(ur)는 좌우 반전.
+  - 가로 비틀기: 등 중앙(척추·리본·머리띠 매듭)이 오른쪽으로 비켜 보이게, 몸 왼쪽은 넓게 · 오른쪽은 좁게
+  - 고개를 왼쪽으로 1px, 먼 쪽(오른쪽) 귀는 지우고, 먼 쪽 다리는 1px 위로
+  - 매듭 오른쪽 아래로 머리띠 꼬리 두 가닥, 뒤통수 아래 외톨이 밝은 점 정리, 외곽선 다시 두르기
 """
+import math
 from PIL import Image
 
+OUT = (1, 1, 1)
 
-def H(x, y, s=0):
-    n = (x * 374761393 + y * 668265263 + s * 2147483647) & 0xFFFFFFFF
-    n = (n ^ (n >> 13)) * 1274126177 & 0xFFFFFFFF
-    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+def is_outline(p):
+    return p[3] > 0 and sum(p[:3]) < 40
 
+def warp_row(src, y, cx, W, delta, out, yoff=0):
+    """한 행을 가로로 비틀어 등 중앙(cx)이 오른쪽으로 delta*W 만큼 비켜 보이게 (왼쪽은 넓게, 오른쪽은 좁게)"""
+    w = src.width
+    gam = math.log(0.5) / math.log((1 + delta) / 2)
+    sp = src.load(); op = out.load()
+    for x in range(w):
+        d = (x + 0.5 - cx) / W
+        if d < -1: s = d - delta * 0.0 - (0)   # 왼쪽 바깥: 그대로 (왼쪽 끝이 -1 → -1)
+        elif d > 1: s = d
+        else: s = ((d + 1) / 2) ** gam * 2 - 1
+        sx = int(math.floor(cx + s * W))
+        if 0 <= sx < w:
+            q = sp[sx, y]
+            if q[3] > 0 and 0 <= y + yoff < src.height: op[x, y + yoff] = q
 
-# 캐릭터별 색 분류 (정확한 RGB)
-HERO = dict(
-    skin={(240, 197, 163), (225, 185, 154), (197, 149, 110), (161, 117, 79)},
-    hair={(248, 238, 225), (211, 199, 187), (219, 205, 191), (178, 160, 133), (159, 147, 139), (138, 122, 103), (122, 108, 94), (104, 92, 80)},
-    nape=[(211, 199, 187), (178, 160, 133), (159, 147, 139), (138, 122, 103), (122, 108, 94), (104, 92, 80)],
-    band={(25, 34, 66), (46, 52, 79), (62, 72, 107)},
-    band_ramp=[(62, 72, 107), (46, 52, 79), (25, 34, 66), (21, 23, 37)],
-    apron_map={(190, 161, 117): (76, 73, 85), (159, 130, 93): (68, 65, 76), (138, 122, 103): (62, 57, 64), (122, 108, 94): (41, 38, 48),
-               (104, 92, 80): (41, 38, 48), (90, 76, 69): (30, 28, 38)},
-    tie=[(190, 161, 117), (159, 130, 93), (104, 92, 80)],
-    seam=(30, 28, 38),
-    neck=[(197, 149, 110), (161, 117, 79)],
-)
-
-
-def rgb(p): return p[:3]
-
-
-def comps(mask):
-    seen, out = set(), []
-    for p0 in sorted(mask, key=lambda p: (p[1], p[0])):
-        if p0 in seen: continue
-        st, c = [p0], []
-        seen.add(p0)
-        while st:
-            a, b = st.pop(); c.append((a, b))
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                q = (a + dx, b + dy)
-                if q in mask and q not in seen: seen.add(q); st.append(q)
-        out.append(c)
+def reoutline(img):
+    """외곽선 픽셀을 지우고 1px 외곽선을 다시 두른다 (비틀며 생긴 겹 외곽선 정리)"""
+    w, h = img.size
+    p = img.load()
+    body = {(x, y) for y in range(h) for x in range(w) if p[x, y][3] > 0 and not is_outline(p[x, y])}
+    inner_dark = {(x, y) for y in range(h) for x in range(w) if is_outline(p[x, y]) and
+                  sum(((x + a, y + b) in body) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 3}
+    keep = body | inner_dark
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0)); o = out.load()
+    for (x, y) in keep: o[x, y] = p[x, y]
+    for y in range(h):
+        for x in range(w):
+            if (x, y) in keep: continue
+            if any((x + a, y + b) in keep for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): o[x, y] = OUT + (255,)
     return out
 
 
-def back_diag(fr, P=HERO, bshift=0, up=None, knot=0, sit=False):
-    """dl 프레임(48×72 RGBA) → ul 프레임"""
+
+NAVY = lambda p: p[3] > 0 and p[2] > p[0] + 12 and p[2] > 45 and sum(p[:3]) > 60
+SKIN = lambda p: p[3] > 0 and p[0] > 140 and p[0] - p[2] > 30 and p[0] < 245
+
+def rows_ext(fr):
+    w, h = fr.size; p = fr.load(); ext = {}
+    for y in range(h):
+        xs = [x for x in range(w) if p[x, y][3] > 0]
+        if xs: ext[y] = (xs[0], xs[-1])
+    return ext
+
+def neck_row(ext):
+    top = min(ext)
+    cand = [y for y in ext if top + 18 <= y <= top + 30]
+    return min(cand, key=lambda y: (ext[y][1] - ext[y][0], -y))
+
+def turn_back(fr, dh=0.35, db=0.22, head_shift=-1, far_leg_up=1, tails=True):
     w, h = fr.size
-    px = fr.load()
-    out = fr.copy(); o = out.load()
-    col = lambda x, y: rgb(px[x, y]) if 0 <= x < w and 0 <= y < h and px[x, y][3] > 0 else None
-    skin = {(x, y) for y in range(h) for x in range(w) if col(x, y) in P['skin']}
-    cs = [c for c in comps(skin) if len(c) > 12]
-    if not cs: return out
-    face = min(cs, key=lambda c: sum(p[1] for p in c) / len(c))      # 가장 위의 피부 덩어리 = 얼굴(+목)
-    fy0, fy1 = min(p[1] for p in face), max(p[1] for p in face)
-    rows = {}
-    for x, y in face: rows.setdefault(y, []).append(x)
-    fmask = set(face)                                                # 얼굴 안쪽의 눈·눈썹·입 픽셀도 얼굴로
-    for y, xs in rows.items():
-        for x in range(min(xs), max(xs) + 1):
-            c = col(x, y)
-            if c is not None and c not in P['hair'] and c not in P['band']: fmask.add((x, y))
-    fx0, fx1 = min(p[0] for p in fmask), max(p[0] for p in fmask)
-    neck_top = fy1 - 1
-    # 뒷머리: 그늘진 회갈색 — 세로 결 + 아래로 갈수록 어둡게
-    nape = P['nape']
-    for x, y in fmask:
-        if y >= neck_top:
-            o[x, y] = P['neck'][0 if y == neck_top else 1] + (255,); continue
-        t = (y - fy0) / max(1, neck_top - fy0)
-        k = int(t * (len(nape) - 1) + 0.3)
-        if H(x, 0, 11) > 0.62: k += 1
-        if H(x, y // 3, 5) > 0.85: k -= 1
-        o[x, y] = nape[max(0, min(k, len(nape) - 1))] + (255,)
-    # 머리띠: 옆머리 띠 높이에서 뒤통수를 가로질러, 오른쪽 매듭까지
-    hb = [(x, y) for y in range(max(0, fy0 - 12), fy1) for x in range(w) if col(x, y) in P['band'] and x < (fx0 + fx1) // 2]
-    if hb:
-        b0 = round(sum(p[1] for p in hb) / len(hb)) + bshift
+    src = fr.copy(); sp = src.load()
+    ext = rows_ext(src); top = min(ext); nk = neck_row(ext)
+    hc = sorted((ext[y][0] + ext[y][1]) / 2 for y in range(top + 4, nk))[(nk - top - 4) // 2]
+    bys = [y for y in ext if y > nk + 2]
+    bc = sorted((ext[y][0] + ext[y][1]) / 2 for y in bys)[len(bys) // 2]
+    # 오른쪽 귀(먼 쪽) 지우기: 머리 아래쪽 오른편 피부 → 왼쪽 이웃 색
+    for y in range(top + 14, nk + 1):
+        for x in range(int(hc) + 3, w):
+            if SKIN(sp[x, y]):
+                nb = next((sp[xx, y] for xx in range(x - 1, 0, -1) if sp[xx, y][3] > 0 and not SKIN(sp[xx, y])), (1, 1, 1, 255))
+                sp[x, y] = nb
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    hw = max((ext[y][1] - ext[y][0]) for y in range(top, nk)) / 2 + 0.5
+    bw = max((ext[y][1] - ext[y][0]) for y in bys) / 2 + 0.5
+    tmp = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    for y in range(h):
+        if y < top: continue
+        if y <= nk: warp_row(src, y, hc, hw, dh, tmp)
+        else: warp_row(src, y, bc, bw, db, tmp)
+    tp = tmp.load(); op = out.load()
+    # 고개를 왼쪽으로 살짝 (머리 행만 이동)
+    for y in range(h):
         for x in range(w):
-            d = 1 if x > (fx0 + fx1) // 2 + 2 else 0
-            for i in range(4):
-                y = b0 + d + i
-                c = col(x, y)
-                if (x, y) in fmask or c in P['hair'] or c in P['band']: o[x, y] = P['band_ramp'][i] + (255,)
-        R4 = dict(zip('TURQ', P['band_ramp']))
-        for j, r in enumerate(["UR", "TUR", "URQ", ".Q"]):          # 매듭
-            for i, ch in enumerate(r):
-                x, y = fx1 - 1 + i, b0 + j
-                if ch != '.' and col(x, y) is not None: o[x, y] = R4[ch] + (255,)
-    if up is not None: transplant_head(o, px, up, fy1, fx0, fx1, P, knot, w, h)
-    # 몸통: 앞치마 → 셔츠·바지
-    for y in range(fy1 + 1, h):
-        for x in range(w):
-            c = col(x, y)
-            if c in P['apron_map']: o[x, y] = P['apron_map'][c] + (255,)
-    cx, top = (fx0 + fx1) // 2 + 1, fy1 + 1
-    tie0, tie1, tied = P['tie']
-    for i in range(4):                                               # 어깨끈: X 자
-        for x, y in ((cx - 4 + i, top + 1 + i), (cx + 4 - i, top + 1 + i)):
-            if col(x, y) is not None and rgb(o[x, y]) not in P['skin']: o[x, y] = (tie1 if i else tie0) + (255,)
-    wy = top + (12 if sit else 16)                                   # 허리끈 + 리본 (앉으면 허리가 낮아 무릎 위를 가로지르지 않게 리본만)
-    xs = [x for x in range(w) if px[x, wy][3] > 0]
-    if xs and not sit:
-        for x in range(xs[0] + 1, xs[-1]):
-            if rgb(o[x, wy]) not in P['skin'] and sum(o[x, wy][:3]) > 20: o[x, wy] = tie1 + (255,)
-    if xs:
-        cmap = {'d': tie0, 'c': tie1, 'K': tied, 'b': tied}
-        for j, r in enumerate(["d.d.d", "ccKcc", ".c.c.", ".c.c.", ".b.b."]):
-            for i, ch in enumerate(r):
-                x, y = cx - 2 + i, wy - 1 + j
-                if ch != '.' and col(x, y) is not None: o[x, y] = cmap[ch] + (255,)
-    for y in range(h - 1, wy, -1):                                   # 바지 가운데 솔기
-        xs = [x for x in range(w) if px[x, y][3] > 0]
-        if not xs: continue
-        gaps = [x for x in range(xs[0], xs[-1]) if px[x, y][3] == 0]
-        if gaps:
-            gx = gaps[len(gaps) // 2]
-            for yy in range(y - 1, wy + 5, -1):
-                if col(gx, yy) is not None and rgb(o[gx, yy]) not in P['skin']: o[gx, yy] = P['seam'] + (255,)
-                else: break
-            break
-    return out
-
-
-def transplant_head(o, px, up, fy1, fx0, fx1, P, knot, w, h):
-    """머리 통째 교체: 뒷모습(up) 머리를 dl 머리 자리에 옮기고, 머리띠 매듭·꼬리를 knot 만큼 오른쪽으로 민다 (3/4 뒷모습)"""
-    u = up.load()
-    alive = lambda q: q[3] > 0
-    hy0 = min((y for y in range(h) for x in range(w) if alive(px[x, y])), default=0)
-    uy0 = min((y for y in range(h) for x in range(w) if alive(u[x, y])), default=0)
-    hb = fy1 - 2                                                     # 머리 마지막 행 (그 아래는 목·몸)
-    # dl 머리 가로 중심 (꼬리 제외: 얼굴 범위 기준) / 뒷모습 머리 가로 중심
-    dcx = (fx0 + fx1) / 2 + 2
-    ux = [x for y in range(uy0, uy0 + (hb - hy0)) for x in range(w) if alive(u[x, y])]
-    ucx = (min(ux) + max(ux)) / 2 if ux else w / 2
-    dx = round(dcx - ucx)
-    band = P['band'] | {(21, 23, 37), (22, 29, 55), (47, 53, 81), (66, 73, 101), (19, 21, 33)}
-    for y in range(hy0, hb + 1):                                     # dl 머리 지우기
-        for x in range(w): o[x, y] = (0, 0, 0, 0)
-    for y in range(hy0, hb + 1):
-        sy = y - hy0 + uy0
-        row = [u[x, sy] for x in range(w)]
-        for x in range(w):
-            q = row[x]
-            if not alive(q): continue
-            tx = x + dx
-            if 0 <= tx < w: o[tx, y] = q
-        # 매듭(머리띠 남색 덩어리, 머리 아래쪽)을 오른쪽으로: 원래 자리는 옆 머리색으로
-        if sy >= uy0 + 12:
-            nav = [x for x in range(w) if alive(row[x]) and row[x][:3] in band]
-            for x in sorted(nav, reverse=True):
-                tx = x + dx
-                hair = next((row[xx] for xx in range(x - 1, -1, -1) if alive(row[xx]) and row[xx][:3] not in band and sum(row[xx][:3]) > 150), None)
-                if hair and 0 <= tx < w: o[tx, y] = hair
-            for x in sorted(nav, reverse=True):
-                tx = x + dx + knot
-                if 0 <= tx < w: o[tx, y] = row[x]
-    # 외곽선 다시 두르기 (머리 행)
-    for y in range(hy0 - 1, hb + 1):
-        for x in range(w):
-            if alive(o[x, y]): continue
-            if any(0 <= x + a < w and 0 <= y + b < h and alive(o[x + a, y + b]) and sum(o[x + a, y + b][:3]) > 40 for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) and y <= hb:
-                o[x, y] = (1, 1, 1, 255)
+            q = tp[x, y]
+            if q[3] == 0: continue
+            if y <= nk - 2: tx = x + head_shift
+            else: tx = x
+            if 0 <= tx < w: op[tx, y] = q
+    # 먼 쪽(오른쪽) 다리를 1px 위로: 가랑이 아래 행에서 다리 사이 틈 오른쪽
+    if far_leg_up:
+        ext2 = rows_ext(out)
+        legs = []
+        for y in sorted(ext2):
+            if y < nk + 14: continue
+            gaps = [x for x in range(ext2[y][0], ext2[y][1]) if op[x, y][3] == 0]
+            if gaps: legs.append((y, gaps[len(gaps) // 2]))
+        if legs:
+            split = sorted(g for _, g in legs)[len(legs) // 2]
+            y0 = legs[0][0] - 3
+            for y in range(y0, h):
+                for x in range(split, w):
+                    q = op[x, y]
+                    if y - far_leg_up >= 0 and q[3] > 0: op[x, y - far_leg_up] = q
+                    if y + far_leg_up >= h or op[x, y + far_leg_up][3] == 0 or True: pass
+            # 맨 아래 남은 줄 정리: 오른쪽 다리 원래 바닥 행 지우기
+            bottom = max(y for y in ext2 if any(op[x, y][3] > 0 for x in range(split, w)))
+            for x in range(split, w): op[x, bottom] = (0, 0, 0, 0)
+    # 머리띠 꼬리: 매듭 오른쪽 아래로 두 가닥
+    if tails:
+        nav = [(x, y) for y in range(top + 12, nk) for x in range(w) if NAVY(op[x, y])]
+        if nav:
+            kx = max(x for x, _ in nav); ky = round(sum(y for x, y in nav if x >= kx - 3) / max(1, len([1 for x, y in nav if x >= kx - 3])))
+            col1, col2 = (46, 52, 79, 255), (25, 34, 66, 255)
+            for (x, y, c) in ((kx + 1, ky - 1, col1), (kx + 2, ky, col1), (kx + 1, ky, col2), (kx + 2, ky + 1, col2), (kx + 3, ky + 1, col1), (kx + 1, ky + 1, col2), (kx + 2, ky + 2, col2)):
+                if 0 <= x < w: op[x, y] = c
+    # 뒤통수 아래쪽(머리띠 높이 아래)의 외톨이 밝은 점 지우기 — 눈처럼 보이지 않게
+    nav_rows = [y for y in range(top, nk + 1) if any(NAVY(op[x, y]) for x in range(w))]
+    if nav_rows:
+        for y in range(nav_rows[0], nk + 1):
+            for x in range(1, w - 1):
+                q = op[x, y]
+                if q[3] == 0 or sum(q[:3]) < 420: continue
+                dark = sum(1 for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if op[x + a, y + b][3] > 0 and (NAVY(op[x + a, y + b]) or sum(op[x + a, y + b][:3]) < 200))
+                if dark >= 2:
+                    op[x, y] = next((op[x + a, y] for a in (-1, 1) if op[x + a, y][3] > 0 and NAVY(op[x + a, y])), (46, 52, 79, 255))
+    return reoutline(out)
