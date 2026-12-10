@@ -14,5 +14,10 @@ for side, wboxes in cols.items():
     S = {a: statistics.median(s[a] for s in Ss) for a in Ss[0]}
     nk = statistics.median(g['neck'] - g['top'] for g in gs)
     for i, g in enumerate(gs):
-        fr = to_foot(clean(best(g, S, 24, neck_ref=int(round(g['top'] + nk)))))
+        bob = 1 if i % 2 else 0                      # 두 발이 모이는 프레임에서 1px 위로
+        nref = int(round(g['top'] + nk))
+        Si = dict(S); Si['shv'] = nk / (NECK_ROW - TOP_ROW)
+        Si['sbv'] = (g['bot'] - nref) / (FOOT_ROW - NECK_ROW)   # 프레임마다 발끝이 67행에 닿게
+        fr = clean(best(g, Si, 24, top_row=TOP_ROW - bob, neck_row=NECK_ROW - bob, foot_row=FOOT_ROW, neck_ref=nref))
+        fr = to_foot(fr)
         fr.save(out + f'w3_{side}{i}.png')
