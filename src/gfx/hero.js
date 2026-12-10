@@ -55,8 +55,9 @@
       if (bimg) for (let s = 0; s < 2; s++) for (let b = 0; b < 2; b++) g.drawImage(bimg, s * FW, 0, FW, FH, (s * 2 + b) * FW, img.height - b, FW, FH);
       return c;
     })());
-    if (bimg) ['bdL0', 'bdL1', 'bdR0', 'bdR1'].forEach((n, i) => tex.add(n, 0, i * FW, img.height, FW, FH));
     for (let d = 0; d < 4; d++) for (let f = 0; f < total; f++) tex.add(d * total + f, 0, f * FW, d * FH, FW, FH);
+    // 대각선 프레임은 숫자 프레임 뒤에 등록 (먼저 등록하면 Phaser 가 0번 프레임을 이것으로 바꿔 읽음)
+    if (bimg) ['bdL0', 'bdL1', 'bdR0', 'bdR1'].forEach((n, i) => tex.add(n, 0, i * FW, img.height, FW, FH));
     // 걷기 시트 프레임 수는 시트마다 다를 수 있다 (주인공 6 · 다른 캐릭터 8): 폭 ÷ (48 × 3동작)
     const WN = wimg ? Math.round(wimg.width / FW / 3) : BB.WALK_FRAMES, WALK6 = { walk: 0, run: WN, carrywalk: 2 * WN }, W0 = 4 * total;
     if (wimg) for (let d = 0; d < 4; d++) for (let f = 0; f < 3 * WN; f++) tex.add(W0 + d * 3 * WN + f, 0, img.width + f * FW, d * FH, FW, FH);

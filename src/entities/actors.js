@@ -1,9 +1,10 @@
 // 플레이어 · 경로 이동 NPC
 (function () {
-  const OPP = { left: 'right', right: 'left', up: 'down', down: 'up', upleft: 'right', upright: 'left' };
+  const OPP = { left: 'right', right: 'left', up: 'down', down: 'up', upleft: 'right', upright: 'left' };   // upleft(W)↔right(S) · upright(D)↔left(A)
   const VIA = { left: 'down', right: 'down', up: 'left', down: 'right', upleft: 'up', upright: 'up' }; // 반대 방향 전환 시 거쳐 가는 방향
   const DIAG_FB = { upleft: 'left', upright: 'right' };
-  const PART = { upleft: ['up', 'left'], upright: ['up', 'right'] };   // 대각선을 이루는 두 방향   // 대각선 애니가 없는 캐릭터(절차 생성 손님 등)는 앞 대각선으로
+  // 두 키 방향을 이루는 한 키 방향들 (W+D=up: W↖·D↗, S+A=down: S↘·A↙, W+A=left: W↖·A↙, S+D=right: S↘·D↗)
+  const PART = { up: ['upleft', 'upright'], down: ['right', 'left'], left: ['upleft', 'left'], right: ['right', 'upright'] };   // 대각선 애니가 없는 캐릭터(절차 생성 손님 등)는 앞 대각선으로
 
   // 걸음 주기(두 걸음)당 화면 이동 거리(px): 옆모습은 보폭이 크게 보이고, 앞/뒷모습은 화면상 이동이 짧다.
   // 실제 화면 속도 ÷ 주기 거리 = 초당 주기 → 6프레임 애니(기준 초당 1주기)의 timeScale
@@ -97,34 +98,37 @@
         if (this.action.t <= 0) { const cb = this.action.cb; this.action = null; cb && cb(); }
         this.sync(); return;
       }
-      let sx = 0, sy = 0;
+      // 쿼터뷰 이동: 키 하나 = 타일 한 축(화면에서 비스듬히) — W ↖ 뒤 왼쪽 · D ↗ 뒤 오른쪽 · S ↘ 앞 오른쪽 · A ↙ 앞 왼쪽
+      // 두 키를 같이 누르면 화면 바로 위(W+D, 뒷모습)·아래(S+A, 앞모습)·옆(W+A 왼쪽 · S+D 오른쪽)
+      let tu = 0, tv = 0;
       if (!this.locked) {
-        if (I.isDown('up')) sy -= 1;
-        if (I.isDown('down')) sy += 1;
-        if (I.isDown('left')) sx -= 1;
-        if (I.isDown('right')) sx += 1;
+        if (I.isDown('up')) tu -= 1;
+        if (I.isDown('down')) tu += 1;
+        if (I.isDown('left')) tv += 1;
+        if (I.isDown('right')) tv -= 1;
       }
-      if ((sx || sy) || this.locked) this.route = null;
+      if ((tu || tv) || this.locked) this.route = null;
       if (this.route && !this.locked) return this.followRoute(dt);
-      const moving = !!(sx || sy);
+      const moving = !!(tu || tv);
       if (this.seat) {
         if (!moving) { this.play('sit'); this.sync(); return; }
         this.standUp();
       }
       const carry = S.carrying();
-      if (!moving) { this.stopAnim(carry ? 'carry' : 'idle', dt); this.sync(); return; }
+      if (!moving) { this.prevNk = 0; this.holdT = 0; this.stopAnim(carry ? 'carry' : 'idle', dt); this.sync(); return; }
+      let want = BB.dirFromScreen((tu - tv) * 32, (tu + tv) * 16);
+      // 두 키를 떼는 순간이 조금 어긋나 한 키만 잠깐 남아도 방향이 튀지 않게: 0.1초 동안은 두 키 방향 유지
+      // 두 키 중 하나만 먼저 뗀 순간(눌린 키 2→1)에만 0.1초 동안 두 키 방향 유지
+      const nk = (tu ? 1 : 0) + (tv ? 1 : 0);
+      if (nk < (this.prevNk || 0) && PART[this.dir] && PART[this.dir].includes(want)) this.holdT = 0.1;
+      this.prevNk = nk;
+      if (this.holdT > 0) { this.holdT -= dt; if (PART[this.dir] && PART[this.dir].includes(want)) want = this.dir; else this.holdT = 0; }
       // 방향 전환: 정반대로 돌 때는 옆 방향을 잠깐 거쳐 자연스럽게 돈다
-      // 위쪽 대각선(위+왼쪽·위+오른쪽)은 뒤 대각선 모습
-      let want = sy < 0 && sx ? (sx < 0 ? 'upleft' : 'upright') : sx < 0 ? 'left' : sx > 0 ? 'right' : sy < 0 ? 'up' : 'down';
-      // 대각선에서 두 키를 떼는 순간이 조금 어긋나 한쪽 키만 잠깐 남아도 방향이 튀지 않게: 0.1초 동안은 대각선 유지
-      if (PART[this.dir] && PART[this.dir].includes(want)) { this.diagT = (this.diagT || 0) + dt; if (this.diagT < 0.1) want = this.dir; } else this.diagT = 0;
       if (want !== this.wantDir) { this.wantDir = want; if (OPP[this.dir] === want) { this.dir = VIA[want]; this.turnT = 0.07; } }
       if (this.turnT > 0) this.turnT -= dt; else this.dir = want;
       const tired = S.data.fatigue >= 75, running = I.isDown('run') && S.data.fatigue < 95 && !carry;
       const speed = (running ? RUN : WALK) * (tired ? 0.85 : 1);   // 칸/초
       if (running) S.addFatigue(dt * 0.25);
-      // 화면 방향 → 타일 방향 (대각선 입력은 정확히 타일 축을 따라 이동: 문·통로를 곧게 지난다)
-      let tu = sx + sy, tv = sy - sx;
       const len = Math.hypot(tu, tv); tu /= len; tv /= len;
       const du = tu * speed * dt, dv = tv * speed * dt;
       const g = this.scene.grid;
