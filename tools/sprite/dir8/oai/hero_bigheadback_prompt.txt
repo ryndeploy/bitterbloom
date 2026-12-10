@@ -1,0 +1,16 @@
+This image shows one pixel-art character sprite in three views, left to right: FRONT, FRONT-LEFT three-quarter view, and BACK view. Each sprite pixel is drawn as a 6x6 block. The character is a young cook with big fluffy spiky light silver-grey hair, a navy bandana tied around the head with a knot and two short tails, dark charcoal shirt, tan apron, dark trousers and boots.
+
+Draw the SAME character, alone, centered on a plain flat white background, in a NEW direction: BACK-LEFT three-quarter rear view. The character has turned away from the camera and faces toward the upper-left of the screen (diagonally away). We see mostly the back plus a little of the left side.
+
+MOST IMPORTANT - HEAD SIZE AND VOLUME:
+- The head must be exactly as BIG as in the FRONT-LEFT view: same head width and same head height. Do NOT make the head smaller from behind.
+- The back of the head is round and full: wide from left to right, with big fluffy silver hair covering the whole back of the skull from the crown down to the nape of the neck. The hair is not flat; it keeps the same voluminous spiky silhouette as in the front views.
+- The navy bandana wraps all the way around the head, following the round shape of the skull; its knot and two short tails sit at the back of the head, slightly right of center (camera side).
+- The hair at the nape flows naturally into the neck; only a small bit of neck shows under the hair.
+
+Body (keep exactly as the given sprites, do not enlarge or shrink):
+- The whole body is rotated: shoulders, chest, pelvis and both legs face the upper-left diagonal, seen at 3/4 from behind. The right shoulder (nearer the camera) appears wider and the left side recedes.
+- Dark charcoal shirt from behind; tan apron mostly hidden, only its tied waist strings/bow at the back of the waist.
+- Dark trousers and boots; heels toward camera, toes pointing up-left. Standing still, arms relaxed, pale hands.
+
+Style: identical pixel-art style, palette, 1-pixel dark outline, body proportions and total height as the given sprites. Hard edges, no anti-aliasing, no blur, no gradients. No text, no labels, no shadow.
