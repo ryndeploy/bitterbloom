@@ -26,7 +26,9 @@
     const I = BB.Input, k = (a) => `<kbd>${esc(I.label(a))}</kbd>`;
     return `<div class="guide">
       <h4>이동</h4>
-      <dl class="gkeys"><dt>${k('up')}${k('left')}${k('down')}${k('right')}</dt><dd>걷기 (방향키도 가능)</dd><dt>${k('run')} + 이동</dt><dd>달리기 (피로가 쌓임)</dd>
+      <dl class="gkeys"><dt>${k('up')}</dt><dd>↖ 뒤 왼쪽으로 걷기</dd><dt>${k('right')}</dt><dd>↗ 뒤 오른쪽으로 걷기</dd>
+        <dt>${k('down')}</dt><dd>↘ 앞 오른쪽으로 걷기</dd><dt>${k('left')}</dt><dd>↙ 앞 왼쪽으로 걷기</dd>
+        <dt>두 키 함께</dt><dd>화면 위·아래·왼쪽·오른쪽 (예: ${k('up')}+${k('right')} = 위) · 방향키도 같음</dd><dt>${k('run')} + 이동</dt><dd>달리기 (피로가 쌓임)</dd>
         <dt>바닥 클릭</dt><dd>그 자리까지 걸어가기</dd></dl>
       <h4>상호작용</h4>
       <dl class="gkeys"><dt>${k('interact')}</dt><dd>가까운 대상과 상호작용 (대상 위에 이름과 행동이 표시됨)</dd><dt>대상 클릭</dt><dd>걸어가서 바로 상호작용</dd>

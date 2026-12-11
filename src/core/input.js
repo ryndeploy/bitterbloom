@@ -3,7 +3,7 @@
 (function () {
   const S = BB.State;
   const ACTIONS = [
-    ['up', '위로 이동'], ['down', '아래로 이동'], ['left', '왼쪽 이동'], ['right', '오른쪽 이동'], ['run', '달리기'],
+    ['up', '↖ 뒤 왼쪽 이동'], ['down', '↘ 앞 오른쪽 이동'], ['left', '↙ 앞 왼쪽 이동'], ['right', '↗ 뒤 오른쪽 이동'], ['run', '달리기'],
     ['interact', '상호작용 · 확인'], ['inventory', '가방'], ['quest', '퀘스트 일지'], ['map', '마을 지도'], ['menu', '메뉴 · 뒤로'],
   ];
   const DEFAULTS = {
