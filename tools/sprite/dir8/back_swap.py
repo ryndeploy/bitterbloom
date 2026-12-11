@@ -7,7 +7,8 @@ from body_swap import kind, s, quantile_map, LINE, APRON, PANTS
 FW, FH, ROW = 48, 72, 3
 COLLAR = 3   # 셔츠 시작부터 이 줄 수까지는 깃(앞치마 목끈) → 올리브 유지
 LEG_ROW = 56   # 이 줄 아래는 다리(바지) 영역: 앞치마 색이 남아도 바지 갈색
-WAIST_ROWS = (45, 46)  # 허리 끈 줄 (navy 뒷모습 기준, 셔츠 아래 첫 두 줄) → 올리브 유지. 옆 자락(47행~)은 갈색
+STRING_Y, STRING_X = (45, 52), (15, 21)   # 허리 끈이 아래로 늘어진 자리 (navy 뒷모습 기준) → 올리브
+WAIST_ROWS = (45, 46) # 허리 끈 줄 (navy 뒷모습 기준, 셔츠 아래 첫 두 줄) → 올리브 유지. 옆 자락(47행~)은 갈색
 D = 'assets/sprites/staff/'
 
 def cut_row(p, x0, y0):
@@ -55,7 +56,7 @@ def swap(brown_path, navy_path, shirt, skin):
                 k = kind(q)
                 # 깃(셔츠 시작 3줄) 아래의 앞치마색(끈·옆 자락)은 바지 갈색으로: 사용자 요청 "바지에 초록 남은 것 없애기"
                 # 허리 끈·리본 줄(WAIST_ROWS)은 올리브 유지 (사용자: "끈이랑 올리브 앞치마도 갈색됐잖아")
-                if y in WAIST_ROWS and k in ('apron', 'pants'):
+                if (y in WAIST_ROWS or (STRING_Y[0] <= y <= STRING_Y[1] and STRING_X[0] <= x <= STRING_X[1])) and k in ('apron', 'pants'):
                     pb[x0 + x, y0 + y] = min(APRON, key=lambda a: abs(s(a) - s(q))) + (255,); continue
                 if k == 'apron' and y >= LEG_ROW and (x, y) not in keep: pb[x0 + x, y0 + y] = pl[q[:3]] + (255,); continue   # 자락에서 떨어진 칸 → 바지 갈색
                 if k == 'apron' and y > c + COLLAR: pb[x0 + x, y0 + y] = pm[q[:3]] + (255,); continue
