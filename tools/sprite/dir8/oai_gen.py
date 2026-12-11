@@ -17,7 +17,7 @@ CHARS = {
 PROMPT = """This image shows one pixel-art character sprite in three views, left to right: FRONT, FRONT-LEFT three-quarter view, and BACK view. Each sprite pixel is drawn as a 6x6 block. The character is {desc}.
 
 Draw the SAME character, alone, centered on a plain flat white background, in a NEW direction: BACK-LEFT three-quarter rear view. The character has turned away from the camera and faces toward the upper-left of the screen (diagonally away). We see mostly the back plus a little of the left side.
-
+{head}
 Requirements for the turn:
 - The whole body is rotated, not only the head: shoulders, chest, pelvis and both legs all face the upper-left diagonal. The torso and hips are seen at a 3/4 angle from behind, so the right shoulder (nearer the camera) appears wider and the left side of the body recedes.
 - Head shows the back of the head and hair, with only a sliver of the left cheek/ear edge. No face visible.
@@ -26,6 +26,18 @@ Requirements for the turn:
 - Keep every costume detail and prop of the given sprites, seen from this new angle.
 
 Style requirements: identical pixel-art style, identical palette, identical 1-pixel dark outline, identical head size and body proportions and identical height as the given sprites. Hard edges, no anti-aliasing, no blur, no gradients. No text, no labels, no shadow."""
+
+# 머리 크기 강조 (2026-12-11): 첫 시안들이 머리를 앞 왼쪽보다 작게 그려서 추가. 주인공 승인 프롬프트와 같은 방식
+HEAD = """
+MOST IMPORTANT - HEAD SIZE:
+- The head (including hair{hat}) must be exactly as BIG as in the FRONT-LEFT view: same head width and same head height. Do NOT make the head smaller from behind.
+- The back of the head is round and full, as wide as the FRONT-LEFT head; the hair keeps the same volume and silhouette as in the front views.
+- Only a small bit of neck shows under the hair. Body is NOT enlarged: keep the body width and height exactly as the given sprites.
+"""
+HAT = {'npc_elder': ' and the bowler hat', 'npc_merchant': ' and the bandana'}
+
+def prompt(name, desc, big_head):
+    return PROMPT.format(desc=desc, head=HEAD.format(hat=HAT.get(name, '')) if big_head else '')
 
 def ref(src, out):
     im = Image.open(src).convert('RGBA')
@@ -36,14 +48,16 @@ def ref(src, out):
     canvas.convert('RGB').save(out)
 
 if __name__ == '__main__':
-    name = sys.argv[1]; src, desc = CHARS[name]; D = 'tools/sprite/dir8/oai/'
+    # 사용: oai_gen.py 이름 [접미어]  · 접미어(예: head)를 주면 머리 크기 강조 프롬프트로 {이름}_{접미어}{0,1}.png 에 저장 (기존 gen 파일은 건드리지 않음)
+    name = sys.argv[1]; tag = sys.argv[2] if len(sys.argv) > 2 else 'gen'; src, desc = CHARS[name]; D = 'tools/sprite/dir8/oai/'
     ref(src, D + name + '_ref.png')
-    open(D + name + '_prompt.txt', 'w').write(PROMPT.format(desc=desc))
+    p = prompt(name, desc, tag != 'gen')
+    open(D + name + ('_prompt.txt' if tag == 'gen' else f'_{tag}_prompt.txt'), 'w', encoding='utf-8').write(p)
     r = subprocess.run(['curl', '-s', 'https://api.openai.com/v1/images/edits', '-H', 'Authorization: Bearer sk-dummy',
-                        '-F', 'model=gpt-image-2', '-F', f'image[]=@{D}{name}_ref.png', '--form-string', 'prompt=' + PROMPT.format(desc=desc),
+                        '-F', 'model=gpt-image-2', '-F', f'image[]=@{D}{name}_ref.png', '--form-string', 'prompt=' + p,
                         '-F', 'size=1024x1024', '-F', 'quality=high', '-F', 'n=2'], capture_output=True, text=True)
     d = json.loads(r.stdout)
     if 'data' not in d: print(name, d); sys.exit(1)
     for i, x in enumerate(d['data']):
-        open(f'{D}{name}_gen{i}.png', 'wb').write(base64.b64decode(x['b64_json']))
+        open(f'{D}{name}_{tag}{i}.png', 'wb').write(base64.b64decode(x['b64_json']))
     print(name, 'ok', len(d['data']))
