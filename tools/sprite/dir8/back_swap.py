@@ -5,6 +5,7 @@ from PIL import Image
 from body_swap import kind, s, quantile_map, LINE, APRON, PANTS
 
 FW, FH, ROW = 48, 72, 3
+COLLAR = 3   # 셔츠 시작부터 이 줄 수까지는 깃(앞치마 목끈) → 올리브 유지
 D = 'assets/sprites/staff/'
 
 def cut_row(p, x0, y0):
@@ -22,6 +23,7 @@ def swap(brown_path, navy_path, shirt, skin):
     m = {}
     for k, dst in (('shirt', shirt), ('skin', skin), ('apron', APRON), ('pants', PANTS)):
         m.update(quantile_map(sorted(colors(nv, k), key=s, reverse=True), dst))
+    pm = quantile_map(sorted(colors(nv, 'apron'), key=s, reverse=True), PANTS)   # 앞치마 파랑 → 바지 갈색
     pb, pn = br.load(), nv.load(); y0 = ROW * FH
     for f in range(br.width // FW):
         x0 = f * FW
@@ -30,7 +32,11 @@ def swap(brown_path, navy_path, shirt, skin):
         for y in range(c, FH):
             for x in range(FW):
                 q = pn[x0 + x, y0 + y]
-                pb[x0 + x, y0 + y] = (0, 0, 0, 0) if not q[3] else (LINE if kind(q) == 'line' else m[q[:3]]) + (255,)
+                if not q[3]: pb[x0 + x, y0 + y] = (0, 0, 0, 0); continue
+                k = kind(q)
+                # 깃(셔츠 시작 3줄) 아래의 앞치마색(끈·옆 자락)은 바지 갈색으로: 사용자 요청 "바지에 초록 남은 것 없애기"
+                if k == 'apron' and y > c + COLLAR: pb[x0 + x, y0 + y] = pm[q[:3]] + (255,); continue
+                pb[x0 + x, y0 + y] = (LINE if k == 'line' else m[q[:3]]) + (255,)
     br.save(brown_path); print(brown_path, 'ok')
 
 if __name__ == '__main__':
