@@ -20,6 +20,21 @@ def colors(im, k):
     p = im.load(); y0 = ROW * FH
     return {p[x, y0 + y][:3] for y in range(FH) for x in range(im.width) if p[x, y0 + y][3] and kind(p[x, y0 + y]) == k}
 
+def keep_apron(pn, y0, x0, c):
+    # 앞치마 자락 모양: 허리(LEG_ROW 위)에서 이어진 앞치마 칸만 올리브로 남긴다. 떨어진 칸은 바지 갈색
+    seen, st = set(), []
+    for y in range(c + COLLAR + 1, LEG_ROW):
+        for x in range(FW):
+            q = pn[x0 + x, y0 + y]
+            if q[3] and kind(q) == 'apron': seen.add((x, y)); st.append((x, y))
+    while st:
+        x, y = st.pop()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < FW and 0 <= ny < FH and (nx, ny) not in seen:
+                q = pn[x0 + nx, y0 + ny]
+                if q[3] and kind(q) == 'apron': seen.add((nx, ny)); st.append((nx, ny))
+    return seen
+
 def swap(brown_path, navy_path, shirt, skin):
     br = Image.open(brown_path).convert('RGBA'); nv = Image.open(navy_path).convert('RGBA')
     m = {}
@@ -32,6 +47,7 @@ def swap(brown_path, navy_path, shirt, skin):
         x0 = f * FW
         c = cut_row(pn, x0, y0)
         if c is None: print('skip frame', f); continue
+        keep = keep_apron(pn, y0, x0, c)
         for y in range(c, FH):
             for x in range(FW):
                 q = pn[x0 + x, y0 + y]
@@ -41,7 +57,7 @@ def swap(brown_path, navy_path, shirt, skin):
                 # 허리 끈·리본 줄(WAIST_ROWS)은 올리브 유지 (사용자: "끈이랑 올리브 앞치마도 갈색됐잖아")
                 if y in WAIST_ROWS and k in ('apron', 'pants'):
                     pb[x0 + x, y0 + y] = min(APRON, key=lambda a: abs(s(a) - s(q))) + (255,); continue
-                if k == 'apron' and y >= LEG_ROW: pb[x0 + x, y0 + y] = pl[q[:3]] + (255,); continue   # 다리 아래 앞치마 칸 → 바지 갈색
+                if k == 'apron' and y >= LEG_ROW and (x, y) not in keep: pb[x0 + x, y0 + y] = pl[q[:3]] + (255,); continue   # 자락에서 떨어진 칸 → 바지 갈색
                 if k == 'apron' and y > c + COLLAR: pb[x0 + x, y0 + y] = pm[q[:3]] + (255,); continue
                 pb[x0 + x, y0 + y] = (LINE if k == 'line' else m[q[:3]]) + (255,)
     br.save(brown_path); print(brown_path, 'ok')
