@@ -1,0 +1,41 @@
+# 갈색 직원 정후면(뒷모습 4째 줄) 몸을 남색 직원 정후면 몸 도트로 바꾸고 갈색 직원 색으로 칠함 (2026-12-12 사용자 결정)
+# 머리(셔츠 깃 위)는 갈색 직원 그대로. 원작 시트·걷기 시트의 뒷모습 프레임 전부. 색 바꾸기 규칙은 body_swap.py 와 같음
+# 사용: python tools/sprite/dir8/back_swap.py
+from PIL import Image
+from body_swap import kind, s, quantile_map, LINE, APRON, PANTS
+
+FW, FH, ROW = 48, 72, 3
+D = 'assets/sprites/staff/'
+
+def cut_row(p, x0, y0):
+    # 셔츠가 시작되는 줄 (셔츠색 칸이 6칸 이상인 첫 줄) = 머리·몸 경계
+    for y in range(20, 50):
+        if sum(1 for x in range(FW) if p[x0 + x, y0 + y][3] and kind(p[x0 + x, y0 + y]) == 'shirt') >= 6: return y
+    return None
+
+def colors(im, k):
+    p = im.load(); y0 = ROW * FH
+    return {p[x, y0 + y][:3] for y in range(FH) for x in range(im.width) if p[x, y0 + y][3] and kind(p[x, y0 + y]) == k}
+
+def swap(brown_path, navy_path, shirt, skin):
+    br = Image.open(brown_path).convert('RGBA'); nv = Image.open(navy_path).convert('RGBA')
+    m = {}
+    for k, dst in (('shirt', shirt), ('skin', skin), ('apron', APRON), ('pants', PANTS)):
+        m.update(quantile_map(sorted(colors(nv, k), key=s, reverse=True), dst))
+    pb, pn = br.load(), nv.load(); y0 = ROW * FH
+    for f in range(br.width // FW):
+        x0 = f * FW
+        c = cut_row(pn, x0, y0)
+        if c is None: print('skip frame', f); continue
+        for y in range(c, FH):
+            for x in range(FW):
+                q = pn[x0 + x, y0 + y]
+                pb[x0 + x, y0 + y] = (0, 0, 0, 0) if not q[3] else (LINE if kind(q) == 'line' else m[q[:3]]) + (255,)
+    br.save(brown_path); print(brown_path, 'ok')
+
+if __name__ == '__main__':
+    ref = Image.open(D + 'staff_brown.png').convert('RGBA')
+    shirt = sorted(colors(ref, 'shirt'), key=s, reverse=True)
+    skin = sorted(colors(ref, 'skin'), key=s, reverse=True)
+    swap(D + 'staff_brown.png', D + 'staff_navy.png', shirt, skin)
+    swap(D + 'staff_brown_walk.png', D + 'staff_navy_walk.png', shirt, skin)
