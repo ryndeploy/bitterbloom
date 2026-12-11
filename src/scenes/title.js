@@ -38,6 +38,7 @@
   BB.TitleScene = class extends Phaser.Scene {
     constructor() { super('title'); }
     create() {
+      BB.Audio && BB.Audio.play('title');   // 타이틀 곡 예약: 소리가 풀리는 즉시(첫 입력 등) 재생
       const H = MAP.rows.length, Wd = MAP.rows[0].length;
       this.map = MAP; this.grid = new BB.Grid(Wd, H);
       this.lights = []; this.fades = []; this.handles = { base: [] };

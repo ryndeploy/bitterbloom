@@ -40,7 +40,8 @@
     ctx: null, unlocked: false, TRACKS, track: null, want: null,
     // 잠금 해제: 브라우저 정책상 사용자 입력 이후에만 소리를 낼 수 있다
     unlock() {
-      if (A.unlocked) return;
+      // 페이지를 열 때 미리 만들어 둔 경우: 브라우저가 멈춰 둔 소리를 첫 입력에서 다시 켠다
+      if (A.unlocked) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       try { A.ctx = new AC(); } catch (e) { return; }
       const c = A.ctx;
@@ -74,9 +75,11 @@
       A.want = id;
       if (!A.unlocked || (!force && A.track && A.track.id === id)) return;
       const c = A.ctx, t = c.currentTime;
+      // 흐르는 곡이 없으면(첫 곡) 줄이는 단계 없이 바로 시작
+      if (!A.track && !A.nextId) { A.switchAt = t; A.nextId = id; A.fadeIn = 0.4; return; }
       A.music.gain.cancelScheduledValues(t); A.music.gain.setValueAtTime(A.music.gain.value, t);
       A.music.gain.linearRampToValueAtTime(0, t + 0.9);
-      A.switchAt = t + 0.95; A.nextId = id;
+      A.switchAt = t + 0.95; A.nextId = id; A.fadeIn = 1.5;
     },
     tick() {
       const c = A.ctx, now = c.currentTime;
@@ -84,7 +87,7 @@
         const tr = TRACKS[A.nextId];
         A.track = { id: A.nextId, tr, bar: 0, step: 0, next: now + 0.05 };
         A.nextId = null;
-        A.music.gain.cancelScheduledValues(now); A.music.gain.setValueAtTime(0, now); A.music.gain.linearRampToValueAtTime(1, now + 1.5);
+        A.music.gain.cancelScheduledValues(now); A.music.gain.setValueAtTime(0, now); A.music.gain.linearRampToValueAtTime(1, now + (A.fadeIn || 1.5));
       }
       const k = A.track;
       if (k && !A.nextId) {
@@ -226,6 +229,8 @@
   });
 
   BB.Bus.on('input', () => A.unlock());
+  // 이 사이트에서 전에 소리를 허락했다면 브라우저가 입력 없이도 재생을 허용한다: 열자마자 한 번 시도
+  window.addEventListener('load', () => A.unlock());
   BB.Bus.on('settings', () => A.apply());
   BB.Bus.on('sfx', (n) => A.sfx(n));
 })();
