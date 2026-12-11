@@ -24,7 +24,7 @@ def swap(brown_path, navy_path, shirt, skin):
     m = {}
     for k, dst in (('shirt', shirt), ('skin', skin), ('apron', APRON), ('pants', PANTS)):
         m.update(quantile_map(sorted(colors(nv, k), key=s, reverse=True), dst))
-    pm = quantile_map(sorted(colors(nv, 'apron'), key=s, reverse=True), PANTS)   # 앞치마 파랑 → 바지 갈색
+    pm = quantile_map(sorted(colors(nv, 'apron'), key=s, reverse=True), APRON)   # 앞치마 파랑 → 올리브 (사용자: 앞치마는 올리브)
     pb, pn = br.load(), nv.load(); y0 = ROW * FH
     for f in range(br.width // FW):
         x0 = f * FW
