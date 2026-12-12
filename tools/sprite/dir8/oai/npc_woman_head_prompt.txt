@@ -1,0 +1,17 @@
+This image shows one pixel-art character sprite in three views, left to right: FRONT, FRONT-LEFT three-quarter view, and BACK view. Each sprite pixel is drawn as a 6x6 block. The character is a young woman with long wavy brown hair hanging down her back, mustard yellow shawl over her shoulders, white blouse, long navy blue skirt, brown shoes, a small cream cloth bag on a strap over her shoulder.
+
+Draw the SAME character, alone, centered on a plain flat white background, in a NEW direction: BACK-LEFT three-quarter rear view. The character has turned away from the camera and faces toward the upper-left of the screen (diagonally away). We see mostly the back plus a little of the left side.
+
+MOST IMPORTANT - HEAD SIZE:
+- The head (including hair) must be exactly as BIG as in the FRONT-LEFT view: same head width and same head height. Do NOT make the head smaller from behind.
+- The back of the head is round and full, as wide as the FRONT-LEFT head; the hair keeps the same volume and silhouette as in the front views.
+- Only a small bit of neck shows under the hair. Body is NOT enlarged: keep the body width and height exactly as the given sprites.
+
+Requirements for the turn:
+- The whole body is rotated, not only the head: shoulders, chest, pelvis and both legs all face the upper-left diagonal. The torso and hips are seen at a 3/4 angle from behind, so the right shoulder (nearer the camera) appears wider and the left side of the body recedes.
+- Head shows the back of the head and hair, with only a sliver of the left cheek/ear edge. No face visible.
+- Feet seen from behind (heels toward camera), toes pointing up-left.
+- Standing still, arms relaxed at sides.
+- Keep every costume detail and prop of the given sprites, seen from this new angle.
+
+Style requirements: identical pixel-art style, identical palette, identical 1-pixel dark outline, identical head size and body proportions and identical height as the given sprites. Hard edges, no anti-aliasing, no blur, no gradients. No text, no labels, no shadow.

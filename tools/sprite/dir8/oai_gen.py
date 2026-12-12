@@ -47,15 +47,28 @@ def ref(src, out):
         canvas.alpha_composite(f, (40 + i * 330, 280))
     canvas.convert('RGB').save(out)
 
+def api_key():
+    # 1) 환경 변수 2) Windows 사용자 환경 변수(setx·SetEnvironmentVariable 로 저장, 열린 셸엔 아직 없을 수 있음) 3) 클라우드용 자리표시
+    import os
+    k = os.environ.get('OPENAI_API_KEY')
+    if not k and os.name == 'nt':
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Environment') as h: k = winreg.QueryValueEx(h, 'OPENAI_API_KEY')[0]
+        except OSError: k = None
+    return (k or 'sk-dummy').strip()
+
 if __name__ == '__main__':
     # 사용: oai_gen.py 이름 [접미어]  · 접미어(예: head)를 주면 머리 크기 강조 프롬프트로 {이름}_{접미어}{0,1}.png 에 저장 (기존 gen 파일은 건드리지 않음)
     name = sys.argv[1]; tag = sys.argv[2] if len(sys.argv) > 2 else 'gen'; src, desc = CHARS[name]; D = 'tools/sprite/dir8/oai/'
     ref(src, D + name + '_ref.png')
     p = prompt(name, desc, tag != 'gen')
     open(D + name + ('_prompt.txt' if tag == 'gen' else f'_{tag}_prompt.txt'), 'w', encoding='utf-8').write(p)
-    r = subprocess.run(['curl', '-s', 'https://api.openai.com/v1/images/edits', '-H', 'Authorization: Bearer sk-dummy',
+    # 키는 명령줄에 넣지 않고 curl 설정(표준 입력)으로 넘긴다. 클라우드 환경은 네트워크 비밀이 sk-dummy 를 바꿔 끼움
+    r = subprocess.run(['curl', '-s', '-K', '-', 'https://api.openai.com/v1/images/edits',
                         '-F', 'model=gpt-image-2', '-F', f'image[]=@{D}{name}_ref.png', '--form-string', 'prompt=' + p,
-                        '-F', 'size=1024x1024', '-F', 'quality=high', '-F', 'n=2'], capture_output=True, text=True)
+                        '-F', 'size=1024x1024', '-F', 'quality=high', '-F', 'n=2'],
+                       input=f'header = "Authorization: Bearer {api_key()}"\n', capture_output=True, text=True, encoding='utf-8')
     d = json.loads(r.stdout)
     if 'data' not in d: print(name, d); sys.exit(1)
     for i, x in enumerate(d['data']):

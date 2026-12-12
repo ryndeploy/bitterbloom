@@ -20,7 +20,8 @@ def build(name, k):
     oai_redot.PAL = sorted(palette(src))   # 그 캐릭터 원작 팔레트로 색을 맞춤
     back = Image.open(src).convert('RGBA').crop((0, 216, 48, 288))
     ty, tx = bbox(back); th = len(ty)
-    o = native(f'tools/sprite/dir8/oai/{name}_gen{k}.png'); ys, xs = bbox(o)
+    # k: 숫자면 {name}_gen{k}.png, 글자 포함(예: head0)이면 {name}_{k}.png
+    o = native(f'tools/sprite/dir8/oai/{name}_gen{k}.png' if str(k).isdigit() else f'tools/sprite/dir8/oai/{name}_{k}.png'); ys, xs = bbox(o)
     nr = len(ys) - th
     if nr < 0: raise SystemExit(f'{name}_gen{k}: 원작보다 {-nr}줄 작음 (키우기는 안 함)')
     nc = round(len(xs) * nr / len(ys))
@@ -31,7 +32,7 @@ def build(name, k):
     return o
 
 if __name__ == '__main__':
-    name, k = sys.argv[1], int(sys.argv[2]); pre = sys.argv[3] if len(sys.argv) > 3 else 'tools/sprite/dir8/out/' + name + '_'
+    name, k = sys.argv[1], sys.argv[2]; pre = sys.argv[3] if len(sys.argv) > 3 else 'tools/sprite/dir8/out/' + name + '_'
     o = build(name, k)
     o.save(pre + 'still_6_back_left.png')
     o.transpose(Image.FLIP_LEFT_RIGHT).save(pre + 'still_8_back_right.png')
