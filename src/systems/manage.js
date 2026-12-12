@@ -68,6 +68,7 @@
         { label: '장부 기록 보기', sub: '날짜별 수입과 지출', onPick: () => this.ledgerMenu() },
         { label: '가구 카탈로그', sub: '집에 들일 가구를 주문', onPick: () => this.decorShop('home') },
         { label: '집 꾸미기', sub: '가구 배치 · 치우기', onPick: () => this.placeMenu('home') },
+        { label: '직원 관리', sub: '모집 · 업무 · 근무 일정 · 급여', onPick: () => BB.Win.open(BB.Views.staff()) },
       ] });
     }
     chestMenu() { BB.Win.open(BB.Views.storage('chest')); }

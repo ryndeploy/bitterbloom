@@ -42,8 +42,8 @@
         BB.Bus.emit('order', this); BB.Bus.emit('sfx', 'order');
       } else if (this.state === 'wait') {
         this.patience -= dt;
-        // 주문한 요리가 뷔페에 있으면 직접 가지러 간다
-        if ((this.checkT -= dt) <= 0) { this.checkT = 1; if (S.data.kitchen.buffet.some((it) => it.id === this.order)) this.fetch(); }
+        // 주문한 요리가 뷔페에 있으면 직접 가지러 간다 (직원이 가져오는 중이면 기다림)
+        if ((this.checkT -= dt) <= 0) { this.checkT = 1; if (!this.staffTarget && S.data.kitchen.buffet.some((it) => it.id === this.order)) this.fetch(); }
         if (this.state === 'wait' && this.patience <= 0) {
           BB.Bus.emit('toast', '기다리다 지친 손님이 떠났습니다. (평판 -3)');
           S.addRep(-3); S.data.stats.left++;

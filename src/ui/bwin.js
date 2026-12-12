@@ -134,6 +134,7 @@
         ['storage', texURL('fridge'), '창고 관리', '냉장고 · 식재료 선반'],
         ['place', texURL('candelabra'), '홀 꾸미기', '보관 중인 장식 배치 · 치우기'],
         ['money', ICON.swap, '자금 이동', '가게 자금 ↔ 개인 지갑'],
+        ['staff', faceURL('staff_navy'), '직원 관리', `고용 ${BB.StaffSys.list().length}/${BB.StaffSys.max()}명 · 모집 · 업무 · 급여`],
       ];
       return `<div class="bsum">${stat('오늘 매출', nyang(inc), 'inc')}${stat('오늘 지출', nyang(exp), 'exp')}${stat('순이익', `${inc - exp >= 0 ? '+' : ''}${inc - exp}냥`, inc - exp >= 0 ? 'inc' : 'exp')}${stat('가게 자금', nyang(d.money))}${stat('개인 지갑', nyang(d.wallet))}</div>`
         + (BB.Restroom ? `<p class="bnote wcst">화장실 — ${BB.Restroom.summary()}${['m', 'w'].some((k) => !BB.Restroom.available(k)) ? ' · 직접 들어가 청소·수리하세요' : ''}</p>` : '')
@@ -143,9 +144,9 @@
       if (w !== 'go') return;
       const map = sc() ? sc().mapId : 'restaurant';
       ({ ledger: () => W.open(V.ledger()), upgrade: () => W.open(V.upgrade()), decor: () => W.open(V.decor(map)), storage: () => W.open(V.storagePick()),
-        place: () => W.open(V.place(map)), money: () => W.open(V.money()) })[a]();
+        place: () => W.open(V.place(map)), money: () => W.open(V.money()), staff: () => W.open(V.staff()) })[a]();
     },
-    key(n) { const k = ['ledger', 'upgrade', 'decor', 'storage', 'place', 'money'][n]; if (k) this.act('go', k); },
+    key(n) { const k = ['ledger', 'upgrade', 'decor', 'storage', 'place', 'money', 'staff'][n]; if (k) this.act('go', k); },
   });
 
   // ── 장부 ──
@@ -478,5 +479,62 @@
     if (x + r.width > ui.width) x = e.clientX - ui.left - r.width - 10; if (y + r.height > ui.height) y = e.clientY - ui.top - r.height - 10;
     t.style.left = x + 'px'; t.style.top = y + 'px';
   });
+
+  // ── 직원 관리: 직원 목록(정보·능력치·업무·근무조·요일·급여·해고) · 모집 ──
+  const faceCache = {};
+  const faceURL = (key) => {   // 직원 시트 첫 칸(정면) 그림
+    if (faceCache[key]) return faceCache[key];
+    const b = BB.bootScene || sc(); if (!b || !b.textures.exists(key)) return '';
+    const f = b.textures.getFrame(key, 0) || b.textures.getFrame(key), src = f.source.image, c = document.createElement('canvas');
+    c.width = 48; c.height = 72; c.getContext('2d').drawImage(src, f.cutX, f.cutY, 48, 72, 0, 0, 48, 72);
+    return (faceCache[key] = c.toDataURL());
+  };
+  V.staff = (focus) => {
+    const SD = BB.StaffDefs, SS = BB.StaffSys, DAYS = '일월화수목금토';
+    let tab = SS.list().length ? 'list' : 'hire', sel = focus || null;
+    const bar = (v, max = 10) => `<span class="sbar"><i style="width:${Math.round(100 * Math.min(v, max) / max)}%"></i></span>`;
+    const statRows = (st) => Object.entries(SD.stats).map(([k, n]) => `<div class="srow2"><small>${n}</small>${bar(st[k])}<b>${st[k]}</b></div>`).join('');
+    return {
+      title: '직원 관리', cls: 'w-staff',
+      sub: () => `고용 ${SS.list().length}/${SS.max()}명 · 급여는 매일 06:00 일급(시급 × 근무시간), 주 ${SD.weeklyMinHours}시간 이상이면 월요일 06:00 주휴수당`,
+      render() {
+        const list = SS.list(), tabs = `<nav class="tabs small"><button data-w="tab" data-a="list" class="${tab === 'list' ? 'on' : ''}">직원 (${list.length})</button><button data-w="tab" data-a="hire" class="${tab === 'hire' ? 'on' : ''}">모집</button></nav>`;
+        if (tab === 'hire') {
+          const full = list.length >= SS.max();
+          return tabs + `<p class="bnote">이번 주 지원자입니다. 매주 월요일에 새 지원자가 옵니다.${full ? ' 지금은 자리가 다 찼습니다.' : ''}</p><div class="scards">`
+            + SS.pool().map((c) => `<div class="scard"><img class="sface" src="${faceURL(c.sprite)}" alt=""><div class="sinfo"><b>${esc(c.name)}</b><small>시급 ${c.hourly}냥 · 6시간 일급 ${c.hourly * 6}냥 · 잘하는 일: ${SD.roles[SS.bestRole(c.stats)].name}</small>${statRows(c.stats)}</div>${btn('hire', '고용하기', { a: c.id, disabled: full, cls: 'primary' })}</div>`).join('')
+            + (SS.pool().length ? '' : '<p class="bempty">이번 주 지원자를 모두 만났습니다.</p>') + '</div>';
+        }
+        if (!list.length) return tabs + '<p class="bempty">아직 직원이 없습니다. 모집 탭에서 고용하세요.</p>';
+        const s = SS.get(sel) || list[0]; sel = s.id;
+        const wk = SS.weekHours(s), now = SS.scheduled(s), r10 = (x) => Math.round(x * 10) / 10;
+        const state = now ? (s.resting ? '근무 중 · 휴식' : '근무 중') : '퇴근';
+        const pick = `<nav class="tabs small">${list.map((x) => `<button data-w="sel" data-a="${x.id}" class="${x === s ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</nav>`;
+        const allowance = SD.weeklyAllowance(Math.max(wk, 0), s.hourly), planA = SD.weeklyAllowance(SS.planHours(s), s.hourly);
+        return tabs + pick + `<div class="sdetail"><img class="sface big" src="${faceURL(s.sprite)}" alt=""><div class="sinfo">`
+          + `<b>${esc(s.name)}</b><small>${state} · 피로 ${Math.round(s.fatigue)} · 사기 ${Math.max(0, Math.round(s.morale))}${s.owed ? ` · 밀린 급여 ${s.owed}냥` : ''}</small>`
+          + statRows(s.stats) + `<small>경험: 요리 ${s.xp.cook}/${SD.xpPerLevel} · 서빙 ${s.xp.serve}/${SD.xpPerLevel} · 청소 ${s.xp.clean}/${SD.xpPerLevel}</small></div></div>`
+          + `<div class="bsum">${stat('시급', s.hourly + '냥')}${stat('오늘 근무', r10((s.log[BB.Time.dayKey()] || 0) / 60) + '시간')}${stat('이번 주', r10(wk) + '시간')}${stat('주휴수당(지금까지)', allowance + '냥')}${stat('주휴(일정대로면)', planA + '냥')}</div>`
+          + `<div class="srow3"><small>업무</small>${Object.entries(SD.roles).map(([k, v]) => btn('role', v.name, { a: k, cls: s.role === k ? 'on' : '', sub: `${SD.stats[v.stat]} ${s.stats[v.stat]}` })).join('')}</div>`
+          + `<p class="bnote">${esc(SD.roles[s.role].desc)}</p>`
+          + `<div class="srow3"><small>근무조</small>${Object.entries(SD.shifts).map(([k, v]) => btn('shift', v.name, { a: k, cls: s.shift === k ? 'on' : '', sub: `${hm(v.range[0])}~${hm(v.range[1])}` })).join('')}</div>`
+          + `<div class="srow3 days"><small>근무 요일</small>${[1, 2, 3, 4, 5, 6, 0].map((d) => btn('day', DAYS[d], { a: d, cls: s.days.includes(d) ? 'on' : '' })).join('')}</div>`
+          + `<p class="bnote">주 ${SS.planHours(s)}시간 일정${SS.planHours(s) < SD.weeklyMinHours ? ` — ${SD.weeklyMinHours}시간 미만이라 주휴수당이 없습니다` : ''}. 가게에 오지 않은(게임을 켜지 않은) 시간은 근무로 치지 않습니다.</p>`
+          + `<div class="bfoot">${btn('fire', '해고하기', { cls: 'danger', sub: '밀린 근무분은 바로 정산' })}</div>`;
+      },
+      act(w, a) {
+        const s = SS.get(sel);
+        if (w === 'tab') tab = a;
+        if (w === 'sel') sel = a;
+        if (w === 'hire' && SS.hire(a)) { tab = 'list'; sel = SS.list()[SS.list().length - 1].id; }
+        if (!s) return;
+        if (w === 'role') s.role = a;
+        if (w === 'shift') s.shift = a;
+        if (w === 'day') { const d = +a, i = s.days.indexOf(d); if (i >= 0) { if (s.days.length > 1) s.days.splice(i, 1); } else s.days.push(d); }
+        if (w === 'fire') UI.confirm({ title: `${s.name}을(를) 해고할까요?`, text: `밀린 근무분 급여를 정산하고 내보냅니다. 되돌릴 수 없습니다.`, buttons: [{ label: '해고', danger: true, fn: () => { SS.fire(s.id); sel = null; W.refresh(); } }, { label: '취소', fn: () => {} }] });
+      },
+    };
+  };
+  BB.Bus.on('staff', () => W.refresh());
   BB.Bus.on('money', () => W.refresh());
 })();

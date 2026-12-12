@@ -31,7 +31,8 @@
     // NPC 상태(호감·대화 횟수) · 퀘스트 진행 · 직원(근무표 포함)
     npcs: { vendor: { met: false, talks: 0, affinity: 0 } },
     quests: {},                                   // {id: {done, doneDay}}
-    staff: [],                                    // [{id, name, role, wage, shift:[시작,끝], on}]
+    staff: [],                                    // 직원 [{id,name,sprite,stats,hourly,role,shift,days,fatigue,xp,log,paid,weekKey,owed,morale}] (src/systems/staff.js)
+    staffPool: null,                              // 이번 주 지원자 {week, list}
   });
 
   function merge(base, saved) {

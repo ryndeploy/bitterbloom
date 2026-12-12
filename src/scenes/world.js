@@ -61,7 +61,8 @@
       this.player = new BB.Player(this, sx, sy, ps.dir || 'down');
       this.cameras.main.startFollow(this.player.spr, true, 0.12, 0.12, 0, 20);
       this.cameras.main.fadeIn(350, 0, 0, 0);
-      this.residents = new BB.ResidentCrowd(this);   // 일정대로 오가는 주민 (src/systems/residents.js)
+      this.residents = new BB.ResidentCrowd(this);
+      this.staffCrew = new BB.StaffCrew(this);       // 근무 중인 직원 (src/systems/staff.js)   // 일정대로 오가는 주민 (src/systems/residents.js)
 
       this.buildLighting();
       if (map.restaurant) {   // 이 맵에 없는 테이블 자리의 빈 접시는 빈 테이블로 옮긴다
@@ -542,6 +543,7 @@
       const pOk = !d.wc || this.inRestroom(d.wc) || BB.Restroom.playerMay(d.wc);
       if (!pOk && pd < 1.05) { const now = this.time.now; if (now - (this.wcMsgT || 0) > 3000) { this.wcMsgT = now; BB.Bus.emit('toast', BB.Restroom.whyBlocked()); } }
       let near = pOk && pd < 1.7;
+      if (this.staffCrew && this.staffCrew.near(cx, cy)) near = true;
       if (d.cust && this.customers) near = near || this.customers.list.some((c) => !c.dead && Math.hypot(c.w.u - cx, c.w.v - cy) < 1.5);
       d.t = Math.max(0, Math.min(1, d.t + (near ? 1 : -1) * dt * 4));
       const f = d.t < 0.3 ? 0 : d.t < 0.75 ? 1 : 2;
@@ -605,6 +607,8 @@
       this.kitchen.update(dt);
       if (this.customers) this.customers.update(dt);
       this.residents.update(dt);
+      this.staffCrew.update(dt);
+      if (!this.busy) BB.StaffSys.tick(dt, !!this.map.restaurant);
       if (this.vendor) { const open = BB.Time.isOpenHours('market'); this.vendor.spr.setVisible(open); this.vendor.shadow.setVisible(open); this.vendor.step(dt); }
       this.placer.update();
       this.updateFades(dt);

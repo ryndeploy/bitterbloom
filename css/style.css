@@ -404,3 +404,24 @@ input[type=range] { accent-color: var(--y2); }
 .bcard .bcact { display: flex; gap: .25em; margin-top: .15em; }
 .bcard .bcact button { font: inherit; font-size: .78em; padding: .05em .45em; color: var(--c1); background: #1a2420; border: 1px solid var(--w3); cursor: pointer; }
 .bcard .bcact button:hover { border-color: var(--y2); color: var(--y3); } .bcard .bcact button:disabled { opacity: .4; cursor: default; }
+
+/* 직원 관리 */
+.scards { display: grid; gap: .4em; }
+.scard, .sdetail { display: grid; grid-template-columns: auto 1fr; gap: .2em .6em; align-items: center; background: linear-gradient(180deg, #1b1610, #120e0a); border: 1px solid var(--w2); padding: .4em .6em; }
+.sface { width: 48px; height: 72px; image-rendering: pixelated; flex: none; }
+.sface.big { width: 72px; height: 108px; }
+.scard > .bwbtn { grid-column: 1 / -1; }
+#win .panel.bw.w-staff { width: min(42em, 96%); }
+.w-staff .bwb { overflow-y: auto; }
+.sinfo { display: grid; gap: .15em; flex: 1; min-width: 0; }
+.sinfo > small { color: var(--c0); }
+.srow2 { display: grid; grid-template-columns: 3em 1fr 1.6em; gap: .4em; align-items: center; font-size: .85em; }
+.srow2 small { color: var(--c0); } .srow2 b { font-weight: normal; color: var(--c2); text-align: right; }
+.sbar { height: .45em; background: #0b0d16; border: 1px solid var(--w2); display: block; }
+.sbar i { display: block; height: 100%; background: #c8a25a; }
+.srow3 { display: flex; gap: .3em; align-items: center; flex-wrap: wrap; }
+.srow3 > small { color: var(--c0); width: 4.5em; }
+.srow3 .bwbtn { flex: 1; min-width: 4em; }
+.srow3.days .bwbtn { flex: 0 0 2.4em; min-width: 2.4em; }
+.bwbtn.on { border-color: var(--y3); box-shadow: inset 0 0 0 1px var(--y3); }
+.bwbtn.danger b { color: #f0907a; }
