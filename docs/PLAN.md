@@ -360,6 +360,22 @@ UI는 단순한 텍스트 목록이 아닌 실제 PC 경영 RPG에 어울리는 
 
 모든 테스트 결과를 기록한다.
 
+# 메모: 도트(캐릭터 스프라이트) 규격
+
+캐릭터 도트는 나중에 전부 다시 그린다. 그래서 **캐릭터가 누구인지(ID·이름·일정·대사·호감도·저장)와 어떤 그림을 쓰는지는 분리**한다.
+주민·직원 데이터에는 그림 이름(`sprite: 'npc_elder'` 등)만 적고, 새 도트가 나오면 그 파일만 바꿔 끼운다. 지금 그림은 모두 임시로 본다.
+아래 규격만 지키면 코드 수정 없이 바로 들어간다 (`src/gfx/hero.js`, `src/gfx/characters.js`).
+
+- **한 칸** 48×72px, **발바닥** y=67 (모든 프레임 같은 위치), 캐릭터 키 약 64px
+- **본 시트** `{이름}.png`: 4줄 = 아래(정면) · 왼쪽 · 오른쪽 · 위(정후면). 왼쪽·오른쪽 줄은 **앞 3/4 대각선**
+  - 31열, 순서 = `BB.ANIMS`: idle 4 · walk 4 · run 4 · interact 3 · cook 4 · chop 4 · carry 2 · carrywalk 4 · sit 2
+- **걷기 시트** `{이름}_walk.png` (선택): 같은 4줄, 열 = walk · run · carrywalk 각 N프레임 (주인공 6, 다른 캐릭터 8). 폭 = 48 × 3 × N
+- **뒤 대각선** `{이름}_bdiag.png` (선택): 96×72 한 줄, 뒤 왼쪽 · 뒤 오른쪽 (뒤 오른쪽 = 뒤 왼쪽 좌우 반전)
+- 위치: 주인공 `assets/sprites/player/`, 주민 `assets/sprites/npc/`, 직원 `assets/sprites/staff/`
+- 넣은 뒤 `PYTHONUTF8=1 python tools/sprite/embed.py` 로 `src/gfx/sprite_sheets.js` 갱신
+- 도트 규칙: 블러·안티에일리어싱·보간·임의 확대 금지, 외곽선 두께 균일, 머리 크기·몸 비율 유지, 프레임마다 캐릭터 크기·발 위치 같게
+- 만드는 법과 승인 기록: `tools/sprite/dir8/APPROVED.md`
+
 # 최종 지시
 
 BITTERBLOOM의 전체 개발 현황을 정확하게 파악하고, 아직 구현되지 않은 기능을 완성한다.
