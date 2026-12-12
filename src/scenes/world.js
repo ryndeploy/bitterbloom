@@ -61,6 +61,7 @@
       this.player = new BB.Player(this, sx, sy, ps.dir || 'down');
       this.cameras.main.startFollow(this.player.spr, true, 0.12, 0.12, 0, 20);
       this.cameras.main.fadeIn(350, 0, 0, 0);
+      this.residents = new BB.ResidentCrowd(this);   // 일정대로 오가는 주민 (src/systems/residents.js)
 
       this.buildLighting();
       if (map.restaurant) {   // 이 맵에 없는 테이블 자리의 빈 접시는 빈 테이블로 옮긴다
@@ -603,6 +604,7 @@
       this.updateDoor(dt);
       this.kitchen.update(dt);
       if (this.customers) this.customers.update(dt);
+      this.residents.update(dt);
       if (this.vendor) { const open = BB.Time.isOpenHours('market'); this.vendor.spr.setVisible(open); this.vendor.shadow.setVisible(open); this.vendor.step(dt); }
       this.placer.update();
       this.updateFades(dt);
