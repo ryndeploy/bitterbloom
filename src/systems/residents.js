@@ -28,12 +28,41 @@
       });
     },
     regular(id) { return (R.rel(id).visits || 0) >= 5; },
+
+    // ── 부탁 ── 저장: rel.asks(끝낸 부탁 수) · askHeard(지금 부탁을 들었는지) · asksDone(끝낸 날짜들)
+    // 지금 받을 수 있는 부탁 (만난 적 있음 · 호감이 열리는 값 이상)
+    ask(id) { const n = R.rel(id), a = R.nextAsk(id); return a && n.met && n.affinity >= a.aff ? a : null; },
+    nextAsk(id) { return (BB.Residents[id].asks || [])[R.rel(id).asks || 0] || null; },
+    fits(a, it) { return it.id === a.item && (it.q ?? 2) >= (a.minQ || 0); },
+    have(a) { return S.data.inventory.filter((it) => R.fits(a, it)).length; },
+    askText(a) { return `${BB.Items[a.item].name} ${a.n}개${a.minQ ? ` (${BB.QualityName[a.minQ]} 이상)` : ''}`; },
+    rewardText(r) { return [BB.Quests.rewardText(r), r.aff && `호감 +${r.aff}`].filter(Boolean).join(' · '); },
+    give(id) {
+      const a = R.ask(id), n = R.rel(id), def = BB.Residents[id], d = S.data;
+      if (!a || R.have(a) < a.n) return null;
+      // 조건에 맞는 것 중 품질 낮은 것부터 건넨다 (더 좋은 요리는 가방에 남김)
+      const idx = d.inventory.map((it, i) => [it, i]).filter(([it]) => R.fits(a, it)).sort((x, y) => (x[0].q ?? 2) - (y[0].q ?? 2))
+        .slice(0, a.n).map((x) => x[1]).sort((x, y) => y - x);
+      for (const i of idx) d.inventory.splice(i, 1);
+      BB.Bus.emit('inv');
+      const r = a.reward;
+      if (r.money) S.addMoney(r.money, `${def.name}의 부탁 사례`, '퀘스트 보상');
+      if (r.wallet) S.addWallet(r.wallet, `${def.name}의 부탁 사례`);
+      if (r.rep) S.addRep(r.rep);
+      if (r.aff) n.affinity = Math.min(100, n.affinity + r.aff);
+      n.asks = (n.asks || 0) + 1; n.askHeard = false; (n.asksDone || (n.asksDone = [])).push(d.day);
+      d.stats.residentAsks = (d.stats.residentAsks || 0) + 1;
+      BB.Bus.emit('toast', `${def.name}의 부탁 완료 — ${R.rewardText(r)}`);
+      BB.Bus.emit('sfx', 'quest'); BB.Bus.emit('stats'); BB.Bus.emit('quest', 'ask:' + id);
+      S.autosave('주민 부탁 완료');
+      return a;
+    },
     // 손님으로 온 주민의 식사가 끝났을 때 (ok: 계산까지 마침 / false: 화나서 떠남)
     visitEnd(id, ok, order, q) {
       const n = R.rel(id), def = BB.Residents[id];
       n.visiting = false; n.visitDone = true;
       if (!ok) { n.affinity = Math.max(0, n.affinity - 5); BB.Bus.emit('toast', `${def.name}이(가) 기다리다 화가 나서 돌아갔습니다. (호감 -5)`); return; }
-      n.visits = (n.visits || 0) + 1; n.met = true;
+      n.visits = (n.visits || 0) + 1; n.met = true; n.knowFav = true;
       const fav = order === def.visit.fav && q >= 2, gain = fav ? 5 : 3;
       n.affinity = Math.min(100, n.affinity + gain);
       BB.Bus.emit('toast', `${def.name}이(가) 만족해했습니다. (호감 +${gain}${fav ? ' · 좋아하는 요리' : ''}${n.visits === 5 ? ' · 이제 단골입니다!' : ''})`);
@@ -110,6 +139,14 @@
       else if (n.visits && t.visit && n.talks % 3 === 1) lines = [t.visit[(n.talks - 1) / 3 % t.visit.length]];
       else if (!n.visits && t.hint && n.talks % 3 === 1) lines = [t.hint];
       else { const pl = t.phase[ph] || t.phase['낮']; lines = [pl[n.talks % pl.length]]; }
+      if (lines[0] === t.hint) n.knowFav = true;
+      // 부탁: 처음엔 부탁 대사, 물건이 다 있으면 대화 뒤 건네주기, 아니면 두 번에 한 번 다시 말함
+      const a = n.met && R.ask(r.id); let offer = false;
+      if (a) {
+        if (!n.askHeard) { lines = a.say; n.askHeard = true; BB.Bus.emit('toast', `새 부탁 — ${def.name}: ${R.askText(a)}`); BB.Bus.emit('quest', 'ask'); }
+        else if (R.have(a) >= a.n) offer = true;
+        else if (n.talks % 2 === 0) lines = [a.say[a.say.length - 1]];
+      }
       const first = n.lastDay !== d.day;
       n.met = true; n.talks++; if (first) { n.affinity = Math.min(100, n.affinity + 2); n.lastDay = d.day; }   // 하루 첫 대화만 호감 +2
       d.stats.residentTalks = (d.stats.residentTalks || 0) + 1; BB.Bus.emit('stats');
@@ -117,7 +154,18 @@
       w.faceTo(this.scene.player.u, this.scene.player.v);
       BB.Audio && BB.Audio.sfx('npc');
       BB.UI.say({ name: def.name, role: `${def.role}${R.regular(r.id) ? ' · 단골' : ''} · 호감 ${n.affinity}`, portrait: def.sprite, lines,
-        then: () => { r.talking = false; if (r.w) { r.w.path = path; r.w.onArrive = cb; } } });
+        then: () => { r.talking = false; if (r.w) { r.w.path = path; r.w.onArrive = cb; } if (offer) this.offer(r.id); } });
+    }
+    // 부탁한 물건 건네기
+    offer(id) {
+      const def = BB.Residents[id], a = R.ask(id); if (!a) return;
+      BB.UI.modal({ title: `${def.name}의 부탁`, desc: `${R.askText(a)} — 가방에 ${R.have(a)}개 있음`, items: [
+        { label: '건네주기', sub: `사례: ${R.rewardText(a.reward)}`, onPick: () => {
+          const done = R.give(id);
+          if (done) BB.UI.say({ name: def.name, role: `${def.role} · 호감 ${R.rel(id).affinity}`, portrait: def.sprite, lines: done.done });
+        } },
+        { label: '나중에', sub: '가방에 그대로 둡니다', onPick: () => {} },
+      ] });
     }
     update(dt) {
       for (const id in this.list) {

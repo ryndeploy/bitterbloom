@@ -34,7 +34,7 @@
       <dl class="gkeys"><dt>${k('interact')}</dt><dd>가까운 대상과 상호작용 (대상 위에 이름과 행동이 표시됨)</dd><dt>대상 클릭</dt><dd>걸어가서 바로 상호작용</dd>
         <dt>Space · 클릭</dt><dd>도마 손질 중 칼질</dd></dl>
       <h4>창과 메뉴</h4>
-      <dl class="gkeys"><dt>${k('inventory')}</dt><dd>가방</dd><dt>${k('map')}</dt><dd>마을 지도</dd><dt>${k('quest')}</dt><dd>퀘스트 일지</dd>
+      <dl class="gkeys"><dt>${k('inventory')}</dt><dd>가방</dd><dt>${k('map')}</dt><dd>마을 지도</dd><dt>${k('quest')}</dt><dd>퀘스트 일지</dd><dt>${k('people')}</dt><dd>주민 수첩</dd>
         <dt>${k('menu')}</dt><dd>일시정지 메뉴 · 가장 최근에 연 창부터 닫기</dd><dt>숫자 1~9</dt><dd>목록·계산대에서 항목 고르기</dd></dl>
       <h4>가방 · 창고</h4>
       <dl class="gkeys"><dt>칸 클릭</dt><dd>고르기 (한 번 더 누르면 사용)</dd><dt>우클릭</dt><dd>정보 · 사용 · 나누기 · 버리기 메뉴</dd>
@@ -342,7 +342,16 @@
         const L = BB.Quests.list(), act = L.filter((q) => !q.st.done), done = L.filter((q) => q.st.done);
         const card = (q) => `<div class="qcard ${q.st.done ? 'done' : ''}"><b>${esc(q.def.name)}</b>${q.st.done ? `<em>완료 · ${q.st.doneDay}일째</em>` : `<em>${q.p}/${q.def.need}</em>`}
           <p>${esc(q.def.desc)}</p>${q.st.done ? '' : `<i class="bar"><em style="width:${(q.p / q.def.need) * 100}%"></em></i>`}<small>보상: ${esc(BB.Quests.rewardText(q.def.reward))}</small></div>`;
-        h = head('퀘스트 일지', 'QUEST', 'quest') + `<h4>진행 중 (${act.length})</h4>${act.map(card).join('') || '<p class="dim">진행 중인 퀘스트가 없습니다.</p>'}<h4>완료 (${done.length})</h4>${done.map(card).join('') || '<p class="dim">아직 없습니다.</p>'}`;
+        // 주민 부탁: 들은 부탁(진행 중)과 끝낸 부탁
+        const R = BB.ResidentSys, asks = [], asksDone = [];
+        for (const id in BB.Residents) {
+          const def = BB.Residents[id], n = R.rel(id), a = R.ask(id);
+          (def.asks || []).slice(0, n.asks || 0).forEach((x, i) => asksDone.push(`<div class="qcard done"><b>${esc(def.name)}의 부탁 ${i + 1}</b><em>완료 · ${(n.asksDone || [])[i] || '?'}일째</em><p>${esc(R.askText(x))}</p><small>사례: ${esc(R.rewardText(x.reward))}</small></div>`));
+          if (a && n.askHeard) { const h2 = Math.min(R.have(a), a.n); asks.push(`<div class="qcard"><b>${esc(def.name)}의 부탁 ${(n.asks || 0) + 1}</b><em>${h2}/${a.n}</em><p>${esc(R.askText(a))}을(를) 가방에 넣고 ${esc(def.name)}에게 말을 거세요.</p><i class="bar"><em style="width:${(h2 / a.n) * 100}%"></em></i><small>사례: ${esc(R.rewardText(a.reward))}</small></div>`); }
+        }
+        h = head('퀘스트 일지', 'QUEST', 'quest') + `<h4>진행 중 (${act.length})</h4>${act.map(card).join('') || '<p class="dim">진행 중인 퀘스트가 없습니다.</p>'}`
+          + `<h4>주민 부탁 (${asks.length})</h4>${asks.join('') || `<p class="dim">들은 부탁이 없습니다. 주민과 친해지면 부탁을 합니다. (주민 수첩 ${esc(BB.Input.label('people'))})</p>`}`
+          + `<h4>완료 (${done.length + asksDone.length})</h4>${done.map(card).join('') + asksDone.join('') || '<p class="dim">아직 없습니다.</p>'}`;
       } else if (panelView === 'map') {
         const T = BB.Time, here = BB.scene ? BB.scene.mapId : S.data.player.map, d = S.data;
         const node = (id, x, y, name, info, locked) => `<div class="mnode ${here === id ? 'here' : ''} ${locked ? 'locked' : ''}" style="left:${x}%;top:${y}%"><b>${esc(name)}</b><small>${esc(info)}</small>${here === id ? '<i>현재 위치</i>' : ''}</div>`;
@@ -527,6 +536,7 @@
     if (a === 'rotate') { if (sc.placer.active) { sc.placer.rotate(); return true; } return false; }
     if (a === 'interact') { e.preventDefault(); sc.onAction(); return true; }
     if (a === 'space') { if (sc.kitchen.prep) sc.kitchen.chop(); return true; }
+    if (a === 'people') { if (!sc.busy && !sc.kitchen.prep && !sc.placer.active) BB.Win.open(BB.Views.residents()); return true; }
     if (a === 'inventory' || a === 'quest' || a === 'map') { if (!sc.busy && !sc.kitchen.prep && !sc.placer.active) { BB.Bus.emit('sfx', 'click'); UI.panel(a); } return true; }
     return false;
   });

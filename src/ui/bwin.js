@@ -135,6 +135,7 @@
         ['place', texURL('candelabra'), '홀 꾸미기', '보관 중인 장식 배치 · 치우기'],
         ['money', ICON.swap, '자금 이동', '가게 자금 ↔ 개인 지갑'],
         ['staff', faceURL('staff_navy'), '직원 관리', `고용 ${BB.StaffSys.list().length}/${BB.StaffSys.max()}명 · 모집 · 업무 · 급여`],
+        ['residents', faceURL('npc_elder'), '주민 수첩', `만난 주민 ${Object.keys(BB.Residents).filter((id) => BB.ResidentSys.rel(id).met).length}명 · 호감 · 부탁`],
       ];
       return `<div class="bsum">${stat('오늘 매출', nyang(inc), 'inc')}${stat('오늘 지출', nyang(exp), 'exp')}${stat('순이익', `${inc - exp >= 0 ? '+' : ''}${inc - exp}냥`, inc - exp >= 0 ? 'inc' : 'exp')}${stat('가게 자금', nyang(d.money))}${stat('개인 지갑', nyang(d.wallet))}</div>`
         + (BB.Restroom ? `<p class="bnote wcst">화장실 — ${BB.Restroom.summary()}${['m', 'w'].some((k) => !BB.Restroom.available(k)) ? ' · 직접 들어가 청소·수리하세요' : ''}</p>` : '')
@@ -144,9 +145,9 @@
       if (w !== 'go') return;
       const map = sc() ? sc().mapId : 'restaurant';
       ({ ledger: () => W.open(V.ledger()), upgrade: () => W.open(V.upgrade()), decor: () => W.open(V.decor(map)), storage: () => W.open(V.storagePick()),
-        place: () => W.open(V.place(map)), money: () => W.open(V.money()), staff: () => W.open(V.staff()) })[a]();
+        place: () => W.open(V.place(map)), money: () => W.open(V.money()), staff: () => W.open(V.staff()), residents: () => W.open(V.residents()) })[a]();
     },
-    key(n) { const k = ['ledger', 'upgrade', 'decor', 'storage', 'place', 'money', 'staff'][n]; if (k) this.act('go', k); },
+    key(n) { const k = ['ledger', 'upgrade', 'decor', 'storage', 'place', 'money', 'staff', 'residents'][n]; if (k) this.act('go', k); },
   });
 
   // ── 장부 ──
@@ -535,6 +536,33 @@
       },
     };
   };
+  // ── 주민 수첩: 만난 주민의 호감 · 방문 · 지금 있는 곳 · 좋아하는 요리 · 부탁 ──
+  V.residents = () => {
+    const R = BB.ResidentSys, hearts = (v) => `<span class="sbar"><i style="width:${Math.min(100, v)}%"></i></span>`;
+    const place = (m) => (m === 'town' ? '골목 아래 마을' : UI.mapName(m));
+    return {
+      title: '주민 수첩', cls: 'w-staff w-res',
+      sub: () => `만난 주민 ${Object.keys(BB.Residents).filter((id) => R.rel(id).met).length}/${Object.keys(BB.Residents).length}명 · 하루 첫 대화 호감 +2 · 방문 5번이면 단골`,
+      render() {
+        return `<div class="scards">${Object.keys(BB.Residents).map((id) => {
+          const def = BB.Residents[id], n = R.rel(id);
+          if (!n.met) return `<div class="scard"><img class="sface dim" src="${faceURL(def.sprite)}" alt=""><div class="sinfo"><b>???</b><small>아직 만나지 않은 주민입니다. 골목을 오가다 말을 걸어 보세요.</small></div></div>`;
+          const w = R.where(id), a = R.ask(id), nx = R.nextAsk(id), fav = n.knowFav || n.visits ? BB.Items[def.visit.fav].name : '???';
+          const ask = a ? `<b>${esc(R.askText(a))}</b> · 가방 ${Math.min(R.have(a), a.n)}/${a.n}${n.askHeard ? '' : ' · 말을 걸어 부탁 듣기'}`
+            : nx ? `호감 ${nx.aff}이 되면 새 부탁` : '모든 부탁을 들어주었습니다';
+          return `<div class="scard"><img class="sface" src="${faceURL(def.sprite)}" alt=""><div class="sinfo">
+            <b>${esc(def.name)} <small>${esc(def.role)}${R.regular(id) ? ' · 단골' : ''}</small></b>
+            <div class="srow2"><small>호감</small>${hearts(n.affinity)}<b>${n.affinity}</b></div>
+            <small>${esc(def.info)}</small>
+            <small>사는 곳: ${esc(def.home)} · 지금: ${esc(place(w.map))} (${esc(w.act)})</small>
+            <small>식당 방문 ${n.visits || 0}번 · 좋아하는 요리: ${esc(fav)} · 대화 ${n.talks}번</small>
+            <small>부탁 (${n.asks || 0}/${(def.asks || []).length}): ${ask}</small></div></div>`;
+        }).join('')}</div>`;
+      },
+      act() {},
+    };
+  };
+  BB.Bus.on('quest', () => W.refresh());
   BB.Bus.on('staff', () => W.refresh());
   BB.Bus.on('money', () => W.refresh());
 })();

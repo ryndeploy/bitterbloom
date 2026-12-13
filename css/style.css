@@ -427,3 +427,6 @@ input[type=range] { accent-color: var(--y2); }
 .bwbtn.danger b { color: #f0907a; }
 /* 날씨 아이콘 (HUD) */
 #hud .wxi { width: 20px; height: 20px; image-rendering: pixelated; vertical-align: middle; }
+/* 주민 수첩 */
+.w-res .sface.dim { filter: brightness(0); opacity: .6; }
+.w-res .sinfo b small { color: var(--c0); font-weight: normal; margin-left: .3em; }

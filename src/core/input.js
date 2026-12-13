@@ -4,11 +4,11 @@
   const S = BB.State;
   const ACTIONS = [
     ['up', '↖ 뒤 왼쪽 이동'], ['down', '↘ 앞 오른쪽 이동'], ['left', '↙ 앞 왼쪽 이동'], ['right', '↗ 뒤 오른쪽 이동'], ['run', '달리기'],
-    ['interact', '상호작용 · 확인'], ['inventory', '가방'], ['quest', '퀘스트 일지'], ['map', '마을 지도'], ['menu', '메뉴 · 뒤로'],
+    ['interact', '상호작용 · 확인'], ['inventory', '가방'], ['quest', '퀘스트 일지'], ['people', '주민 수첩'], ['map', '마을 지도'], ['menu', '메뉴 · 뒤로'],
   ];
   const DEFAULTS = {
     up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-    run: ['ShiftLeft', 'ShiftRight'], interact: ['KeyE', 'Enter'], inventory: ['KeyB', null], quest: ['KeyQ', null],
+    run: ['ShiftLeft', 'ShiftRight'], interact: ['KeyE', 'Enter'], inventory: ['KeyB', null], quest: ['KeyQ', null], people: ['KeyN', null],
     map: ['Tab', null], menu: ['Escape', null],
   };
   // 예전 기본값(1~3단계): 저장된 설정이 이 값 그대로면 새 기본값으로 옮긴다 (직접 바꾼 키는 건드리지 않음)
