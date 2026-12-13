@@ -20,9 +20,9 @@ FW, FH = 48, 72
 #   팔(arms): (화면 왼쪽 L/오른쪽 R, 어깨 줄, 손끝 줄, 열 범위 x0~x1) — 몸통과 외곽선 한 줄로 나뉜 팔 영역
 STAFF_ARMS = [('L', 35, 51, 0, 20), ('R', 35, 47, 32, 47)]
 CHARS = {
-    'hero0':       dict(still='still_6_back_left.png', hip=53, split=24, dest='player', arms=[]),
+    'hero0':       dict(still='still_6_back_left.png', hip=53, split=24, dest='player', arms=[('L', 37, 51, 0, 18), ('R', 34, 48, 30, 47)], also=['hero1', 'hero2']),   # 세 앞치마 모두 뒤 대각선 그림이 같음
     'staff_navy':  dict(still='staff_navy_clean_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
-    'staff_brown': dict(still='staff_brown_body_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
+    'staff_brown': dict(still='staff_brown_clean_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
 }
 STRIDE, LIFT = 2.0, 1.5                  # 발이 앞뒤로 움직이는 거리(px) · 드는 높이
 ARM = 2.0                                # 손이 앞뒤로 흔들리는 거리(px): 같은 쪽 다리와 반대로
@@ -107,6 +107,8 @@ def main():
     if '--apply' in sys.argv:
         dest = os.path.join(ROOT, 'assets', 'sprites', cfg['dest'], f'{name}_bdwalk.png')
         strip.save(dest); print('applied', dest)
+        for other in cfg.get('also', []):
+            d2 = os.path.join(ROOT, 'assets', 'sprites', cfg['dest'], f'{other}_bdwalk.png'); strip.save(d2); print('applied', d2)
     print('saved', name, 'feet bottom rows', [im.getbbox()[3] - 1 for im in fr])
 
 

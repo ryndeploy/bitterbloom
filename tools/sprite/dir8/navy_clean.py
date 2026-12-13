@@ -4,6 +4,7 @@
 # 뒤 오른쪽 = 뒤 왼쪽 좌우 반전
 import os
 from PIL import Image
+from shirt_shade import shade, left_arm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
@@ -88,6 +89,10 @@ for y in range(22, 29):
         if edge(x, y): px[x, y] = O; continue
         s = px[x, y - 6]
         px[x, y] = s if s[3] and kind(s) != 'skin' and 25 < lum(s) < 75 else NHAIR[len(NHAIR) // 3] + (255,)
+
+# 8) 셔츠 명암 (정후면 셔츠 그늘 색)
+left_arm(im, 'staff_navy', [(250, 200, 157), (231, 180, 136), (223, 152, 105), (213, 138, 91)])   # 왼팔: 소매를 팔꿈치에서 끊고 팔뚝·손 살색
+shade(im, 'staff_navy')
 
 im.save(os.path.join(OUT, 'staff_navy_clean_still_6_back_left.png'))
 im.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'staff_navy_clean_still_8_back_right.png'))

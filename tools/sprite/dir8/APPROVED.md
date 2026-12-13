@@ -35,9 +35,16 @@
 - 얼굴형: 은발 뒤 대각선 22~28줄을 오른쪽 3칸 옮겨 남색 직원 색으로. 귀와 귀에서 휘는 왼쪽 턱선(x≤21)만 살색, 그 오른쪽 머리 아래 줄은 모두 남색 머리 (사용자 지시 2026-12-13)
 - 사용할 시안: 은발 1번(still_6) · 남색 3번(staff_navy_fix → clean) · 갈색 6번(staff_brown_body)
 
+## 승인: 갈색 직원 뒤 대각선 정지 그림 (2026-12-13, 6번 시안 다듬은 것)
+- assets/sprites/staff/staff_brown_bdiag.png ← out/staff_brown_clean_still_6·8 ← brown_clean.py (out/staff_brown_body_still_6)
+- 왼쪽 어깨 위 돌기 정리(남색과 같은 자리)
+
+## 남색·갈색 공통 (2026-12-13, 사용자 지시)
+- 셔츠 명암(shirt_shade.shade): 원래 정후면 셔츠의 그늘 색 3단계. 덩어리마다 오른쪽 가장자리·아래 가장자리 어둡게, 아래쪽 45% 넓은 그늘
+- 왼팔(shirt_shade.left_arm): 소매를 팔꿈치(44줄)에서 접힌 선으로 끊고 45~50줄은 팔뚝·손 살색 (앞 대각선·정후면처럼 걷은 소매)
+
 ## 진행 중 (미승인)
 - 뒤 대각선 걷기 8칸(bdiag_walk.py): 정지 그림의 허리 아래 다리만 칸마다 앞뒤로 옮기고 앞으로 나오는 발을 1~2px 듦, 엇갈리는 칸에서 몸 1px 올림
-  - 팔: 몸통과 외곽선으로 나뉜 팔 영역(STAFF_ARMS)을 어깨에서 손끝까지 기울여 2px 흔듦, 같은 쪽 다리와 반대. 팔이 비켜난 몸통 쪽 자리는 외곽선 색
-  - 남색 시안 게임 적용: assets/sprites/staff/staff_navy_bdwalk.png (승인 대기). 승인되면 은발(hero0~2)·갈색에 같은 방식
-  - 갈색 정지 그림(staff_brown_body)은 아직 게임 미적용
+  - 팔: 몸통과 외곽선으로 나뉜 팔 영역을 어깨에서 손끝까지 기울여 2px 흔듦, 같은 쪽 다리와 반대. 팔이 비켜난 몸통 쪽 자리는 외곽선 색
+  - 게임 적용(승인 대기): assets/sprites/player/hero{0,1,2}_bdwalk.png(셋 같음) · staff/staff_navy_bdwalk.png · staff/staff_brown_bdwalk.png
 - 상인: 몸통 폭 과다·위가 잘림 → 다시 생성 필요
