@@ -6,14 +6,43 @@
   const S = BB.State;
   // 맵 M 에서 다른 곳(맵 또는 'town')으로 이어지는 출입구 ID. 'town' = 골목 아래 마을 길
   const EXIT = {
-    alley: (to) => (to === 'backalley' ? 'alley_west' : 'alley_town'),
+    alley: (to) => (to === 'backalley' ? 'alley_west' : to === 'restaurant' ? 'alley_rest' : 'alley_town'),
     backalley: () => 'back_east',
   };
+  const VISIT = { at: 0, map: 'restaurant', act: '식당에서 식사' };
   const R = (BB.ResidentSys = {
+    // ── 식당 단골 방문 ──
+    // 오늘 올지: 06:00 기준 날짜마다 한 번 정한다 (기본 40% + 호감 1당 0.5%)
+    today(id) {
+      const n = R.rel(id), dk = BB.Time.dayKey();
+      if (n.visitKey !== dk) { n.visitKey = dk; n.visitDone = false; n.willVisit = Math.random() < 0.4 + Math.min(100, n.affinity) * 0.005; }
+      return n;
+    },
+    // 지금 식당에 들어올 주민 (영업 중 · 방문 시간대 · 오늘 올 차례 · 아직 안 옴 · 지금 식당에 없음)
+    dueVisitors() {
+      return Object.keys(BB.Residents).filter((id) => {
+        const v = BB.Residents[id].visit; if (!v) return false;
+        const n = R.today(id);
+        return n.willVisit && !n.visitDone && !n.visiting && BB.Time.within([v.from, v.to]);
+      });
+    },
+    regular(id) { return (R.rel(id).visits || 0) >= 5; },
+    // 손님으로 온 주민의 식사가 끝났을 때 (ok: 계산까지 마침 / false: 화나서 떠남)
+    visitEnd(id, ok, order, q) {
+      const n = R.rel(id), def = BB.Residents[id];
+      n.visiting = false; n.visitDone = true;
+      if (!ok) { n.affinity = Math.max(0, n.affinity - 5); BB.Bus.emit('toast', `${def.name}이(가) 기다리다 화가 나서 돌아갔습니다. (호감 -5)`); return; }
+      n.visits = (n.visits || 0) + 1; n.met = true;
+      const fav = order === def.visit.fav && q >= 2, gain = fav ? 5 : 3;
+      n.affinity = Math.min(100, n.affinity + gain);
+      BB.Bus.emit('toast', `${def.name}이(가) 만족해했습니다. (호감 +${gain}${fav ? ' · 좋아하는 요리' : ''}${n.visits === 5 ? ' · 이제 단골입니다!' : ''})`);
+    },
     rel(id) { const n = S.data.npcs; return n[id] || (n[id] = { met: false, talks: 0, affinity: 0 }); },
     schedule(def) { return (S.data.dailyEvent && S.data.dailyEvent.id === 'rain' && def.rain) || def.schedule; },
-    // 지금 시각의 일정 항목 (마지막으로 시작한 것, 자정을 넘기면 앞에서부터)
+    // 지금 시각의 일정 항목 (마지막으로 시작한 것, 자정을 넘기면 앞에서부터). 식당에 와 있는 동안은 식당
     entry(def, m = S.data.minute) {
+      const id = Object.keys(BB.Residents).find((k) => BB.Residents[k] === def);
+      if (id && R.rel(id).visiting) return VISIT;
       const sc = R.schedule(def); let cur = sc[sc.length - 1];
       for (const e of sc) if (e.at <= m) cur = e;
       return cur;
@@ -76,6 +105,8 @@
       if (!n.met) lines = t.first;
       else if (rain && t.rain && n.talks % 2 === 0) lines = [t.rain[n.talks / 2 % t.rain.length]];
       else if (n.affinity >= 30 && t.close && n.talks % 3 === 0) lines = [t.close[n.talks / 3 % t.close.length]];
+      else if (n.visits && t.visit && n.talks % 3 === 1) lines = [t.visit[(n.talks - 1) / 3 % t.visit.length]];
+      else if (!n.visits && t.hint && n.talks % 3 === 1) lines = [t.hint];
       else { const pl = t.phase[ph] || t.phase['낮']; lines = [pl[n.talks % pl.length]]; }
       const first = n.lastDay !== d.day;
       n.met = true; n.talks++; if (first) { n.affinity = Math.min(100, n.affinity + 2); n.lastDay = d.day; }   // 하루 첫 대화만 호감 +2
@@ -83,7 +114,7 @@
       const w = r.w, path = w.path, cb = w.onArrive; w.path = []; r.talking = true;   // 대화하는 동안 멈추고 플레이어를 봄
       w.faceTo(this.scene.player.u, this.scene.player.v);
       BB.Audio && BB.Audio.sfx('npc');
-      BB.UI.say({ name: def.name, role: `${def.role} · 호감 ${n.affinity}`, portrait: def.sprite, lines,
+      BB.UI.say({ name: def.name, role: `${def.role}${R.regular(r.id) ? ' · 단골' : ''} · 호감 ${n.affinity}`, portrait: def.sprite, lines,
         then: () => { r.talking = false; if (r.w) { r.w.path = path; r.w.onArrive = cb; } } });
     }
     update(dt) {

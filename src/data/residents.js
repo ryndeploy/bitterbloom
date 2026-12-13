@@ -2,11 +2,13 @@
 // 일정 schedule: [{ at: 시작 시각(분, 현실 시각), map: 맵 ID 또는 'town'(마을 쪽, 화면 밖), x, y, face?, act: 하는 일 }]
 //   다음 항목의 at 까지 그 자리에 있다. 맵이 바뀌면 출입구까지 걸어가 나가고, 새 맵에서는 출입구로 들어와 걸어간다
 // rain: 비 오는 날(오늘 이벤트 'rain') 대신 쓰는 일정 (없으면 평소 일정)
-// talk: first 처음 만남 · phase{오전·낮·저녁·밤·새벽} 시간대별 · close 호감도 30 이상 · rain 비 오는 날
+// visit: 식당 단골 방문 { from, to: 들어오는 시간대(분), fav: 좋아하는 요리, gender: 화장실 구분 'm'|'w' }
+// talk: first 처음 만남 · phase{오전·낮·저녁·밤·새벽} 시간대별 · close 호감도 30 이상 · rain 비 오는 날 · visit 식당에 와 본 뒤
 BB.Residents = {
   osric: {
     name: '오스릭', role: '은퇴한 등불지기', sprite: 'npc_elder', home: '골목 아래 마을, 우물가 오두막',
     info: '골목 가로등을 사십 년 동안 밝혀 온 노인. 아침 산책과 해 질 녘 골목 구경이 낙이다.',
+    visit: { from: 18 * 60, to: 19 * 60, fav: 'soup_root', gender: 'm' },
     schedule: [
       { at: 0, map: 'town', act: '집에서 잠' },
       { at: 7 * 60, map: 'alley', x: 5, y: 3, face: 'down', act: '아침 산책' },
@@ -29,11 +31,14 @@ BB.Residents = {
       },
       close: ['자네 요리 냄새 덕에 요즘은 산책이 즐겁다네.', '필요한 게 있으면 말하게. 이 골목 일이라면 내가 제일 잘 알지.'],
       rain: ['비 오는 날엔 무릎이 쑤셔. 처마 밑이 제일이지.'],
+      visit: ['자네 가게 쓴뿌리 수프, 늙은 속에 그만한 게 없어.', '저녁에 또 들르겠네. 수프 넉넉히 끓여 두게.'],
+      hint: '해 질 녘엔 따끈한 쓴뿌리 수프 한 그릇이 생각나는구먼.',
     },
   },
   maren: {
     name: '마렌', role: '삯바느질꾼', sprite: 'npc_woman', home: '골목 아래 마을, 빨래터 옆 셋방',
     info: '옷 수선과 삯바느질로 사는 젊은 여인. 장 보러 골목을 자주 지나간다.',
+    visit: { from: 13 * 60, to: 14 * 60, fav: 'stew_mush', gender: 'w' },
     schedule: [
       { at: 0, map: 'town', act: '집에서 잠' },
       { at: 9 * 60, map: 'alley', x: 15, y: 3, face: 'left', act: '바느질감 배달' },
@@ -56,11 +61,14 @@ BB.Residents = {
       },
       close: ['요즘은 일 끝나면 식당에 들르고 싶어져요.', '앞치마 끈이 풀렸네요. 다음에 단단히 꿰매 드릴게요.'],
       rain: ['비 오는 날엔 실이 눅눅해져서 바느질이 안 돼요.'],
+      visit: ['점심에 먹은 버섯 스튜, 아직도 생각나요!', '바느질하다 배고프면 식당 생각이 나요.'],
+      hint: '점심엔 버섯 들어간 스튜가 제일 좋더라고요.',
     },
   },
   teo: {
     name: '테오', role: '떠돌이 행상', sprite: 'npc_merchant', home: '마을 여관 다락방',
     info: '강 건너 마을들을 오가며 잡동사니를 파는 행상. 오후 늦게 골목에 들른다.',
+    visit: { from: 21 * 60, to: 22 * 60, fav: 'grill_meat', gender: 'm' },
     schedule: [
       { at: 0, map: 'town', act: '여관에서 잠' },
       { at: 13 * 60, map: 'alley', x: 2, y: 3, face: 'right', act: '골목 어귀에서 쉼' },
@@ -76,6 +84,8 @@ BB.Residents = {
         밤: ['슬슬 여관으로 가야겠네요.'], 새벽: ['…졸려요.'],
       },
       close: ['당신 가게 얘길 강 건너에서도 하더라고요. 내가 좀 퍼뜨렸죠.'],
+      visit: ['어젯밤 고기구이, 강 건너에서도 그 맛은 못 봤어요.'],
+      hint: '밤길 걷고 나면 쓴꽃 고기구이가 당기더라고요.',
     },
   },
 };

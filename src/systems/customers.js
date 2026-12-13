@@ -5,10 +5,13 @@
   const iname = (id) => BB.Items[id].name;
 
   class Customer {
-    constructor(sys, seat, look) {
-      this.sys = sys; this.scene = sys.scene; this.seat = seat; seat.occupant = this; this.gender = BB.customerGender(look);
-      const sp = sys.spawn;
-      this.w = new BB.Walker(this.scene, 'cust' + look, sp.x + 0.5, sp.y + 0.5);
+    // resident: 손님으로 온 주민 ID (그림·좋아하는 요리·호감도는 BB.Residents / BB.ResidentSys)
+    constructor(sys, seat, look, resident) {
+      this.sys = sys; this.scene = sys.scene; this.seat = seat; seat.occupant = this; this.resident = resident || null;
+      const rdef = resident && BB.Residents[resident];
+      this.gender = rdef ? rdef.visit.gender : BB.customerGender(look);
+      const sp = sys.spawn, key = rdef && this.scene.textures.exists(rdef.sprite) ? rdef.sprite : 'cust' + look;
+      this.w = new BB.Walker(this.scene, key, sp.x + 0.5, sp.y + 0.5);
       this.w.speed = 1.9 + Math.random() * 0.4;
       this.w.spr.setAlpha(0); this.scene.tweens.add({ targets: this.w.spr, alpha: 1, duration: 400 });
       this.state = 'in'; this.timer = 0; this.order = null; this.patience = 1; this.maxPat = 1; this.checkT = 0;
@@ -35,7 +38,7 @@
       this.w.step(dt);
       if (this.state === 'think' && (this.timer -= dt) <= 0) {
         const ids = Object.keys(BB.Recipes);
-        this.order = ids[Math.floor(Math.random() * ids.length)];
+        this.order = this.resident && Math.random() < 0.7 ? BB.Residents[this.resident].visit.fav : ids[Math.floor(Math.random() * ids.length)];   // 주민은 70% 좋아하는 요리
         this.maxPat = this.patience = this.sys.patience();
         this.icon.setTexture('icon_' + this.order);
         this.state = 'wait'; this.bubble.setVisible(true);
@@ -78,7 +81,8 @@
       });
       if (!ok) { this.state = 'wait'; this.bubble.setVisible(true); }
     }
-    label() { return `손님 (${iname(this.order)} 주문)|서빙하기`; }
+    who() { return this.resident ? BB.Residents[this.resident].name + (BB.ResidentSys.regular(this.resident) ? ' (단골)' : '') : '손님'; }
+    label() { return `${this.who()} (${iname(this.order)} 주문)|서빙하기`; }
     serve() {
       const inv = S.data.inventory;
       let best = -1;
@@ -146,15 +150,18 @@
       const reg = this.sys.register; if (reg) this.w.faceTo(reg.x + 0.5, reg.y + 0.5);
       this.w.play('interact');
       const r = BB.Recipes[this.order], mult = [0, 0.7, 1, 1.3][this.q];
-      const price = Math.round(r.price * mult), tip = Math.round(r.price * 0.3 * Math.max(0, this.patience / this.maxPat));
+      const price = Math.round(r.price * mult), regular = this.resident && BB.ResidentSys.regular(this.resident);
+      const tip = Math.round(r.price * (regular ? 0.5 : 0.3) * Math.max(0, this.patience / this.maxPat));   // 단골은 팁을 더 준다
       S.addMoney(price + tip, iname(this.order) + ' 판매', '요리 판매');
-      S.addRep([0, -1, 1, 2][this.q]); S.data.stats.served++; BB.Bus.emit('sfx', 'pay'); BB.Bus.emit('stats');
+      S.addRep([0, -1, 1, 2][this.q] + (regular ? 1 : 0)); S.data.stats.served++;
+      if (this.resident) { BB.ResidentSys.visitEnd(this.resident, true, this.order, this.q); this.resident = null; } BB.Bus.emit('sfx', 'pay'); BB.Bus.emit('stats');
       const p = this.w.screenPos();
       BB.UI.float(`+${price + tip}냥${tip ? ` (팁 ${tip})` : ''}`, p.x, p.y, 'gold');
       this.scene.time.delayedCall(500, () => this.leave(false));
     }
     leave(angry) {
       this.state = 'leave'; this.bubble.setVisible(false); this.w.carry = false;
+      if (this.resident) { if (angry) BB.ResidentSys.visitEnd(this.resident, false); else Object.assign(BB.ResidentSys.rel(this.resident), { visiting: false, visitDone: true }); this.resident = null; }
       if (angry) { const p = this.w.screenPos(); BB.UI.float('화남!', p.x, p.y, 'bad'); }
       if (this.seat.occupant === this) this.seat.occupant = null;
       this.wcSpot = null; this.w.spr.setAlpha(1);
@@ -174,6 +181,19 @@
       this.scene = scene; this.spawn = map.spawn; this.paySpot = map.pay; this.buffetSpots = map.buffetSpots || [];
       this.register = map.objects.find((o) => o.id === 'register');
       this.seats = []; this.list = []; this.timer = 3;
+      // 식당을 떠났다 오면 손님은 남지 않는다: 식사 중이던 주민은 그날 방문을 마친 것으로
+      for (const id in BB.Residents || {}) { const n = BB.ResidentSys.rel(id); if (n.visiting) { n.visiting = false; n.visitDone = true; } }
+      this.resT = 2;
+    }
+    // 방문 시간이 된 주민을 손님으로 들인다 (빈 테이블 우선)
+    spawnResident(id) {
+      const seats = this.usable(), busy = new Set(seats.filter((s) => s.occupant).map((s) => this.group(s)));
+      const free = seats.filter((s) => !s.occupant); if (!free.length) return null;
+      const quiet = free.filter((s) => !busy.has(this.group(s))), pool = quiet.length ? quiet : free;
+      const c = new Customer(this, pool[Math.floor(Math.random() * pool.length)], 0, id);
+      this.list.push(c); BB.ResidentSys.rel(id).visiting = true;
+      BB.Bus.emit('toast', `${c.who()}이(가) 식당에 왔습니다.`);
+      return c;
     }
     addSeat(x, y, dir, table) { this.seats.push({ x, y, dir, table, occupant: null }); }
     nearestBuffetSpot(u, v) {
@@ -196,6 +216,7 @@
       if (S.data.open && BB.Time.isOpenHours('restaurant')) {
         this.timer -= dt;
         if (this.timer <= 0) { this.timer = this.interval(); this.spawnOne(); }
+        if (BB.ResidentSys && (this.resT -= dt) <= 0) { this.resT = 5; const id = BB.ResidentSys.dueVisitors()[0]; if (id) this.spawnResident(id); }
       }
       for (const c of this.list) c.update(dt);
       this.list = this.list.filter((c) => !c.dead);
