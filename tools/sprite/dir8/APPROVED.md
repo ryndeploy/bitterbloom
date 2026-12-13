@@ -29,6 +29,14 @@
   앞치마 자락·끈은 올리브, 바지는 갈색, 자락에서 떨어진 칸은 바지색
 - 남색 직원 정후면 끈을 파랗게 칠한 안은 기각 → 원래대로
 
+## 승인: 남색 직원 뒤 대각선 정지 그림 (2026-12-13, 3번 시안 다듬은 것)
+- assets/sprites/staff/staff_navy_bdiag.png ← out/staff_navy_clean_still_6·8 ← navy_clean.py (out/staff_navy_fix_still_6)
+- 다듬은 것: 머리 위 밝은 도트 다발·머리 오른쪽 끝 흰 점·목 흰 점·왼쪽 어깨 돌기 제거
+- 얼굴형: 머리 아래가 남색으로 칠해져 턱이 안 보이던 것을 은발 뒤 대각선 22~28줄(귀·볼·턱)을 오른쪽 3칸 옮겨 남색 직원 색으로 바꿔 넣음
+- 사용할 시안: 은발 1번(still_6) · 남색 3번(staff_navy_fix → clean) · 갈색 6번(staff_brown_body)
+
 ## 진행 중 (미승인)
-- 직원 뒤 대각선: out/staff_navy_fix_still_*, out/staff_brown_body_still_* (다리 손보기·몸 교체 시안, 게임 미적용)
+- 뒤 대각선 걷기 8칸(bdiag_walk.py): 정지 그림의 허리 아래 다리만 칸마다 앞뒤로 옮기고 앞으로 나오는 발을 1~2px 듦, 엇갈리는 칸에서 몸 1px 올림
+  - 남색 시안 게임 적용: assets/sprites/staff/staff_navy_bdwalk.png (승인 대기). 승인되면 은발(hero0~2)·갈색에 같은 방식
+  - 갈색 정지 그림(staff_brown_body)은 아직 게임 미적용
 - 상인: 몸통 폭 과다·위가 잘림 → 다시 생성 필요
