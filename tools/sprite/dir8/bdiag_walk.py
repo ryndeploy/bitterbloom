@@ -112,12 +112,35 @@ def frames(still, hip, split, arms=(), armmask='outline'):
                     if not (0 <= sx < FW and 0 <= sy < FH) or not (y0 <= sy <= y1 and x0 <= sx <= x1) or (sx, sy) not in mask: continue
                     c = src[sx, sy]
                     if c[3] and 0 <= y < FH: dst[x, y] = c; moved.append((x, y))
-        # 팔이 비켜난 자리: 양옆이 다 칠해져 있으면(팔과 몸통 사이) 외곽선 색, 바깥쪽이면 비워 둔다
+        # 팔이 비켜난 자리 (몸통·옷자락이 팔에 가려 있던 곳)
+        #  - 팔과 몸통 사이에 생긴 틈: 1칸이면 외곽선 색, 더 넓으면 몸통(옷) 색으로 메움
+        #  - 팔이 완전히 비켜나 바깥이 된 곳: 몸통 바로 옆 1칸만 외곽선으로 닫고 나머지는 비워 둠
+        mv = set(moved)
+        isdark = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] <= 40
         for side, y0, y1, x0, x1, *_ in arms:
+            step = 1 if side == 'L' else -1          # 몸통 쪽 방향
             for y in range(y0, y1 + 1):
-                for x in range(max(1, x0), min(FW - 1, x1 + 1)):
-                    yy = y - bob
-                    if (x, y) in mask and not dst[x, yy][3] and dst[x - 1, yy][3] and dst[x + 1, yy][3]: dst[x, yy] = dark
+                yy = y - bob
+                if not 0 <= yy < FH: continue
+                xs = sorted({mx for mx, my in mask if my == y and not dst[mx, yy][3]}, key=lambda v: v * step)
+                runs = []                              # 이어진 빈칸 묶음 (바깥→몸통 순)
+                for x in xs:
+                    if runs and runs[-1][-1] + step == x: runs[-1].append(x)
+                    else: runs.append([x])
+                for run in runs:
+                    bx = run[-1] + step                # 묶음 바로 몸통 쪽 칸
+                    ax = run[0] - step                 # 묶음 바로 바깥쪽 칸
+                    if not (0 <= bx < FW and dst[bx, yy][3] and (bx, yy) not in mv): continue
+                    between = 0 <= ax < FW and (ax, yy) in mv
+                    if between and len(run) == 1:
+                        dst[run[0], yy] = dark
+                    elif between:                      # 넓은 틈: 몸통 옷 색 (외곽선 건너 첫 밝은 칸)
+                        cx = bx
+                        while 0 <= cx < FW and dst[cx, yy][3] and isdark(dst[cx, yy]): cx += step
+                        col = dst[cx, yy] if 0 <= cx < FW and dst[cx, yy][3] else dark
+                        for x in run: dst[x, yy] = col
+                    elif not isdark(dst[bx, yy]):      # 바깥이 된 곳: 몸통 옆 1칸만 외곽선
+                        dst[run[-1], yy] = dark
         out.append(im)
     return out
 
