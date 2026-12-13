@@ -60,3 +60,10 @@ def left_arm(im, who, skin, x0=14, x1=20, cuff=44, y1=50):
             else: c = skin[2] if y == y1 else skin[1]
             px[x, y] = c + (255,)
     return im
+
+
+def save_bdiag(im, path):
+    """뒤 대각선 시트(96×72) 저장: 왼쪽 칸 = 뒤 왼쪽, 오른쪽 칸 = 좌우 반전한 뒤 오른쪽"""
+    sheet = Image.new('RGBA', (96, 72), (0, 0, 0, 0))
+    sheet.alpha_composite(im, (0, 0)); sheet.alpha_composite(im.transpose(Image.FLIP_LEFT_RIGHT), (48, 0))
+    sheet.save(path); print('saved', path)

@@ -1,13 +1,14 @@
-# 남색 직원 뒤 왼쪽 대각선 정지 그림 다듬기 (3번 시안 staff_navy_fix → staff_navy_clean)
+# 남색 직원 뒤 왼쪽 대각선 정지 그림 다듬기 (3번 시안 out/staff_navy_fix → 게임 시트 assets/sprites/staff/staff_navy_bdiag.png)
 # - 머리 위로 튀어나온 밝은 도트 다발 제거, 머리 오른쪽 끝 흰 점 제거
 # - 목·어깨의 흰 점과 왼쪽 어깨 돌기를 정리해 은발(주인공) 뒤 대각선처럼 매끈한 어깨선으로
 # 뒤 오른쪽 = 뒤 왼쪽 좌우 반전
 import os
 from PIL import Image
-from shirt_shade import shade, left_arm
+from shirt_shade import shade, left_arm, save_bdiag
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
+ASSETS = os.path.join(HERE, '..', '..', '..', 'assets', 'sprites')
 src = Image.open(os.path.join(OUT, 'staff_navy_fix_still_6_back_left.png')).convert('RGBA')
 im = src.copy(); px = im.load()
 
@@ -39,7 +40,7 @@ line((17, 31), (16, 32))
 # 5) 얼굴형(귀·볼·턱·목덜미): 머리 아래가 남색으로 칠해져 있던 것을 은발 뒤 대각선의 얼굴형으로
 #    은발 그림 22~28줄을 오른쪽으로 3칸 옮겨 가져오고, 색은 남색 직원 팔레트로 바꾼다
 #    살색 → 남색 직원 살색(밝기가 가장 가까운 색) · 은발 머리카락·두건 → 남색 머리 · 어두운 칸 → 외곽선
-hero = Image.open(os.path.join(OUT, 'still_6_back_left.png')).convert('RGBA'); hp = hero.load()
+hero = Image.open(os.path.join(ASSETS, 'player', 'hero0_bdiag.png')).convert('RGBA').crop((0, 0, 48, 72)); hp = hero.load()
 DX, Y0, Y1 = 3, 22, 29
 lum = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
 def kind(c):
@@ -94,6 +95,4 @@ for y in range(22, 29):
 left_arm(im, 'staff_navy', [(250, 200, 157), (231, 180, 136), (223, 152, 105), (213, 138, 91)])   # 왼팔: 소매를 팔꿈치에서 끊고 팔뚝·손 살색
 shade(im, 'staff_navy')
 
-im.save(os.path.join(OUT, 'staff_navy_clean_still_6_back_left.png'))
-im.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'staff_navy_clean_still_8_back_right.png'))
-print('saved staff_navy_clean_still_6/8')
+save_bdiag(im, os.path.join(ASSETS, 'staff', 'staff_navy_bdiag.png'))

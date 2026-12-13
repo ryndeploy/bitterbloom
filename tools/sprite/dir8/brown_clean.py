@@ -1,12 +1,13 @@
-# 갈색 직원 뒤 왼쪽 대각선 정지 그림 다듬기 (6번 시안 staff_brown_body → staff_brown_clean)
+# 갈색 직원 뒤 왼쪽 대각선 정지 그림 다듬기 (6번 시안 out/staff_brown_body → 게임 시트 assets/sprites/staff/staff_brown_bdiag.png)
 # - 왼쪽 어깨 위로 튀어나온 외곽선·밝은 점 정리(남색과 같은 자리)
 # - 셔츠 명암(shirt_shade.py)
 # 뒤 오른쪽 = 뒤 왼쪽 좌우 반전
 import os
 from PIL import Image
-from shirt_shade import shade, left_arm
+from shirt_shade import shade, left_arm, save_bdiag
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
+ASSETS = os.path.join(OUT, '..', '..', '..', '..', 'assets', 'sprites')
 im = Image.open(os.path.join(OUT, 'staff_brown_body_still_6_back_left.png')).convert('RGBA'); px = im.load()
 O = px[20, 24]
 for p in ((16, 31), (15, 32)): px[p] = (0, 0, 0, 0)
@@ -17,6 +18,4 @@ sk = sorted({fl[x, y][:3] for x in range(30, 37) for y in range(46, 52) if fl[x,
 SKIN = [sk[0], sk[len(sk) // 3], sk[2 * len(sk) // 3], sk[-1]]
 left_arm(im, 'staff_brown', SKIN)
 shade(im, 'staff_brown')
-im.save(os.path.join(OUT, 'staff_brown_clean_still_6_back_left.png'))
-im.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'staff_brown_clean_still_8_back_right.png'))
-print('saved staff_brown_clean_still_6/8')
+save_bdiag(im, os.path.join(ASSETS, 'staff', 'staff_brown_bdiag.png'))

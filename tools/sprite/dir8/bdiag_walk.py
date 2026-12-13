@@ -1,5 +1,6 @@
-# 뒤 대각선 걷기 8칸 만들기: 승인된 뒤 왼쪽 정지 그림에서 다리만 움직인다 (머리·몸통·색은 원화 그대로)
-#   python bdiag_walk.py staff_navy            → out/staff_navy_bdwalk_preview.png (확대 미리보기)
+# 뒤 대각선 걷기 8칸 만들기: 게임 시트의 뒤 대각선 정지 그림(assets/sprites/<폴더>/<이름>_bdiag.png 왼쪽 칸)에서
+# 다리·팔만 움직인다 (머리·몸통·색은 원화 그대로)
+#   python bdiag_walk.py staff_navy            → 임시 폴더에 확대 미리보기만 (게임 파일은 그대로)
 #   python bdiag_walk.py staff_navy --apply    → assets/sprites/<폴더>/<이름>_bdwalk.png (384×72, 뒤 왼쪽 8칸)
 # 뒤 오른쪽은 게임에서 좌우 반전해 쓴다.
 #
@@ -11,8 +12,8 @@
 import os, sys, math
 from PIL import Image
 
+import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, 'out')
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 FW, FH = 48, 72
 
@@ -24,9 +25,9 @@ HERO_L = {36: 18, 37: 19, 38: 19, 39: 18, 40: 18, 41: 18, 42: 17, 43: 17, 44: 18
 HERO_R = {34: 30, 35: 30, 36: 30, 37: 29, 38: 30, 39: 33, 40: 29, 41: 31, 42: 31, 43: 33, 44: 30, 45: 30, 46: 31, 47: 31, 48: 30}
 HERO_ARMS = [('L', 36, 51, 0, 18, HERO_L), ('R', 34, 48, 29, 47, HERO_R)]
 CHARS = {
-    'hero0':       dict(still='still_6_back_left.png', hip=53, split=24, dest='player', arms=HERO_ARMS, armmask='rows', also=['hero1', 'hero2']),   # 어두운 옷 안 주름선이 많아 팔 경계를 줄마다 직접   # 세 앞치마 모두 뒤 대각선 그림이 같음
-    'staff_navy':  dict(still='staff_navy_clean_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
-    'staff_brown': dict(still='staff_brown_clean_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
+    'hero0':       dict(hip=53, split=24, dest='player', arms=HERO_ARMS, armmask='rows', also=['hero1', 'hero2']),   # 어두운 옷 안 주름선이 많아 팔 경계를 줄마다 직접   # 세 앞치마 모두 뒤 대각선 그림이 같음
+    'staff_navy':  dict(hip=51, split=27, dest='staff', arms=STAFF_ARMS),
+    'staff_brown': dict(hip=51, split=27, dest='staff', arms=STAFF_ARMS),
 }
 STRIDE, LIFT = 2.0, 1.5                  # 발이 앞뒤로 움직이는 거리(px) · 드는 높이
 ARM = 2.0                                # 손이 앞뒤로 흔들리는 거리(px): 같은 쪽 다리와 반대로
@@ -150,14 +151,15 @@ def frames(still, hip, split, arms=(), armmask='outline'):
 
 def main():
     name = sys.argv[1]; cfg = CHARS[name]
-    still = Image.open(os.path.join(OUT, cfg['still'])).convert('RGBA')
+    sheet = os.path.join(ROOT, 'assets', 'sprites', cfg['dest'], f'{name}_bdiag.png')
+    still = Image.open(sheet).convert('RGBA').crop((0, 0, FW, FH))   # 뒤 왼쪽 칸
     fr = frames(still, cfg['hip'], cfg['split'], cfg.get('arms', ()), cfg.get('armmask', 'outline'))
     strip = Image.new('RGBA', (FW * 8, FH), (0, 0, 0, 0))
     for i, im in enumerate(fr): strip.alpha_composite(im, (i * FW, 0))
-    strip.save(os.path.join(OUT, f'{name}_bdwalk.png'))
     S = 4
     pv = Image.new('RGBA', strip.size, (60, 60, 70, 255)); pv.alpha_composite(strip)
-    pv.resize((pv.width * S, pv.height * S), Image.NEAREST).save(os.path.join(OUT, f'{name}_bdwalk_preview.png'))
+    pvp = os.path.join(tempfile.gettempdir(), f'{name}_bdwalk_preview.png')
+    pv.resize((pv.width * S, pv.height * S), Image.NEAREST).save(pvp); print('preview', pvp)
     if '--apply' in sys.argv:
         dest = os.path.join(ROOT, 'assets', 'sprites', cfg['dest'], f'{name}_bdwalk.png')
         strip.save(dest); print('applied', dest)
