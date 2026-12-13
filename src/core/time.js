@@ -10,7 +10,6 @@
     { id: 'sale', name: '시장 할인 행사', desc: '시장 재료가 30% 싸다' },
     { id: 'rush', name: '손님 많은 밤', desc: '손님이 더 자주 찾아온다' },
     { id: 'rare', name: '희귀 재료 입고', desc: '고기·생선 재고가 넉넉하다' },
-    { id: 'rain', name: '비 내리는 밤', desc: '손님이 더 오래 기다려 준다' },
     { id: 'quiet', name: '조용한 하루', desc: '특별한 일은 없다' },
   ];
 
@@ -77,6 +76,7 @@
       d.ledger.today = { income: {}, expense: {}, tx: [] };
       d.day += days;
       d.dailyEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+      if (BB.Weather) BB.Weather.ensure();                 // 오늘 날씨 (어제 예보 → 오전 날씨)
       T.restockMarket();
       if (BB.Restroom) BB.Restroom.daily();
       S.autosave('날짜 변경');

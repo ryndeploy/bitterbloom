@@ -28,7 +28,7 @@
     // ── 일일 정산 ──
     settlement(s) {
       BB.UI.modal({
-        title: `${s.day}일째 정산`, desc: `${S.data.day}일째 아침이 밝았습니다. 오늘의 일: ${S.data.dailyEvent ? S.data.dailyEvent.name + ' — ' + S.data.dailyEvent.desc : '없음'}`,
+        title: `${s.day}일째 정산`, desc: `${S.data.day}일째 아침이 밝았습니다. 오늘의 일: ${S.data.dailyEvent ? S.data.dailyEvent.name + ' — ' + S.data.dailyEvent.desc : '없음'} · 날씨: ${BB.Weather.label()}`,
         items: [
           { label: `수입 ${sum(s.income)}냥`, sub: lines(s.income), onPick: () => {} },
           { label: `지출 ${sum(s.expense)}냥`, sub: lines(s.expense), onPick: () => {} },
@@ -82,7 +82,7 @@
       else if (!open) lines = ['오늘 장사는 끝났어. 내일 아침에 다시 와.', `노점은 ${T0.hoursLabel('market')}에 열어.`];
       else if (ev === 'sale') lines = ['오늘은 떨이야! 전부 3할 싸게 주지.'];
       else if (ev === 'rare') lines = ['강 건너 사냥꾼들이 고기랑 생선을 잔뜩 넘겼어. 오늘 아니면 못 사.'];
-      else if (ev === 'rain') lines = ['비 오는 날엔 다들 따뜻한 국물을 찾지. 쓴뿌리 수프 어때?'];
+      else if (BB.Weather.wet()) lines = [BB.Weather.now() === 'snow' ? '눈 오는 날엔 국물 재료가 불티나게 팔려. 쓴뿌리 넉넉히 사 둬.' : '비 오는 날엔 다들 따뜻한 국물을 찾지. 쓴뿌리 수프 어때?'];
       else lines = [['쓴꽃잎은 쓰지만 고기 비린내를 싹 잡아 줘.', '그늘 버섯은 습한 날에 더 향이 좋아.', '당신 가게 굴뚝에서 연기 나는 걸 보니 골목이 살아난 것 같아.', `요즘 평판이 ${d.reputation >= 60 ? '좋던데? 손님들이 당신 얘길 하더라.' : '아직은 그저 그래. 꾸준히 하면 돼.'}`][n.talks % 4]];
       const first = n.lastDay !== d.day;
       n.met = true; n.talks++; if (first) { n.affinity = Math.min(100, n.affinity + 2); n.lastDay = d.day; }

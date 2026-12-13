@@ -65,6 +65,7 @@
       this.staffCrew = new BB.StaffCrew(this);       // 근무 중인 직원 (src/systems/staff.js)   // 일정대로 오가는 주민 (src/systems/residents.js)
 
       this.buildLighting();
+      this.buildWeather();
       if (map.restaurant) {   // 이 맵에 없는 테이블 자리의 빈 접시는 빈 테이블로 옮긴다
         const tables = [...new Set(this.customers.seats.map((r) => r.table.x + ',' + r.table.y))], dirty = S.data.kitchen.dirty;
         dirty.forEach((k, i) => { if (!this.tableTop[k]) { const t = tables.find((x) => !dirty.includes(x)); if (t) dirty[i] = t; } });
@@ -399,9 +400,44 @@
         m.base = { x: l.x, y: l.y }; m.ph = Math.random() * 6; this.motes.push(m);
       }
     }
+    // ── 날씨 효과: 야외는 빗줄기·눈발·안개, 폭우는 번개(실내에선 창 너머로 약하게). 정수 픽셀 조각만 쓴다 ──
+    buildWeather() {
+      const P = BB.px;
+      if (!this.textures.exists('wx_rain')) {
+        const r = P.make(2, 7); for (let i = 0; i < 7; i++) P.set(r, i < 4 ? 1 : 0, i, i < 2 ? '#5f7f9a' : '#9fc0d8'); P.commit(r); P.register(this, 'wx_rain', r, 'fx');
+        const s = P.make(2, 2); P.set(s, 0, 0, '#e8ecf2'); P.set(s, 1, 0, '#c8d0dc'); P.set(s, 0, 1, '#c8d0dc'); P.commit(s); P.register(this, 'wx_snow', s, 'fx');
+      }
+      this.wx = { drops: [], fog: this.add.rectangle(0, 0, 4, 4, 0x9aa4b0, 0).setOrigin(0).setScrollFactor(0).setDepth(20001),
+        flash: this.add.rectangle(0, 0, 4, 4, 0xe8eeff, 0).setOrigin(0).setScrollFactor(0).setDepth(20003), boltT: 8 + Math.random() * 10 };
+      for (let i = 0; i < 90; i++) this.wx.drops.push(this.add.image(-10, -10, 'wx_rain').setScrollFactor(0).setDepth(20002).setOrigin(0.5, 1).setVisible(false));
+    }
+    updateWeather(dt) {
+      const wx = this.wx; if (!wx) return;
+      const t = BB.Weather.now(), out = !!this.map.outdoor, cam = this.cameras.main, W = cam.width, H = cam.height;
+      const n = !out ? 0 : t === 'storm' ? 90 : t === 'rain' ? 55 : t === 'snow' ? 60 : 0, snow = t === 'snow', calm = S.settings.reduceFx;
+      wx.drops.forEach((d, i) => {
+        if (i >= n) { d.setVisible(false); return; }
+        if (!d.visible || d.texture.key !== (snow ? 'wx_snow' : 'wx_rain')) { d.setTexture(snow ? 'wx_snow' : 'wx_rain').setVisible(true).setAlpha(snow ? 0.85 : 0.6); d.x = Math.random() * W; d.y = Math.random() * H; d.ph = Math.random() * 6; }
+        const vy = snow ? 22 : t === 'storm' ? 300 : 220, vx = snow ? Math.sin((d.ph += dt) * 1.3) * 10 : -40;
+        d.x += vx * dt; d.y += vy * dt * (calm ? 0.6 : 1);
+        if (d.y > H + 8) { d.y = -8; d.x = Math.random() * (W + 40); }
+        if (d.x < -8) d.x += W + 16; if (d.x > W + 8) d.x -= W + 16;
+        d.setPosition(Math.round(d.x), Math.round(d.y));
+      });
+      wx.fog.setSize(W, H).setAlpha(out && t === 'fog' ? 0.22 : out && (t === 'rain' || t === 'storm') ? 0.06 : 0);
+      // 번개: 폭우일 때 8~20초마다. 번쩍임 뒤 1~2초 있다가 천둥
+      wx.flash.setSize(W, H);
+      if (t === 'storm' && (wx.boltT -= dt) <= 0) {
+        wx.boltT = 8 + Math.random() * 12;
+        const peak = (out ? 0.55 : 0.12) * (calm ? 0.4 : 1);
+        this.tweens.add({ targets: wx.flash, alpha: { from: peak, to: 0 }, duration: 260, ease: 'Quad.easeOut' });
+        this.time.delayedCall(900 + Math.random() * 1100, () => BB.Audio && BB.Audio.thunder && BB.Audio.thunder(!out));
+      }
+    }
     darkness() {
       const od = BB.Time.outdoorDark();
-      const base = this.map.outdoor ? od * 0.85 : 0.36 + od * 0.24;
+      const wd = BB.Weather.def().dark * (1 - od);   // 궂은 날 낮은 더 어둡다 (밤에는 차이 없음)
+      const base = this.map.outdoor ? od * 0.85 + wd : 0.36 + od * 0.24 + wd * 0.4;
       return Math.min(0.94, base * S.settings.dark);
     }
     flicker(l, t) {
@@ -526,13 +562,14 @@
     // 배경음악 · 환경음: 장소 · 시간 · 영업 · 날씨에 맞춘다
     updateAudio() {
       const A = BB.Audio; if (!A) return;
-      const d = S.data, ev = d.dailyEvent && d.dailyEvent.id, night = BB.Time.outdoorDark() > 0.5, rain = ev === 'rain';
+      const d = S.data, ev = d.dailyEvent && d.dailyEvent.id, night = BB.Time.outdoorDark() > 0.5, wx = BB.Weather.now();
+      const rain = wx === 'storm' ? 1 : wx === 'rain' ? 0.75 : 0, windy = wx === 'storm' || wx === 'snow' ? 0.35 : wx === 'cloudy' ? 0.1 : 0;
       const busy = this.customers ? Math.min(1, this.customers.active().length / 4) : 0;
       let music = this.mapId === 'home' ? 'home' : this.map.outdoor ? 'town' : 'restaurant';
       if (this.map.restaurant && d.open && (ev === 'rush' || ev === 'rare')) music = 'event';
       A.play(music);
-      if (this.map.outdoor) A.setAmb({ rain: rain ? 1 : 0, wind: night ? 0.6 : 0.35, night: night ? 1 : 0.2 });
-      else A.setAmb({ rain: rain ? 0.8 : 0, muffle: true, indoor: 1, fire: this.mapId === 'home' ? 1 : 0.3, busy });
+      if (this.map.outdoor) A.setAmb({ rain, wind: Math.min(1, (night ? 0.6 : 0.35) + windy), night: wx === 'fog' ? 0.1 : night ? 1 : 0.2 });
+      else A.setAmb({ rain: rain * 0.9, muffle: true, indoor: 1, fire: this.mapId === 'home' ? 1 : 0.3, busy });
     }
 
     // 주방 문: 플레이어(와 이후 직원)가 가까우면 열리고 멀어지면 닫힌다. 손님은 경로에서 제외
@@ -613,6 +650,7 @@
       this.placer.update();
       this.updateFades(dt);
       this.drawLighting(time);
+      this.updateWeather(dt);
       this.updateHover();
       const t = p.locked || this.placer.active ? null : this.hoverT || this.nearest();
       if (t) {

@@ -9,6 +9,7 @@
     alley: (to) => (to === 'backalley' ? 'alley_west' : to === 'restaurant' ? 'alley_rest' : 'alley_town'),
     backalley: () => 'back_east',
   };
+  const HOME = [{ at: 0, map: 'town', act: '궂은 날씨라 집에 있음' }];
   const VISIT = { at: 0, map: 'restaurant', act: '식당에서 식사' };
   const R = (BB.ResidentSys = {
     // ── 식당 단골 방문 ──
@@ -23,7 +24,7 @@
       return Object.keys(BB.Residents).filter((id) => {
         const v = BB.Residents[id].visit; if (!v) return false;
         const n = R.today(id);
-        return n.willVisit && !n.visitDone && !n.visiting && BB.Time.within([v.from, v.to]);
+        return n.willVisit && !n.visitDone && !BB.Weather.def().home && !n.visiting && BB.Time.within([v.from, v.to]);
       });
     },
     regular(id) { return (R.rel(id).visits || 0) >= 5; },
@@ -38,7 +39,8 @@
       BB.Bus.emit('toast', `${def.name}이(가) 만족해했습니다. (호감 +${gain}${fav ? ' · 좋아하는 요리' : ''}${n.visits === 5 ? ' · 이제 단골입니다!' : ''})`);
     },
     rel(id) { const n = S.data.npcs; return n[id] || (n[id] = { met: false, talks: 0, affinity: 0 }); },
-    schedule(def) { return (S.data.dailyEvent && S.data.dailyEvent.id === 'rain' && def.rain) || def.schedule; },
+    // 폭우: 집에 있음 · 비·눈: 궂은 날 일정 · 그 밖: 평소 일정
+    schedule(def) { const w = BB.Weather.def(); return w.home ? HOME : (w.wet && def.rain) || def.schedule; },
     // 지금 시각의 일정 항목 (마지막으로 시작한 것, 자정을 넘기면 앞에서부터). 식당에 와 있는 동안은 식당
     entry(def, m = S.data.minute) {
       const id = Object.keys(BB.Residents).find((k) => BB.Residents[k] === def);
@@ -100,7 +102,7 @@
     }
     talk(r) {
       const def = BB.Residents[r.id], n = R.rel(r.id), d = S.data, t = def.talk, ph = BB.Time.phase();
-      const rain = d.dailyEvent && d.dailyEvent.id === 'rain';
+      const rain = BB.Weather.wet();
       let lines;
       if (!n.met) lines = t.first;
       else if (rain && t.rain && n.talks % 2 === 0) lines = [t.rain[n.talks / 2 % t.rain.length]];

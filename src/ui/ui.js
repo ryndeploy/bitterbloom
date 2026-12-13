@@ -72,7 +72,7 @@
       const clock = s.timeDisplay === 'off' ? '' : `<span class="clock">${T.clock()}</span><span class="ph">${T.phase()}</span>`;
       const h = `<div class="row"><b>${d.day}일째</b><span class="dim">${T.dateLabel()}</span>${clock}<span class="chip ${d.open ? 'on' : ''}">${openTxt}</span></div>
         <div class="row">${icon('coin')}<b id="money" title="${s.tooltips ? '가게 자금' : ''}">${d.money}</b><span class="lbl">지갑</span><b class="wallet" title="${s.tooltips ? '개인 지갑' : ''}">${d.wallet}</b><span class="lbl">평판</span><i class="bar"><em style="width:${d.reputation}%"></em></i><span class="lbl">피로</span><i class="bar fat ${fat >= 75 ? 'hi' : ''}"><em style="width:${fat}%"></em></i></div>
-        <div class="row dim">${esc(scene ? UI.mapName(scene.mapId) : '')}${ev ? ' · ' + esc(ev.name) : ''}</div>`;
+        <div class="row dim"><img class="wxi" src="${BB.Weather.icon()}" alt="" title="${s.tooltips ? esc(BB.Weather.label()) : ''}"><span>${esc(BB.Weather.def().name)}</span><span>${esc(scene ? UI.mapName(scene.mapId) : '')}${ev ? ' · ' + esc(ev.name) : ''}</span></div>`;
       if (h !== lastHud || force) { $('hud').innerHTML = h; lastHud = h; }
     },
     inv() {

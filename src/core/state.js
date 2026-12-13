@@ -26,6 +26,7 @@
     ledger: { today: { income: {}, expense: {} }, history: [] },
     market: { day: 0, stock: {} },
     dailyEvent: null,
+    weather: null,                                // 날씨 {key, slots:[오전,오후,밤], tomorrow} (src/core/weather.js)
     stats: { served: 0, earned: 0, spent: 0, left: 0, opened: 0, bought: 0, slept: 0, placed: 0, talked: 0 },
     log: [],
     // NPC 상태(호감·대화 횟수) · 퀘스트 진행 · 직원(근무표 포함)
@@ -67,6 +68,11 @@
       d.version = 5;
     }
     return d.version === VERSION ? d : null;
+  }
+  // 날씨 분리 전 세이브: 오늘의 일 '비 내리는 밤' → 오늘 날씨 비, 오늘의 일은 조용한 하루
+  function weatherFix(d) {
+    if (d && d.dailyEvent && d.dailyEvent.id === 'rain') { d.weather = { key: d.dayKey, slots: ['rain', 'rain', 'rain'], tomorrow: 'cloudy' }; d.dailyEvent = { id: 'quiet', name: '조용한 하루', desc: '특별한 일은 없다' }; }
+    return d;
   }
   function valid(d) {
     return d && typeof d === 'object' && typeof d.money === 'number' && typeof d.day === 'number' && Array.isArray(d.inventory) && d.player && typeof d.player.map === 'string';
@@ -130,7 +136,7 @@
     loadFrom(id) {
       try {
         const o = JSON.parse(ls.get(KEY(id)));
-        const d = migrate(o && o.data);
+        const d = weatherFix(migrate(o && o.data));
         if (!valid(d)) return false;
         S.data = merge(fresh(), d); S.slot = id === 'auto' ? S.slot : id; S.savedPlay = S.data.playTime;
         return true;

@@ -124,7 +124,7 @@
   const V = (BB.Views = {});
   V.register = () => ({
     title: '계산대', cls: 'w-reg', img: texURL('register'),
-    sub: () => `${BB.Time.dateLabel()} ${BB.Time.clock()} · 평판 ${Math.round(S.data.reputation)} · 분위기 ${sc() && sc().customers ? sc().customers.ambience() : 0}`,
+    sub: () => `${BB.Time.dateLabel()} ${BB.Time.clock()} · ${BB.Weather.label()} · 평판 ${Math.round(S.data.reputation)} · 분위기 ${sc() && sc().customers ? sc().customers.ambience() : 0}`,
     render() {
       const d = S.data, t = d.ledger.today, inc = sumObj(t.income, TRANSFER), exp = sumObj(t.expense, TRANSFER);
       const tiles = [

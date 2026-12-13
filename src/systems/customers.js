@@ -38,7 +38,9 @@
       this.w.step(dt);
       if (this.state === 'think' && (this.timer -= dt) <= 0) {
         const ids = Object.keys(BB.Recipes);
-        this.order = this.resident && Math.random() < 0.7 ? BB.Residents[this.resident].visit.fav : ids[Math.floor(Math.random() * ids.length)];   // 주민은 70% 좋아하는 요리
+        const warm = ['soup_root', 'stew_mush'];   // 눈 오는 날엔 따뜻한 국물을 더 찾는다
+        this.order = this.resident && Math.random() < 0.7 ? BB.Residents[this.resident].visit.fav
+          : BB.Weather.def().warm && Math.random() < 0.45 ? warm[Math.floor(Math.random() * warm.length)] : ids[Math.floor(Math.random() * ids.length)];   // 주민은 70% 좋아하는 요리
         this.maxPat = this.patience = this.sys.patience();
         this.icon.setTexture('icon_' + this.order);
         this.state = 'wait'; this.bubble.setVisible(true);
@@ -205,12 +207,11 @@
     // 인테리어 분위기 점수
     ambience() { return (S.data.decor[this.scene.mapId] || []).reduce((a, d) => a + ((BB.Decor[BB.decorBase(d.type)] || {}).amb || 0), 0); }
     patience() {
-      const ev = S.data.dailyEvent && S.data.dailyEvent.id;
-      return (80 + S.data.reputation * 0.2 + Math.min(30, this.ambience() * 1.5)) * (ev === 'rain' ? 1.3 : 1);
+      return (80 + S.data.reputation * 0.2 + Math.min(30, this.ambience() * 1.5)) * BB.Weather.def().patience;   // 궂은 날엔 더 오래 기다려 준다
     }
     interval() {
       const ev = S.data.dailyEvent && S.data.dailyEvent.id;
-      return (24 - S.data.reputation * 0.12) * (ev === 'rush' ? 0.65 : 1) * (1 - 0.12 * S.data.upgrades.sign) * (0.7 + Math.random() * 0.6);
+      return (24 - S.data.reputation * 0.12) * (ev === 'rush' ? 0.65 : 1) * BB.Weather.def().interval * (1 - 0.12 * S.data.upgrades.sign) * (0.7 + Math.random() * 0.6);
     }
     update(dt) {
       if (S.data.open && BB.Time.isOpenHours('restaurant')) {

@@ -180,7 +180,8 @@
   BB.newGame = function () {
     S.newGame();
     BB.Time.sync();
-    S.data.dailyEvent = BB.Time.EVENTS[4];
+    S.data.dailyEvent = BB.Time.EVENTS.find((e) => e.id === 'quiet');
+    BB.Weather.ensure();
     BB.Time.restockMarket();
     BB.startWorld();
     const open = BB.Time.isOpenHours('restaurant');

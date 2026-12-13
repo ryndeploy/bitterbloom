@@ -124,6 +124,13 @@
       A.env(g, t, a, peak, dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
       return o;
     },
+    // 천둥: 낮게 우르릉 (실내면 더 먹먹하게)
+    thunder(muffled) {
+      if (!A.ctx || !A.unlocked) return;
+      const t = A.ctx.currentTime, v = muffled ? 0.25 : 0.5;
+      A.noiseBurst(t, 2.6, v, A.bus.weather, 'lowpass', muffled ? 90 : 160, 0.8, 0.05);
+      A.noiseBurst(t + 0.15, 1.2, v * 0.6, A.bus.weather, 'lowpass', muffled ? 160 : 320, 0.7, 0.02);
+    },
     noiseBurst(t, dur, peak, out, type = 'highpass', freq = 1000, q = 0.7, a = 0.002) {
       const c = A.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       n.buffer = A.noise; n.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q;
