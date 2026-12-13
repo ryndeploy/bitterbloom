@@ -183,12 +183,12 @@ BB.Maps = {
       { type: 'bush', x: 2, y: 5 }, { type: 'bush', x: 11, y: 5 }, { type: 'bush', x: 17, y: 4 }, { type: 'well', x: 4, y: 5 },
       { type: 'barrel', x: 1, y: 1 }, { type: 'crate', x: 7, y: 1 }, { type: 'plant', x: 16, y: 1 }, { type: 'fence', x: 0, y: 3 }, { type: 'fence', x: 0, y: 2 },
     ],
-    // 식당 정문 · 나의 집 현관 · 왼쪽 끝 길(뒷골목) · 아래쪽 길(마을 광장: 다음 단계에서 열림)
+    // 식당 정문 · 나의 집 현관 · 왼쪽 끝 길(뒷골목) · 아래쪽 길(마을 광장)
     doors: [
       { id: 'alley_rest', x: 4, y: 0, to: 'restaurant', toDoor: 'rest_front', label: '비터블룸 식당 · 정문' },
       { id: 'alley_home', x: 14, y: 0, to: 'home', toDoor: 'home_door', label: '나의 집' },
       { id: 'alley_west', x: -1, y: 4, to: 'backalley', toDoor: 'back_east', label: '식당 뒷골목으로' },
-      { id: 'alley_town', x: 8, y: 10, to: null, label: '마을로 가는 길', locked: '마을로 가는 길 — 아직 닫혀 있습니다. (마을 광장은 다음 단계에서 열립니다)' },
+      { id: 'alley_town', x: 8, y: 10, to: 'plaza', toDoor: 'plaza_alley', label: '마을 광장으로' },
     ],
     vendor: { x: 9, y: 1 },
     start: { x: 4.5, y: 1.5 },
@@ -218,5 +218,48 @@ BB.Maps = {
       { id: 'back_east', x: 14, y: 2, to: 'alley', toDoor: 'alley_west', label: '쓴꽃 골목으로' },
     ],
     start: { x: 5.5, y: 1.5 },
+  },
+  // 마을 광장: 쓴꽃 골목 아래. 우물 · 주민 집(오스릭·마렌) · 여관 · 잡화점 · 대장간(아직 닫힘). 오른쪽·아래 길은 다음 단계 구역
+  plaza: {
+    name: '마을 광장', outdoor: true,
+    rows: [
+      'FlFHFlFcccFlFFHFlFHF',
+      'Fccccccccccccccccccc',
+      'lccccccccccccccccccc',
+      'Hcccggggcccccggggccc',
+      'lccggggcccccccggggcc',
+      'Fccgggcccccccccgggcc',
+      'Fccggccccccccccccggc',
+      'lccggccccccccccccggc',
+      'Hccggccccccccccccggc',
+      'lccgggcccccccccgggcc',
+      'Fcccgggcccccccgggccc',
+      'Fggggggggcccgggggggg',
+      'lggggggggcccgggggggg',
+      'Fggggggggcccgggggggg',
+    ],
+    objects: [
+      { type: 'well', x: 9, y: 7 }, { type: 'stall', x: 12, y: 5 },
+      { type: 'lamppost', x: 6, y: 2 }, { type: 'lamppost', x: 13, y: 2 }, { type: 'lamppost', x: 6, y: 10 }, { type: 'lamppost', x: 14, y: 10 },
+      { type: 'tree', x: 4, y: 4 }, { type: 'tree1', x: 16, y: 4 }, { type: 'tree1', x: 3, y: 8 }, { type: 'tree', x: 17, y: 8 },
+      { type: 'tree', x: 2, y: 12 }, { type: 'tree1', x: 6, y: 12 }, { type: 'tree', x: 15, y: 12 }, { type: 'tree1', x: 18, y: 13 },
+      { type: 'bush', x: 6, y: 3 }, { type: 'bush', x: 14, y: 3 }, { type: 'bush', x: 4, y: 9 }, { type: 'bush', x: 16, y: 9 }, { type: 'bush', x: 8, y: 12 },
+      { type: 'barrel', x: 1, y: 2 }, { type: 'crate', x: 1, y: 6 }, { type: 'sacks', x: 1, y: 10 }, { type: 'plant', x: 5, y: 1 }, { type: 'plant', x: 16, y: 1 },
+      { type: 'barrel', x: 19, y: 1 }, { type: 'crate', x: 17, y: 1 }, { type: 'fence', x: 19, y: 11 }, { type: 'fence', x: 19, y: 12 },
+    ],
+    lanterns: [{ x: 2, y: 0 }, { x: 12, y: 0 }, { x: 0, y: 5 }, { x: 0, y: 11 }],
+    // 쓴꽃 골목 길 · 주민 집 문(들어갈 수 없음, 주민만 드나듦) · 닫힌 가게 · 다음 단계 구역으로 가는 길
+    doors: [
+      { id: 'plaza_alley', x: 8, y: -1, to: 'alley', toDoor: 'alley_town', label: '쓴꽃 골목으로' },
+      { id: 'plaza_osric', x: 3, y: 0, to: null, label: '오스릭의 오두막', locked: '오스릭의 오두막 — 문이 닫혀 있습니다.' },
+      { id: 'plaza_maren', x: 14, y: 0, to: null, label: '마렌의 셋방', locked: '마렌의 셋방 — 문이 닫혀 있습니다.' },
+      { id: 'plaza_smith', x: 18, y: 0, to: null, label: '대장간', locked: '대장간 — 아직 문을 열지 않았습니다. (다음 단계에서 열립니다)' },
+      { id: 'plaza_inn', x: 0, y: 3, to: null, label: '마을 여관', locked: '마을 여관 — 아직 들어갈 수 없습니다. (다음 단계에서 열립니다)' },
+      { id: 'plaza_shop', x: 0, y: 8, to: null, label: '잡화점', locked: '잡화점 — 아직 문을 열지 않았습니다. (다음 단계에서 열립니다)' },
+      { id: 'plaza_street', x: 20, y: 2, to: null, label: '상점 거리로 가는 길', locked: '상점 거리 — 아직 길이 닫혀 있습니다. (다음 단계에서 열립니다)' },
+      { id: 'plaza_harbor', x: 20, y: 7, to: null, label: '항구로 가는 길', locked: '항구 — 아직 길이 닫혀 있습니다. (다음 단계에서 열립니다)' },
+      { id: 'plaza_forest', x: 9, y: 14, to: null, label: '숲길', locked: '숲길 — 아직 길이 닫혀 있습니다. (다음 단계에서 열립니다)' },
+    ],
+    start: { x: 8.5, y: 1.5 },
   },
 };

@@ -539,7 +539,7 @@
   // ── 주민 수첩: 만난 주민의 호감 · 방문 · 지금 있는 곳 · 좋아하는 요리 · 부탁 ──
   V.residents = () => {
     const R = BB.ResidentSys, hearts = (v) => `<span class="sbar"><i style="width:${Math.min(100, v)}%"></i></span>`;
-    const place = (m) => (m === 'town' ? '골목 아래 마을' : UI.mapName(m));
+    const place = (m) => (m === 'town' ? '집 안' : UI.mapName(m));
     return {
       title: '주민 수첩', cls: 'w-staff w-res',
       sub: () => `만난 주민 ${Object.keys(BB.Residents).filter((id) => R.rel(id).met).length}/${Object.keys(BB.Residents).length}명 · 하루 첫 대화 호감 +2 · 방문 5번이면 단골`,

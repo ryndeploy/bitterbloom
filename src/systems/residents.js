@@ -4,10 +4,11 @@
 // - 맵에 없는 동안은 위치를 계산만 한다. 저장하는 것은 관계(만남·대화 횟수·호감도)뿐: S.data.npcs[주민 ID]
 (function () {
   const S = BB.State;
-  // 맵 M 에서 다른 곳(맵 또는 'town')으로 이어지는 출입구 ID. 'town' = 골목 아래 마을 길
+  // 맵 M 에서 다른 곳(맵 또는 'town')으로 이어지는 출입구 ID. 'town' = 자기 집 안 (마을 광장의 집 문)
   const EXIT = {
     alley: (to) => (to === 'backalley' ? 'alley_west' : to === 'restaurant' ? 'alley_rest' : 'alley_town'),
     backalley: () => 'back_east',
+    plaza: (to, id) => (to === 'town' ? BB.Residents[id].homeDoor || 'plaza_alley' : 'plaza_alley'),
   };
   const HOME = [{ at: 0, map: 'town', act: '궂은 날씨라 집에 있음' }];
   const VISIT = { at: 0, map: 'restaurant', act: '식당에서 식사' };
@@ -92,9 +93,9 @@
         else this.list[id] = { id, entry: e, w: null };
       }
     }
-    doorCell(toward) {
+    doorCell(toward, id) {
       const fn = EXIT[this.mapId]; if (!fn) return null;
-      return BB.MapLinks.arrival(this.mapId, fn(toward), (x, y) => this.scene.grid.get(x, y) !== 0);
+      return BB.MapLinks.arrival(this.mapId, fn(toward, id), (x, y) => this.scene.grid.get(x, y) !== 0);
     }
     // 목표 칸이 막혀 있으면 가장 가까운 빈 칸
     free(x, y) { return this.scene.grid.get(x, y) === 0 ? { x, y } : this.scene.nearestFree(x, y); }
@@ -102,7 +103,7 @@
       const def = BB.Residents[id], sc = this.scene;
       const key = sc.textures.exists(def.sprite) ? def.sprite : 'cust7';   // 그림이 없으면 임시 손님 그림
       const goal = this.free(e.x, e.y);
-      const start = fromDoor ? this.doorCell(this.prevMap(id)) : null;
+      const start = fromDoor ? this.doorCell(this.prevMap(id), id) : null;
       const at = start ? { x: start.x - 0.5, y: start.y - 0.5 } : goal;
       const w = new BB.Walker(sc, key, at.x + 0.5, at.y + 0.5);
       w.speed = id === 'osric' ? 1.1 : 1.6;
@@ -124,7 +125,7 @@
       w.walkTo(p.length ? p : [{ x: goal.x, y: goal.y }], cb);
     }
     leave(r, toward) {
-      const cell = this.doorCell(toward); r.leaving = true;
+      const cell = this.doorCell(toward, r.id); r.leaving = true;
       const gone = () => { r.w.destroy(); r.w = null; r.leaving = false; this.scene.interactables = this.scene.interactables.filter((it) => it.resident !== r.id); };
       if (!cell) return gone();
       this.walk(r, { x: Math.floor(cell.x), y: Math.floor(cell.y) }, gone);

@@ -155,7 +155,7 @@ button { font: inherit; color: inherit; }
 .qcard .bar { grid-column: 1 / -1; width: 100%; }
 .qcard small { grid-column: 1 / -1; color: var(--c0); font-size: .82em; }
 .qcard.done { opacity: .65; border-left-color: var(--m3); }
-.tmap { position: relative; height: 16em; margin: .4em 0; background: repeating-linear-gradient(0deg, rgba(42,26,16,.08) 0 2px, transparent 2px 6px), #d9c69c; border: 1px solid var(--w3); box-shadow: inset 0 0 1.5em rgba(85,47,28,.55); }
+.tmap { position: relative; height: 24em; margin: .4em 0; background: repeating-linear-gradient(0deg, rgba(42,26,16,.08) 0 2px, transparent 2px 6px), #d9c69c; border: 1px solid var(--w3); box-shadow: inset 0 0 1.5em rgba(85,47,28,.55); }
 .tmap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tmap path { stroke: #8e5c36; stroke-width: 1.2; stroke-dasharray: 2 1.5; fill: none; }
 .mnode { position: absolute; width: 30%; background: var(--c2); color: var(--ink); border: 1px solid var(--w3); padding: .25em .4em; display: grid; box-shadow: .15em .15em 0 rgba(42,26,16,.4); }

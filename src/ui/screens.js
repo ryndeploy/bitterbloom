@@ -355,12 +355,13 @@
       } else if (panelView === 'map') {
         const T = BB.Time, here = BB.scene ? BB.scene.mapId : S.data.player.map, d = S.data;
         const node = (id, x, y, name, info, locked) => `<div class="mnode ${here === id ? 'here' : ''} ${locked ? 'locked' : ''}" style="left:${x}%;top:${y}%"><b>${esc(name)}</b><small>${esc(info)}</small>${here === id ? '<i>현재 위치</i>' : ''}</div>`;
-        h = head('마을 지도', 'TOWN MAP', 'map') + `<div class="tmap"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M22 20 L50 34 L78 20 M50 34 L50 54 M50 54 L84 54" /></svg>`
-          + node('home', 6, 8, '나의 집', '침대 · 옷장 · 책상 · 상자')
-          + node('restaurant', 62, 8, '비터블룸 식당', `${d.open ? '영업 중' : T.isOpenHours('restaurant') ? '영업 가능' : '영업 전'} · ${T.hoursLabel('restaurant')}`)
-          + node('alley', 34, 38, '쓴꽃 골목', `노점 ${T.isOpenHours('market') ? '열림' : '닫힘'} · ${T.hoursLabel('market')}`)
-          + node('backalley', 6, 38, '식당 뒷골목', '식당 후문 · 쓴꽃 골목 왼쪽 길')
-          + node('town', 34, 78, '마을 광장', '아직 길이 닫혀 있음', true) + node('forest', 70, 78, '숲길', '아직 갈 수 없음', true) + '</div>'
+        h = head('마을 지도', 'TOWN MAP', 'map') + `<div class="tmap"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M19 6 L50 20.4 L81 6 M17 20.4 L50 20.4 L50 34.8 L83 34.8 M50 34.8 L17 49.2 M50 34.8 L83 49.2" /></svg>`
+          + node('home', 4, 2, '나의 집', '침대 · 옷장 · 책상 · 상자')
+          + node('restaurant', 66, 2, '비터블룸 식당', `${d.open ? '영업 중' : T.isOpenHours('restaurant') ? '영업 가능' : '영업 전'} · ${T.hoursLabel('restaurant')}`)
+          + node('alley', 35, 26, '쓴꽃 골목', `노점 ${T.isOpenHours('market') ? '열림' : '닫힘'} · ${T.hoursLabel('market')}`)
+          + node('backalley', 2, 26, '식당 뒷골목', '식당 후문 · 쓴꽃 골목 왼쪽 길')
+          + node('plaza', 35, 50, '마을 광장', '우물 · 주민 집 · 여관 · 잡화점')
+          + node('street', 68, 50, '상점 거리', '아직 길이 닫혀 있음', true) + node('harbor', 68, 74, '항구', '아직 길이 닫혀 있음', true) + node('forest', 2, 74, '숲길', '아직 갈 수 없음', true) + '</div>'
           + `<p class="desc">${T.dateLabel()} ${T.clock()} (${T.phase()}) · 오늘의 일: ${d.dailyEvent ? esc(d.dailyEvent.name) : '없음'} · 날씨: ${esc(BB.Weather.label())}</p>`;
       }
       el.innerHTML = `<div class="panel wide ${panelView === 'inventory' ? 'invp' : ''}">${h}</div>`;

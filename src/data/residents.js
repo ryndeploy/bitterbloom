@@ -1,5 +1,5 @@
 // 주민 데이터: 누구인지(ID·이름·정보·거주지·일정·대사)만 적는다. 그림은 sprite 이름 한 줄 (새 도트가 나오면 이것만 바꿈)
-// 일정 schedule: [{ at: 시작 시각(분, 현실 시각), map: 맵 ID 또는 'town'(마을 쪽, 화면 밖), x, y, face?, act: 하는 일 }]
+// 일정 schedule: [{ at: 시작 시각(분, 현실 시각), map: 맵 ID 또는 'town'(자기 집 안 · 보이지 않음. 마을 광장의 homeDoor 문으로 드나듦), x, y, face?, act: 하는 일 }]
 //   다음 항목의 at 까지 그 자리에 있다. 맵이 바뀌면 출입구까지 걸어가 나가고, 새 맵에서는 출입구로 들어와 걸어간다
 // rain: 비 오는 날(오늘 이벤트 'rain') 대신 쓰는 일정 (없으면 평소 일정)
 // asks: 부탁 { aff: 열리는 호감, item, n, minQ: 요리 최소 품질(2=좋음), reward: {wallet, money, rep, aff}, say: 부탁 대사, done: 받았을 때 대사 }
@@ -7,7 +7,7 @@
 // talk: first 처음 만남 · phase{오전·낮·저녁·밤·새벽} 시간대별 · close 호감도 30 이상 · rain 비 오는 날 · visit 식당에 와 본 뒤
 BB.Residents = {
   osric: {
-    name: '오스릭', role: '은퇴한 등불지기', sprite: 'npc_elder', home: '골목 아래 마을, 우물가 오두막',
+    name: '오스릭', role: '은퇴한 등불지기', sprite: 'npc_elder', home: '마을 광장, 우물가 오두막', homeDoor: 'plaza_osric',
     info: '골목 가로등을 사십 년 동안 밝혀 온 노인. 아침 산책과 해 질 녘 골목 구경이 낙이다.',
     visit: { from: 18 * 60, to: 19 * 60, fav: 'soup_root', gender: 'm' },
     asks: [
@@ -22,6 +22,7 @@ BB.Residents = {
       { at: 0, map: 'town', act: '집에서 잠' },
       { at: 7 * 60, map: 'alley', x: 5, y: 3, face: 'down', act: '아침 산책' },
       { at: 11 * 60, map: 'backalley', x: 11, y: 3, face: 'left', act: '뒷골목 햇볕 쬐기' },
+      { at: 14 * 60, map: 'plaza', x: 8, y: 8, face: 'right', act: '우물가에서 쉼' },
       { at: 16 * 60, map: 'alley', x: 11, y: 3, face: 'down', act: '골목 구경' },
       { at: 19 * 60, map: 'town', act: '집으로 돌아감' },
     ],
@@ -45,7 +46,7 @@ BB.Residents = {
     },
   },
   maren: {
-    name: '마렌', role: '삯바느질꾼', sprite: 'npc_woman', home: '골목 아래 마을, 빨래터 옆 셋방',
+    name: '마렌', role: '삯바느질꾼', sprite: 'npc_woman', home: '마을 광장, 빨래터 옆 셋방', homeDoor: 'plaza_maren',
     info: '옷 수선과 삯바느질로 사는 젊은 여인. 장 보러 골목을 자주 지나간다.',
     visit: { from: 13 * 60, to: 14 * 60, fav: 'stew_mush', gender: 'w' },
     asks: [
@@ -58,6 +59,7 @@ BB.Residents = {
     ],
     schedule: [
       { at: 0, map: 'town', act: '집에서 잠' },
+      { at: 7 * 60, map: 'plaza', x: 10, y: 7, face: 'left', act: '우물가 빨래터에서 빨래' },
       { at: 9 * 60, map: 'alley', x: 15, y: 3, face: 'left', act: '바느질감 배달' },
       { at: 12 * 60, map: 'backalley', x: 4, y: 3, face: 'down', act: '뒷골목 지름길' },
       { at: 15 * 60, map: 'alley', x: 10, y: 3, face: 'up', act: '노점 구경' },
@@ -83,7 +85,7 @@ BB.Residents = {
     },
   },
   teo: {
-    name: '테오', role: '떠돌이 행상', sprite: 'npc_merchant', home: '마을 여관 다락방',
+    name: '테오', role: '떠돌이 행상', sprite: 'npc_merchant', home: '마을 여관 다락방', homeDoor: 'plaza_inn',
     info: '강 건너 마을들을 오가며 잡동사니를 파는 행상. 오후 늦게 골목에 들른다.',
     visit: { from: 21 * 60, to: 22 * 60, fav: 'grill_meat', gender: 'm' },
     asks: [
@@ -96,6 +98,7 @@ BB.Residents = {
     ],
     schedule: [
       { at: 0, map: 'town', act: '여관에서 잠' },
+      { at: 10 * 60 + 30, map: 'plaza', x: 12, y: 6, face: 'down', act: '광장에 좌판 펴기' },
       { at: 13 * 60, map: 'alley', x: 2, y: 3, face: 'right', act: '골목 어귀에서 쉼' },
       { at: 17 * 60, map: 'backalley', x: 7, y: 3, face: 'up', act: '식당 뒷문 기웃거림' },
       { at: 22 * 60, map: 'town', act: '여관으로 돌아감' },
