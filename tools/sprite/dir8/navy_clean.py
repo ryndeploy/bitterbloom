@@ -68,6 +68,17 @@ for y in range(Y0, Y1):
         elif k == 'band': px[x, y] = NHAIR[len(NHAIR) // 3] + (255,)
         else: px[x, y] = O
 
+# 6) 턱 위·턱 사이 머리카락: 은발 그림의 어두운 칸이 외곽선 검정으로 들어가 머리 아래가 검게 보이던 것을
+#    남색 머리색으로 (테두리 칸은 외곽선 유지). 색은 같은 열 6줄 위 남색 머리 칸에서 가져와 결을 이어 준다
+def edge(x, y):
+    return any(not px[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, -1)))
+for y in range(22, 28):
+    for x in range(12, 36):
+        c = px[x, y]
+        if not c[3] or kind(c) == 'skin' or edge(x, y): continue
+        s = px[x, y - 6]
+        px[x, y] = s if s[3] and kind(s) != 'skin' and 25 < lum(s) < 75 else NHAIR[len(NHAIR) // 3] + (255,)
+
 im.save(os.path.join(OUT, 'staff_navy_clean_still_6_back_left.png'))
 im.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'staff_navy_clean_still_8_back_right.png'))
 print('saved staff_navy_clean_still_6/8')
