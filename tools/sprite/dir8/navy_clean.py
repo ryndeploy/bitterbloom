@@ -79,12 +79,12 @@ for y in range(22, 28):
         s = px[x, y - 6]
         px[x, y] = s if s[3] and kind(s) != 'skin' and 25 < lum(s) < 75 else NHAIR[len(NHAIR) // 3] + (255,)
 
-# 7) 귀(왼쪽 x≤18, 26줄까지)만 살색으로 남기고, 나머지 머리 아래 줄(22~28)의 살색 칸은 모두 남색 머리로
+# 7) 귀와 귀에서 왼쪽 아래로 휘는 턱선(x≤21)만 살색으로 남기고, 그 오른쪽 머리 아래 줄(22~28)의 살색 칸은 모두 남색 머리로
 #    (은발 그림의 갈색 칸은 대부분 은발 머리 그늘이라 살이 아니었음)
 for y in range(22, 29):
     for x in range(12, 36):
         c = px[x, y]
-        if not c[3] or kind(c) != 'skin' or (x <= 18 and y <= 26): continue
+        if not c[3] or kind(c) != 'skin' or x <= 21: continue
         if edge(x, y): px[x, y] = O; continue
         s = px[x, y - 6]
         px[x, y] = s if s[3] and kind(s) != 'skin' and 25 < lum(s) < 75 else NHAIR[len(NHAIR) // 3] + (255,)
