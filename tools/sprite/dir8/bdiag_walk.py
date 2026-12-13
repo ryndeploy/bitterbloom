@@ -19,23 +19,28 @@ FW, FH = 48, 72
 # 캐릭터별: 정지 그림, 허리 줄, 다리 나누는 열, 게임 시트 폴더,
 #   팔(arms): (화면 왼쪽 L/오른쪽 R, 어깨 줄, 손끝 줄, 열 범위 x0~x1) — 몸통과 외곽선 한 줄로 나뉜 팔 영역
 STAFF_ARMS = [('L', 35, 51, 0, 20), ('R', 35, 47, 32, 47)]
+# 은발: 줄마다 팔과 몸통(옷자락)을 나누는 외곽선 열 = 팔 안쪽 끝 (왼팔은 그 열까지, 오른팔은 그 열부터)
+HERO_L = {36: 18, 37: 19, 38: 19, 39: 18, 40: 18, 41: 18, 42: 17, 43: 17, 44: 18, 45: 17, 46: 17, 47: 17, 48: 17, 49: 17, 50: 16, 51: 16}
+HERO_R = {34: 30, 35: 30, 36: 30, 37: 29, 38: 30, 39: 33, 40: 29, 41: 31, 42: 31, 43: 33, 44: 30, 45: 30, 46: 31, 47: 31, 48: 30}
+HERO_ARMS = [('L', 36, 51, 0, 18, HERO_L), ('R', 34, 48, 29, 47, HERO_R)]
 CHARS = {
-    'hero0':       dict(still='still_6_back_left.png', hip=53, split=24, dest='player', arms=[('L', 37, 51, 0, 18), ('R', 34, 48, 30, 47)], also=['hero1', 'hero2']),   # 세 앞치마 모두 뒤 대각선 그림이 같음
+    'hero0':       dict(still='still_6_back_left.png', hip=53, split=24, dest='player', arms=HERO_ARMS, armmask='rows', also=['hero1', 'hero2']),   # 어두운 옷 안 주름선이 많아 팔 경계를 줄마다 직접   # 세 앞치마 모두 뒤 대각선 그림이 같음
     'staff_navy':  dict(still='staff_navy_clean_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
     'staff_brown': dict(still='staff_brown_clean_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
 }
 STRIDE, LIFT = 2.0, 1.5                  # 발이 앞뒤로 움직이는 거리(px) · 드는 높이
 ARM = 2.0                                # 손이 앞뒤로 흔들리는 거리(px): 같은 쪽 다리와 반대로
+ARM_SIDE = {'L': 1.0, 'R': 0.5}         # 화면 오른쪽 팔은 몸 너머라 덜 흔들림 (많이 흔들면 소매와 손이 끊겨 보임)
 DIR = (-2 / math.sqrt(5), -1 / math.sqrt(5))   # 화면에서 뒤 왼쪽(↖)으로 걷는 방향
 BOB = [0, 1, 1, 0, 0, 1, 1, 0]           # 몸 올림(px): 두 발이 엇갈리는 칸 주변
 
 
-def frames(still, hip, split, arms=()):
+def frames(still, hip, split, arms=(), armmask='outline'):
     src = still.load()
     # 팔 영역: 줄마다 바깥쪽부터 바깥 외곽선 → 팔 안쪽 → 안쪽 외곽선 1칸까지 (그 너머의 앞치마·몸통은 팔이 아님)
     dk = lambda c: c[3] and 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] <= 40
     mask = set()
-    for side, y0, y1, x0, x1 in arms:
+    for side, y0, y1, x0, x1, *_ in (arms if armmask == 'outline' else ()):
         for y in range(y0, y1 + 1):
             xs = range(x0, x1 + 1) if side == 'L' else range(x1, x0 - 1, -1)
             state = 0   # 0 빈칸 1 바깥 외곽선 2 안쪽
@@ -49,6 +54,12 @@ def frames(still, hip, split, arms=()):
                     if state == 2: mask.add((x, y)); break
                 else: state = 2
                 mask.add((x, y))
+    if armmask == 'rows':   # 줄마다 정한 경계까지 칠해진 칸 전부 (옷 안쪽 주름선을 외곽선으로 잘못 읽지 않게)
+        mask = set()
+        for side, y0, y1, x0, x1, b in arms:
+            for y in range(y0, y1 + 1):
+                xs = range(x0, b[y] + 1) if side == 'L' else range(b[y], x1 + 1)
+                mask |= {(x, y) for x in xs if src[x, y][3]}
     inarm = lambda x, y: (x, y) in mask
     dark = min((src[x, y] for x in range(FW) for y in range(FH) if src[x, y][3]), key=lambda c: sum(c[:3]))
     feet = {}
@@ -89,8 +100,8 @@ def frames(still, hip, split, arms=()):
                 if c[3] and 0 <= y - bob and not inarm(x, y): dst[x, y - bob] = c
         # 팔: 어깨는 몸과 함께(bob), 손끝은 걷는 방향으로 앞뒤로 흔든다. 화면 왼쪽 팔은 왼쪽 다리(A)와 반대
         moved = []
-        for side, y0, y1, x0, x1 in arms:
-            s = ARM * (-1 if side == 'L' else 1) * math.cos(p)
+        for side, y0, y1, x0, x1, *_ in arms:
+            s = ARM * ARM_SIDE[side] * (-1 if side == 'L' else 1) * math.cos(p)
             hx, hy = DIR[0] * s, DIR[1] * s
             for y in range(y0 - 3, y1 + 4):
                 t = min(1.0, max(0.0, (y - y0) / max(1, y1 - y0)))
@@ -102,7 +113,7 @@ def frames(still, hip, split, arms=()):
                     c = src[sx, sy]
                     if c[3] and 0 <= y < FH: dst[x, y] = c; moved.append((x, y))
         # 팔이 비켜난 자리: 양옆이 다 칠해져 있으면(팔과 몸통 사이) 외곽선 색, 바깥쪽이면 비워 둔다
-        for side, y0, y1, x0, x1 in arms:
+        for side, y0, y1, x0, x1, *_ in arms:
             for y in range(y0, y1 + 1):
                 for x in range(max(1, x0), min(FW - 1, x1 + 1)):
                     yy = y - bob
@@ -114,7 +125,7 @@ def frames(still, hip, split, arms=()):
 def main():
     name = sys.argv[1]; cfg = CHARS[name]
     still = Image.open(os.path.join(OUT, cfg['still'])).convert('RGBA')
-    fr = frames(still, cfg['hip'], cfg['split'], cfg.get('arms', ()))
+    fr = frames(still, cfg['hip'], cfg['split'], cfg.get('arms', ()), cfg.get('armmask', 'outline'))
     strip = Image.new('RGBA', (FW * 8, FH), (0, 0, 0, 0))
     for i, im in enumerate(fr): strip.alpha_composite(im, (i * FW, 0))
     strip.save(os.path.join(OUT, f'{name}_bdwalk.png'))
