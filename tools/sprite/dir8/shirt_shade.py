@@ -43,10 +43,16 @@ def shade(im, who, y0=28, y1=50):
 def left_arm(im, who, skin, x0=14, x1=20, cuff=44, y1=50):
     px = im.load(); sh = SHADES[who]
     inner = lambda x, y: px[x, y][3] and lum(px[x, y]) > 40
-    for x in range(x0, x1):
-        if inner(x, cuff): px[x, cuff] = sh[2] + (255,)
+    # 줄마다 팔의 왼쪽 외곽선 다음 칸부터 다음 외곽선(어두운 칸) 앞까지만 = 팔 안쪽. 외곽선 너머(앞치마)는 건드리지 않음
+    def span(y):
+        x = x0
+        while x <= x1 and not inner(x, y): x += 1
+        xs = []
+        while x <= x1 and inner(x, y): xs.append(x); x += 1
+        return xs
+    for x in span(cuff): px[x, cuff] = sh[2] + (255,)
     for y in range(cuff + 1, y1 + 1):
-        xs = [x for x in range(x0, x1 + 1) if inner(x, y)]
+        xs = span(y)
         for i, x in enumerate(xs):
             if y == cuff + 1: c = skin[3]                       # 소매 바로 아래 그늘
             elif i == 0: c = skin[0]

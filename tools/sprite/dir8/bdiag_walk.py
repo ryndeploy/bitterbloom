@@ -32,7 +32,24 @@ BOB = [0, 1, 1, 0, 0, 1, 1, 0]           # 몸 올림(px): 두 발이 엇갈리�
 
 def frames(still, hip, split, arms=()):
     src = still.load()
-    inarm = lambda x, y: next((a for a in arms if a[1] <= y <= a[2] and a[3] <= x <= a[4]), None)
+    # 팔 영역: 줄마다 바깥쪽부터 바깥 외곽선 → 팔 안쪽 → 안쪽 외곽선 1칸까지 (그 너머의 앞치마·몸통은 팔이 아님)
+    dk = lambda c: c[3] and 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] <= 40
+    mask = set()
+    for side, y0, y1, x0, x1 in arms:
+        for y in range(y0, y1 + 1):
+            xs = range(x0, x1 + 1) if side == 'L' else range(x1, x0 - 1, -1)
+            state = 0   # 0 빈칸 1 바깥 외곽선 2 안쪽
+            for x in xs:
+                c = src[x, y]
+                if not c[3]:
+                    if state: break
+                    continue
+                if state == 0: state = 1
+                if dk(c):
+                    if state == 2: mask.add((x, y)); break
+                else: state = 2
+                mask.add((x, y))
+    inarm = lambda x, y: (x, y) in mask
     dark = min((src[x, y] for x in range(FW) for y in range(FH) if src[x, y][3]), key=lambda c: sum(c[:3]))
     feet = {}
     for leg in 'AB':
@@ -81,7 +98,7 @@ def frames(still, hip, split, arms=()):
                 sy = y - oy
                 for x in range(FW):
                     sx = x - ox
-                    if not (0 <= sx < FW and 0 <= sy < FH) or not (y0 <= sy <= y1 and x0 <= sx <= x1): continue
+                    if not (0 <= sx < FW and 0 <= sy < FH) or not (y0 <= sy <= y1 and x0 <= sx <= x1) or (sx, sy) not in mask: continue
                     c = src[sx, sy]
                     if c[3] and 0 <= y < FH: dst[x, y] = c; moved.append((x, y))
         # 팔이 비켜난 자리: 양옆이 다 칠해져 있으면(팔과 몸통 사이) 외곽선 색, 바깥쪽이면 비워 둔다
@@ -89,7 +106,7 @@ def frames(still, hip, split, arms=()):
             for y in range(y0, y1 + 1):
                 for x in range(max(1, x0), min(FW - 1, x1 + 1)):
                     yy = y - bob
-                    if src[x, y][3] and not dst[x, yy][3] and dst[x - 1, yy][3] and dst[x + 1, yy][3]: dst[x, yy] = dark
+                    if (x, y) in mask and not dst[x, yy][3] and dst[x - 1, yy][3] and dst[x + 1, yy][3]: dst[x, yy] = dark
         out.append(im)
     return out
 
