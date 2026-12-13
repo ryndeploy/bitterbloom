@@ -16,19 +16,24 @@ OUT = os.path.join(HERE, 'out')
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 FW, FH = 48, 72
 
-# 캐릭터별: 정지 그림, 허리 줄, 다리 나누는 열, 게임 시트 폴더
+# 캐릭터별: 정지 그림, 허리 줄, 다리 나누는 열, 게임 시트 폴더,
+#   팔(arms): (화면 왼쪽 L/오른쪽 R, 어깨 줄, 손끝 줄, 열 범위 x0~x1) — 몸통과 외곽선 한 줄로 나뉜 팔 영역
+STAFF_ARMS = [('L', 35, 51, 0, 20), ('R', 35, 47, 32, 47)]
 CHARS = {
-    'hero0':       dict(still='still_6_back_left.png', hip=53, split=24, dest='player'),
-    'staff_navy':  dict(still='staff_navy_clean_still_6_back_left.png', hip=51, split=27, dest='staff'),
-    'staff_brown': dict(still='staff_brown_body_still_6_back_left.png', hip=51, split=27, dest='staff'),
+    'hero0':       dict(still='still_6_back_left.png', hip=53, split=24, dest='player', arms=[]),
+    'staff_navy':  dict(still='staff_navy_clean_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
+    'staff_brown': dict(still='staff_brown_body_still_6_back_left.png', hip=51, split=27, dest='staff', arms=STAFF_ARMS),
 }
 STRIDE, LIFT = 2.0, 1.5                  # 발이 앞뒤로 움직이는 거리(px) · 드는 높이
+ARM = 2.0                                # 손이 앞뒤로 흔들리는 거리(px): 같은 쪽 다리와 반대로
 DIR = (-2 / math.sqrt(5), -1 / math.sqrt(5))   # 화면에서 뒤 왼쪽(↖)으로 걷는 방향
 BOB = [0, 1, 1, 0, 0, 1, 1, 0]           # 몸 올림(px): 두 발이 엇갈리는 칸 주변
 
 
-def frames(still, hip, split):
+def frames(still, hip, split, arms=()):
     src = still.load()
+    inarm = lambda x, y: next((a for a in arms if a[1] <= y <= a[2] and a[3] <= x <= a[4]), None)
+    dark = min((src[x, y] for x in range(FW) for y in range(FH) if src[x, y][3]), key=lambda c: sum(c[:3]))
     feet = {}
     for leg in 'AB':
         ys = [y for y in range(hip, FH) for x in range(FW) if (x < split) == (leg == 'A') and src[x, y][3]]
@@ -60,11 +65,31 @@ def frames(still, hip, split):
                     if not (0 <= sx < FW) or (sx < split) != (leg == 'A'): continue
                     c = src[sx, sy]
                     if c[3]: dst[x, y] = c
-        # 허리 위 몸통은 통째로 bob 만큼 올린다
+        # 허리 위 몸통은 통째로 bob 만큼 올린다 (팔은 따로)
         for y in range(hip):
             for x in range(FW):
                 c = src[x, y]
-                if c[3] and 0 <= y - bob: dst[x, y - bob] = c
+                if c[3] and 0 <= y - bob and not inarm(x, y): dst[x, y - bob] = c
+        # 팔: 어깨는 몸과 함께(bob), 손끝은 걷는 방향으로 앞뒤로 흔든다. 화면 왼쪽 팔은 왼쪽 다리(A)와 반대
+        moved = []
+        for side, y0, y1, x0, x1 in arms:
+            s = ARM * (-1 if side == 'L' else 1) * math.cos(p)
+            hx, hy = DIR[0] * s, DIR[1] * s
+            for y in range(y0 - 3, y1 + 4):
+                t = min(1.0, max(0.0, (y - y0) / max(1, y1 - y0)))
+                ox, oy = round(hx * t), round(hy * t) - bob
+                sy = y - oy
+                for x in range(FW):
+                    sx = x - ox
+                    if not (0 <= sx < FW and 0 <= sy < FH) or not (y0 <= sy <= y1 and x0 <= sx <= x1): continue
+                    c = src[sx, sy]
+                    if c[3] and 0 <= y < FH: dst[x, y] = c; moved.append((x, y))
+        # 팔이 비켜난 자리: 양옆이 다 칠해져 있으면(팔과 몸통 사이) 외곽선 색, 바깥쪽이면 비워 둔다
+        for side, y0, y1, x0, x1 in arms:
+            for y in range(y0, y1 + 1):
+                for x in range(max(1, x0), min(FW - 1, x1 + 1)):
+                    yy = y - bob
+                    if src[x, y][3] and not dst[x, yy][3] and dst[x - 1, yy][3] and dst[x + 1, yy][3]: dst[x, yy] = dark
         out.append(im)
     return out
 
@@ -72,7 +97,7 @@ def frames(still, hip, split):
 def main():
     name = sys.argv[1]; cfg = CHARS[name]
     still = Image.open(os.path.join(OUT, cfg['still'])).convert('RGBA')
-    fr = frames(still, cfg['hip'], cfg['split'])
+    fr = frames(still, cfg['hip'], cfg['split'], cfg.get('arms', ()))
     strip = Image.new('RGBA', (FW * 8, FH), (0, 0, 0, 0))
     for i, im in enumerate(fr): strip.alpha_composite(im, (i * FW, 0))
     strip.save(os.path.join(OUT, f'{name}_bdwalk.png'))
