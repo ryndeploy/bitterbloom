@@ -39,8 +39,8 @@ def frames(still, hip, split, arms=(), armmask='outline'):
     src = still.load()
     # 팔 영역: 줄마다 바깥쪽부터 바깥 외곽선 → 팔 안쪽 → 안쪽 외곽선 1칸까지 (그 너머의 앞치마·몸통은 팔이 아님)
     dk = lambda c: c[3] and 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] <= 40
-    mask = set()
-    for side, y0, y1, x0, x1, *_ in (arms if armmask == 'outline' else ()):
+    mask = set(); amask = [set() for _ in arms]
+    for ai, (side, y0, y1, x0, x1, *_) in enumerate(arms if armmask == 'outline' else ()):
         for y in range(y0, y1 + 1):
             xs = range(x0, x1 + 1) if side == 'L' else range(x1, x0 - 1, -1)
             state = 0   # 0 빈칸 1 바깥 외곽선 2 안쪽
@@ -51,15 +51,15 @@ def frames(still, hip, split, arms=(), armmask='outline'):
                     continue
                 if state == 0: state = 1
                 if dk(c):
-                    if state == 2: mask.add((x, y)); break
+                    if state == 2: amask[ai].add((x, y)); break
                 else: state = 2
-                mask.add((x, y))
+                amask[ai].add((x, y))
     if armmask == 'rows':   # 줄마다 정한 경계까지 칠해진 칸 전부 (옷 안쪽 주름선을 외곽선으로 잘못 읽지 않게)
-        mask = set()
-        for side, y0, y1, x0, x1, b in arms:
+        for ai, (side, y0, y1, x0, x1, b) in enumerate(arms):
             for y in range(y0, y1 + 1):
                 xs = range(x0, b[y] + 1) if side == 'L' else range(b[y], x1 + 1)
-                mask |= {(x, y) for x in xs if src[x, y][3]}
+                amask[ai] |= {(x, y) for x in xs if src[x, y][3]}
+    mask = set().union(*amask)
     inarm = lambda x, y: (x, y) in mask
     dark = min((src[x, y] for x in range(FW) for y in range(FH) if src[x, y][3]), key=lambda c: sum(c[:3]))
     feet = {}
@@ -113,34 +113,37 @@ def frames(still, hip, split, arms=(), armmask='outline'):
                     c = src[sx, sy]
                     if c[3] and 0 <= y < FH: dst[x, y] = c; moved.append((x, y))
         # 팔이 비켜난 자리 (몸통·옷자락이 팔에 가려 있던 곳)
-        #  - 팔과 몸통 사이에 생긴 틈: 1칸이면 외곽선 색, 더 넓으면 몸통(옷) 색으로 메움
-        #  - 팔이 완전히 비켜나 바깥이 된 곳: 몸통 바로 옆 1칸만 외곽선으로 닫고 나머지는 비워 둠
+        #  몸통 윤곽은 팔 바로 아래 줄의 몸통 가장자리(edge)가 위로 곧게 이어진다고 보고,
+        #  edge 칸은 외곽선, 그보다 몸통 쪽은 옷 색으로 메우고, 바깥쪽은 비워 둔다(팔 사이로 배경이 보임)
         mv = set(moved)
         isdark = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] <= 40
-        for side, y0, y1, x0, x1, *_ in arms:
+        def cloth(x, y):   # 원래 그림에서 그 자리 주변(팔 아닌 몸통)의 가장 흔한 옷 색 (끈·외곽선 한두 칸에 끌려가지 않게)
+            cnt = {}
+            for yy_ in range(y - 3, y + 4):
+                for xx in range(x - 4, x + 5):
+                    if 0 <= xx < FW and 0 <= yy_ < FH and (xx, yy_) not in mask:
+                        c = src[xx, yy_]
+                        if c[3] and not isdark(c): cnt[c] = cnt.get(c, 0) + 1
+            return max(cnt, key=cnt.get) if cnt else dark
+        isdark = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] <= 40
+        for ai, (side, y0, y1, x0, x1, *_) in enumerate(arms):
             step = 1 if side == 'L' else -1          # 몸통 쪽 방향
+            below = [x for x in range(FW) if src[x, y1 + 1][3]]
+            edge = min(below) if side == 'L' else max(below)
             for y in range(y0, y1 + 1):
                 yy = y - bob
                 if not 0 <= yy < FH: continue
-                xs = sorted({mx for mx, my in mask if my == y and not dst[mx, yy][3]}, key=lambda v: v * step)
-                runs = []                              # 이어진 빈칸 묶음 (바깥→몸통 순)
-                for x in xs:
-                    if runs and runs[-1][-1] + step == x: runs[-1].append(x)
-                    else: runs.append([x])
-                for run in runs:
-                    bx = run[-1] + step                # 묶음 바로 몸통 쪽 칸
-                    ax = run[0] - step                 # 묶음 바로 바깥쪽 칸
-                    if not (0 <= bx < FW and dst[bx, yy][3] and (bx, yy) not in mv): continue
-                    between = 0 <= ax < FW and (ax, yy) in mv
-                    if between and len(run) == 1:
-                        dst[run[0], yy] = dark
-                    elif between:                      # 넓은 틈: 몸통 옷 색 (외곽선 건너 첫 밝은 칸)
-                        cx = bx
-                        while 0 <= cx < FW and dst[cx, yy][3] and isdark(dst[cx, yy]): cx += step
-                        col = dst[cx, yy] if 0 <= cx < FW and dst[cx, yy][3] else dark
-                        for x in run: dst[x, yy] = col
-                    elif not isdark(dst[bx, yy]):      # 바깥이 된 곳: 몸통 옆 1칸만 외곽선
-                        dst[run[-1], yy] = dark
+                for x in sorted({mx for mx, my in amask[ai] if my == y}, key=lambda v: -v * step):   # 몸통 쪽부터
+                    if dst[x, yy][3]: continue
+                    ox_ = x - step                     # 바깥쪽에 아직 칠해진 칸(팔)이 있으면 몸 안쪽에 갇힌 빈칸
+                    while 0 <= ox_ < FW and not dst[ox_, yy][3]: ox_ -= step
+                    enclosed = 0 <= ox_ < FW
+                    d = (x - edge) * step
+                    if d < 0 and not enclosed: continue          # 몸 바깥: 비워 둠
+                    if d == 0 and not enclosed:                  # 몸 윤곽 칸: 옆이 이미 외곽선이면 비우고, 아니면 외곽선
+                        if not isdark(dst[x + step, yy]) if dst[x + step, yy][3] else False: dst[x, yy] = dark
+                        continue
+                    dst[x, yy] = cloth(x, y)
         out.append(im)
     return out
 
