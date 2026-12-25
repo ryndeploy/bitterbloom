@@ -18,7 +18,20 @@ def grid(sig, lo, hi):
     return best[1:]
 
 
-def cells(path):
+def square(dx, dy, lo=7.5, hi=12):
+    # 가로·세로 같은 칸 크기로 함께 재기 (따로 재면 한쪽이 1~2% 어긋나 비스듬한 선이 깨짐)
+    best = (-1,)
+    for p in np.arange(lo, hi, 0.02):
+        r = []
+        for s in (dx, dy):
+            v = [(s[np.round(np.arange(f, len(s) - 1, p)).astype(int)].sum(), f) for f in np.arange(0, p, 0.25)]
+            r.append(max(v))
+        m = r[0][0] / dx.sum() + r[1][0] / dy.sum() - 2 / p       # 경계가 칸 선에 얹힌 비율 - 우연히 얹힐 비율
+        if m > best[0]: best = (m, p, r[0][1], r[1][1])
+    return best[1:]
+
+
+def cells(path, sq=False):
     im = Image.open(path).convert('RGB'); A = np.asarray(im).astype(int); h, w = A.shape[:2]
     B = np.frombuffer(bytes(bgmask(im.load(), w, h)), dtype=np.uint8).reshape(h, w)
     ys, xs = np.where(B == 0); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
@@ -26,6 +39,7 @@ def cells(path):
     dy = (np.abs(np.diff(A, axis=0)).sum(2) > 90)[:, x0:x1].sum(1).astype(float)
     py, fy = grid(dy, 6, 13)
     px, fx = grid(dx, py - 0.35, py + 0.35)      # 가로 칸은 세로 칸과 거의 같아야 한다 (따로 재면 잘못 잡히는 그림이 있음)
+    if sq: px, fx, fy = square(dx, dy); py = px
     X = np.arange(fx + 1 - px, w, px); Y = np.arange(fy + 1 - py, h, py); out = np.full((len(Y), len(X), 4), 0)
     for j, y in enumerate(Y):
         for i, x in enumerate(X):

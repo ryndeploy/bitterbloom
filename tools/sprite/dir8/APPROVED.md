@@ -64,3 +64,6 @@
   - 노인: 다리는 앞의 세 명과 같은 방식(발 드는 높이 1.2px). 지팡이 든 왼팔을 층으로 떼어 1px, 앞으로 옮기는 칸에서만 지팡이를 듦. 앞발과 겹치지 않게 정지 그림보다 1px 앞에 짚음. 오른팔 1px
   - 여성: 신발만 앞뒤로(왼발 2px, 오른발은 치마 밖으로 드러나지 않게 1px), 치마가 신발 위를 덮음. 치마 밑단·가방 1px
   - 떼어 낸 자리: 몸통 쪽 1칸만 옷 색, 옆이 이미 외곽선이면 비움
+- 식당 손님 배달꾼(cust_courier) (2026-12-26)
+  - 승인: 앞 왼쪽 모습 customers/courier_left.png = 시안 1번 얼굴 + 2번 몸 (courier_mix.py)
+  - 확인 대기: 정면·뒤·뒤 왼쪽·앉은 앞/뒤 customers/courier_{front,back,bdiag,sit,sitback}.png (courier_dirs.py, 원본은 customers/oai/). 게임에는 아직 안 넣음
