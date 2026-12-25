@@ -12,7 +12,8 @@
 
   // 화면 이동 방향 → 바라보는 방향: 바로 위·아래는 원래 뒷모습·앞모습 도트, 비스듬히 위쪽이면 뒤 대각선, 비스듬히 아래쪽이면 앞 대각선
   // (클릭 이동은 타일을 따라 걷기 때문에 뒤로 갈 때 화면상 항상 비스듬히 위쪽 → 뒤 대각선)
-  BB.dirFromScreen = (dx, dy) => Math.abs(dx) > Math.abs(dy) * 1.2 ? (dy < -0.5 ? (dx < 0 ? 'upleft' : 'upright') : dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  // 위쪽 판단은 거리(px)가 아니라 기울기로: 칸에 거의 다 왔을 때 남은 거리가 작아도 방향이 바뀌지 않게
+  BB.dirFromScreen = (dx, dy) => Math.abs(dx) > Math.abs(dy) * 1.2 ? (dy < -Math.abs(dx) * 0.01 ? (dx < 0 ? 'upleft' : 'upright') : dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
 
   class Actor {
     constructor(scene, key, u, v, dir = 'down') {
