@@ -1,0 +1,10 @@
+Image 1 is the finished pixel-art sprite of one game character: a young courier with a soft brown newsboy cap, short chestnut hair sticking out under it, cream shirt with rolled-up sleeves, dark teal dungarees with two shoulder straps, a rust-red neckerchief and brown ankle boots, empty hands. Each sprite pixel is drawn as a 10x10 block.
+Image 2 shows a DIFFERENT character of the same game. Use image 2 ONLY for the direction and the pose, never for face, hair, clothes or colours.
+
+Draw the SAME character as image 1, alone, in this new view: straight FRONT view, standing still, facing the viewer, arms relaxed at the sides, both eyes visible and symmetrical.
+
+- It must be recognisably the same person: identical cap shape and size, hair colour, clothes, colours and boots as image 1.
+- Identical head size and body width as image 1, and the same scale: each sprite pixel stays one 10x10 block, about 66 blocks tall.
+- Same pixel-art style: flat colours taken from image 1, closed 1-pixel dark outline around the whole figure, a dark chin line between face and neck, light from the upper left.
+- Centred, full body with margin on every side, plain flat white background.
+- Hard square pixels, no anti-aliasing, no blur, no gradients, no text, no labels, no shadow on the ground.
