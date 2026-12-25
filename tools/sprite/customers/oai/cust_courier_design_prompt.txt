@@ -1,0 +1,10 @@
+The reference image shows three pixel-art characters from one game, all in the FRONT-LEFT three-quarter view. Each sprite pixel is drawn as a 6x6 block. Use them ONLY as the style and proportion reference.
+
+Draw ONE NEW character who belongs in the same game: a cheerful young man who delivers parcels around a small old European-style town: a soft brown newsboy cap with short chestnut hair sticking out under it, cream shirt with rolled-up sleeves, dark teal dungarees with two shoulder straps, a rust-red neckerchief, sturdy brown ankle boots. Empty hands, no bag, no tools.
+
+- Same view as the references: FRONT-LEFT three-quarter view, whole body turned toward the lower-left of the screen, standing still, arms relaxed at the sides.
+- He must be clearly a different person from the three references: do not copy their faces, hair, clothes or props.
+- Same proportions as the references: big head (about 2.7 heads tall in total), same eye size and simple face, same body width, about 31 pixels wide and 64 pixels tall in sprite pixels.
+- Same pixel-art style: about 30 flat colours in total, 1-pixel dark outline, light from the upper left, 3 to 4 tones per material, hard square pixels.
+- Alone, centred, full body visible with margin on every side, on a plain flat white background.
+- No anti-aliasing, no blur, no gradients, no text, no labels, no shadow on the ground.
