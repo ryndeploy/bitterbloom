@@ -42,6 +42,7 @@ def main():
             if not p[x, y][3]: p[x, y] = (0, 0, 0, 0)
             elif sum(p[x, y][:3]) < 105: p[x, y] = e
     for x, y in ((27, 28), (29, 27), (15, 26), (15, 27)): p[x, y] = e           # 목 뒤 빈칸, 왼쪽 턱 옆 외곽선
+    p[16, 21] = p[15, 21]                                  # 왼눈 위 2×2 뭉침: 왼쪽 아래 갈색 칸 → 살색 (사용자 지정)
     c.save(sys.argv[1]); print(sys.argv[1], c.getbbox())
 
 
