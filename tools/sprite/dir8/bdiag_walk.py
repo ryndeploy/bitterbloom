@@ -36,7 +36,7 @@ DIR = (-2 / math.sqrt(5), -1 / math.sqrt(5))   # 화면에서 뒤 왼쪽(↖)으
 BOB = [0, 1, 1, 0, 0, 1, 1, 0]           # 몸 올림(px): 두 발이 엇갈리는 칸 주변
 
 
-def frames(still, hip, split, arms=(), armmask='outline'):
+def frames(still, hip, split, arms=(), armmask='outline', lift=LIFT):
     src = still.load()
     # 팔 영역: 줄마다 바깥쪽부터 바깥 외곽선 → 팔 안쪽 → 안쪽 외곽선 1칸까지 (그 너머의 앞치마·몸통은 팔이 아님)
     dk = lambda c: c[3] and 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] <= 40
@@ -78,7 +78,7 @@ def frames(still, hip, split, arms=(), armmask='outline'):
             s = STRIDE * sgn * math.cos(p)
             swing = max(0.0, -sgn * math.sin(p))
             # 발바닥은 원래 땅 줄(FOOT 67)보다 아래로 내려가지 않게
-            foot[leg] = (DIR[0] * s, min(DIR[1] * s - LIFT * swing, 67 - feet[leg]))
+            foot[leg] = (DIR[0] * s, min(DIR[1] * s - lift * swing, 67 - feet[leg]))
         # 먼 다리(B) 먼저, 가까운 다리(A)를 위에 그린다
         # 허리는 몸과 함께 bob 만큼 올라가고(-bob), 발은 foot 위치로: 그 사이는 줄마다 비율대로
         for leg in 'BA':
@@ -149,11 +149,93 @@ def frames(still, hip, split, arms=(), armmask='outline'):
     return out
 
 
+# ---- 노인(지팡이)·여성(긴 치마·가방): 따로 움직이는 부분을 층으로 떼어 낸다 ----
+# 줄마다 떼어 낼 열 범위(왼쪽 끝, 오른쪽 끝). 오른쪽 끝 = 몸통과 나누는 외곽선
+ELDER_ARM = {37: (17, 20), 38: (16, 21), 39: (15, 22), 40: (15, 22), 41: (15, 22), 42: (14, 22), 43: (13, 21), 44: (10, 21),
+             45: (9, 20), 46: (9, 19), 47: (9, 18), 48: (9, 18), 49: (9, 16), 50: (9, 16), 51: (10, 15),
+             **{y: (11, 14) for y in range(52, 66)}}      # 52줄부터 지팡이
+WOMAN_BAG = {36: (12, 19), 37: (11, 18), 38: (11, 18), 39: (11, 18), 40: (11, 18), 41: (11, 18), 42: (12, 18), 43: (12, 18),
+             44: (11, 18), 45: (11, 19), 46: (10, 19), 47: (10, 19), 48: (10, 19), 49: (10, 19), 50: (10, 19), 51: (11, 19),
+             52: (12, 19), 53: (13, 18), 54: (14, 17)}
+blank = lambda: Image.new('RGBA', (FW, FH), (0, 0, 0, 0))
+lum = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+
+
+def cut(still, rows, fill=None):
+    """rows 를 떼어 낸 층과 나머지 바탕. 떼어 낸 자리의 몸통 쪽 1칸은 옆 옷 색으로 메운다.
+    그 옆이 이미 몸통 외곽선이면 비워 둔다 (메우면 외곽선 밖으로 옷이 튀어나옴). fill = {줄: 색} 은 직접 지정"""
+    part, base = blank(), still.copy()
+    s, p, b = still.load(), part.load(), base.load()
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
+            p[x, y] = s[x, y]; b[x, y] = (0, 0, 0, 0)
+        c = s[x1 + 1, y]
+        if fill and y in fill: b[x1, y] = fill[y]
+        elif c[3] and lum(c) > 40: b[x1, y] = c
+    return part, base
+
+
+def swing_part(im, part, y0, y1, dx, dy, bob):
+    """part 를 im 위에: y0 줄은 몸과 함께(bob), y1 줄부터는 통째로 (dx, dy) 만큼. 그 사이는 비율대로 기울인다"""
+    s, d = part.load(), im.load()
+    for y in range(FH):
+        t = min(1.0, max(0.0, (y + bob - y0) / (y1 - y0)))
+        ox, oy = round(dx * t), round(-bob * (1 - t) + dy * t)
+        if not 0 <= y - oy < FH: continue
+        for x in range(FW):
+            if 0 <= x - ox < FW and s[x - ox, y - oy][3]: d[x, y] = s[x - ox, y - oy]
+
+
+def elder_frames(still):
+    arm, base = cut(still, ELDER_ARM)
+    out = frames(base, 50, 28, [('R', 38, 48, 33, 47)], lift=1.2)
+    for f, im in enumerate(out):
+        p = 2 * math.pi * f / 8
+        # 지팡이 든 팔: 왼쪽 다리와 반대로 1px. 정지 그림보다 1px 앞에 짚어 앞으로 나온 왼발과 겹치지 않게. 앞으로 옮기는 칸에서만 들고, 나머지는 땅을 짚은 채
+        swing_part(im, arm, 37, 46, 0.55 * math.cos(p) - 1.1, -1 if math.sin(p) > 0.3 else 0, BOB[f])
+    return out
+
+
+def woman_frames(still):
+    src = still.load()
+    bag, top = cut(still, WOMAN_BAG, {46: src[20, 48]})
+    # 신발(62~67줄)을 왼쪽·오른쪽 층으로 떼어 치마 뒤에 깐다. 밑단의 검은 줄은 치마에 남긴다
+    t = top.load(); shoes = {'A': blank(), 'B': blank()}
+    for y in range(62, 68):
+        for x in range(FW):
+            c = t[x, y]
+            hem = y <= 64 and y - 46 <= x <= 155 - 2 * y and c[0] <= c[2] + 20
+            if c[3] and not hem:
+                shoes['A' if x < 27 else 'B'].load()[x, y] = c; t[x, y] = (0, 0, 0, 0)
+    for q in shoes.values():      # 치마에 가려진 신발 윗줄 1칸 (뒤로 뺄 때 틈이 생기지 않게)
+        g = q.load()
+        for x in range(FW):
+            ys = [y for y in range(FH) if g[x, y][3]]
+            if ys and t[x, ys[0] - 1][3] and t[x, ys[0] - 2][3]: g[x, ys[0] - 1] = g[x, min(ys[0] + 1, ys[-1])]
+    out = []
+    for f in range(8):
+        p = 2 * math.pi * f / 8; im = blank()
+        for leg, sgn, stride in (('B', -1, 1.1), ('A', 1, 2.0)):   # 오른발은 치마 밖으로 길게 드러나지 않게 덜 움직임
+            s = stride * sgn * math.cos(p); bottom = shoes[leg].getbbox()[3] - 1
+            dx, dy = round(DIR[0] * s), round(min(DIR[1] * s - 1.2 * max(0.0, -sgn * math.sin(p)), 67 - bottom))
+            moved = blank(); moved.paste(shoes[leg], (dx, dy)); im.alpha_composite(moved)
+        body = blank(); swing_part(body, top, 52, 62, -0.8 * math.cos(p - 0.6), 0, BOB[f])   # 치마 밑단: 앞발 쪽으로 최대 1px, 조금 늦게
+        im.alpha_composite(body)
+        swing_part(im, bag, 38, 47, 0.9 * math.cos(p), -BOB[f], BOB[f])
+        out.append(im)
+    return out
+
+
+CHARS['npc_elder'] = dict(dest='npc', make=elder_frames)
+CHARS['npc_woman'] = dict(dest='npc', make=woman_frames)
+
+
 def main():
     name = sys.argv[1]; cfg = CHARS[name]
     sheet = os.path.join(ROOT, 'assets', 'sprites', cfg['dest'], f'{name}_bdiag.png')
     still = Image.open(sheet).convert('RGBA').crop((0, 0, FW, FH))   # 뒤 왼쪽 칸
-    fr = frames(still, cfg['hip'], cfg['split'], cfg.get('arms', ()), cfg.get('armmask', 'outline'))
+    if 'make' in cfg: fr = cfg['make'](still)
+    else: fr = frames(still, cfg['hip'], cfg['split'], cfg.get('arms', ()), cfg.get('armmask', 'outline'))
     strip = Image.new('RGBA', (FW * 8, FH), (0, 0, 0, 0))
     for i, im in enumerate(fr): strip.alpha_composite(im, (i * FW, 0))
     S = 4
