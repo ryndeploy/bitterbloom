@@ -6,29 +6,64 @@
 import sys, os
 from PIL import Image
 W, H = 48, 72
-EXT = 5                 # 종아리를 늘이는 줄 수: 의자 아래로 내려오게
+# 다리 비율: 무릎 위 ~ 신발 바닥이 앞 대각선 앉기(_fsit)와 같은 14~18줄. ext 는 종아리를 늘이는 줄 수, slope 는 허벅지 기울기(가로 몇 칸에 1줄)
+# 주인공은 사용자가 괜찮다고 한 길이 그대로 (dx·dy·ext·slope 를 따로 적음)
 FWD = (-6, -3)          # 게임에서 의자 앞쪽으로 옮겨 그리는 거리 (actors.js SIT_FWD.upleft 와 같아야 한다)
-DX, DY = -2, 2          # 윗몸을 옮기는 거리 (의자 앞쪽으로 조금)
+DX, DY = -4, 1          # 윗몸을 옮기는 거리 (의자 앞쪽으로 조금)
 # cut: 이 줄까지 윗몸 · keep: cut 아래에서도 남길 손 · drop: 뺄 곳(지팡이) — 원래 좌표 (x0,y0,x1,y1)
 # hand: 뺄 손 — 팔을 앞(식탁 쪽)으로 뻗어 등 뒤에서는 소매까지만 보인다. 자른 곳은 외곽선으로 닫는다
 # long: 종아리에서 되풀이할 줄(원래 좌표)
 # hip: 엉덩이 x 범위(원래 좌표) · shin: 종아리·신발 조각들(원래 좌표) · to: 조각을 옮기는 거리
 # skirt: 무릎에서 내려오는 치마 (왼쪽 x, 오른쪽 x, 아래 y)
 # knee: 무릎 왼쪽 끝 x, 위 y · thick: 허벅지 두께 · c: 옷 색 밝은·중간·어두운 · e: 외곽선
-HERO = dict(cut=50, hip=(16, 31), keep=[], hand=[(10, 46, 16, 53), (31, 43, 37, 49)], long=59, shin=[(13, 56, 22, 67)], to=(-12, -2), knee=(3, 46), thick=8,
+HERO = dict(dx=-2, dy=2, ext=5, slope=2, cut=50, hip=(16, 31), keep=[], hand=[(10, 46, 16, 53), (31, 43, 37, 49)], long=59, shin=[(13, 56, 22, 67)], to=(-12, -2), knee=(3, 46), thick=8,
             c=((70, 69, 84), (59, 56, 68), (31, 29, 39)), e=(8, 9, 10))
 CFG = {
-    'customer/cust_courier': dict(cut=50, hip=(17, 32), keep=[], hand=[(10, 49, 17, 55), (32, 46, 37, 52)], long=58, shin=[(14, 55, 24, 67)], to=(-13, -2), knee=(4, 46), thick=8,
+    'customer/cust_courier': dict(cut=50, hip=(17, 32), keep=[], hand=[(10, 49, 17, 55), (32, 46, 37, 52)], long=58, shin=[(14, 55, 24, 67)], to=(-13, -2), knee=(4, 47), thick=8,
                                   c=((60, 100, 106), (42, 78, 85), (30, 61, 67)), e=(24, 18, 30)),
-    'npc/npc_woman': dict(cut=51, hip=(16, 34), keep=[(10, 44, 19, 54)], shin=[(15, 63, 24, 67)], to=(-14, -2), long=62, skirt=(2, 11, 66), knee=(2, 46), thick=9,
+    'npc/npc_woman': dict(cut=51, hip=(16, 34), keep=[(10, 44, 19, 54)], shin=[(15, 63, 24, 67)], to=(-14, -2), long=62, skirt=(2, 11, 62), knee=(2, 47), thick=9,
                           c=((87, 92, 114), (68, 72, 89), (51, 55, 69)), e=(37, 36, 42)),
-    'npc/npc_elder': dict(cut=50, hip=(18, 32), keep=[], drop=[(9, 50, 16, 66)], long=58, shin=[(16, 56, 26, 67)], to=(-14, -2), knee=(5, 46), thick=8,
+    'npc/npc_elder': dict(cut=50, hip=(18, 32), keep=[], drop=[(9, 50, 16, 66)], long=58, shin=[(16, 56, 26, 67)], to=(-14, -2), knee=(5, 47), thick=8,
                           c=((123, 96, 79), (94, 81, 75), (63, 57, 52)), e=(16, 16, 25)),
-    # 상인: 뒤 대각선 그림이 아직 없어 똑바른 뒷모습(up)에 다리만 식탁 쪽으로. dx: 윗몸을 옮기는 거리(기본 DX)
-    'npc/npc_merchant': dict(up=True, dx=3, cut=53, hip=(9, 30), keep=[(32, 44, 44, 64)], hand=[(3, 44, 8, 52)], long=58, shin=[(9, 56, 17, 66)], to=(-8, -1), knee=(2, 47), thick=9,
+    # 상인: 뒤 대각선 원화가 없어 똑바른 뒷모습(up)을 turn() 으로 돌려 쓴다. dx·dy: 윗몸을 옮기는 거리(기본 DX·DY)
+    'npc/npc_merchant': dict(up=True, dx=0, dy=1, cut=53, hip=(9, 30), keep=[(32, 44, 44, 64)], hand=[(3, 44, 8, 52)], long=58, shin=[(9, 56, 17, 66)], to=(-7, -2), knee=(3, 48), thick=8,
                              c=((111, 81, 60), (90, 65, 48), (65, 50, 40)), e=(24, 18, 30)),
     'player/hero0': HERO, 'player/hero1': HERO, 'player/hero2': HERO,
 }
+
+
+def turn(im):
+    # 상인의 똑바른 뒷모습 → 뒤 왼쪽: 두건 매듭을 오른쪽으로 옮기고, 왼쪽에 옆얼굴(귀·볼·수염)이 보이게 하고, 조끼 단추를 오른쪽으로
+    p = im.load(); o = im.copy(); q = o.load()
+    K = (24, 18, 30, 255); SK, SD = (222, 157, 97, 255), (165, 113, 69, 255); HR, HD = (46, 39, 32, 255), (18, 18, 20, 255)
+    RD, RM = (152, 58, 39, 255), (90, 34, 26, 255); VG, VD = (94, 91, 56, 255), (72, 70, 44, 255)
+    red = lambda c: c[3] and c[0] > 60 and c[0] > 1.9 * c[1]
+    knot = {(x, y): p[x, y] for y in range(25, 36) for x in range(14, 28) if red(p[x, y]) or p[x, y][:3] == K[:3] and y >= 30}
+    for y in range(29, 36):                                   # 매듭이 있던 곳을 조끼로
+        for x in range(13, 29): q[x, y] = VD if x in (13, 28) or y == 29 else VG
+    for y in range(20, 30):                                   # 두건 아랫단: 왼쪽은 높고 오른쪽으로 갈수록 낮다. 그 아래는 뒷머리
+        for x in range(9, 32):
+            if not p[x, y][3]: continue
+            rim = 17 + (x - 9) * 0.42
+            q[x, y] = RM if rim - 1 <= y < rim else RD if y < rim else HD if (x * 3 + y * 2) % 5 == 0 or y >= 28 else HR
+    face = ["KRRRRRRR", "KSSKHRRR", "KSSSHHHR", "KSSSHSSH", "KSSDKSDK", "KSSDKSSK", "KSDHHKSK", "KHHHHHHH", "KHHHHHHH", ".KHHHHHH", "..KKHHHH"]
+    pal = {'K': K, 'S': SK, 'D': SD, 'H': HR, 'R': RM}
+    for j, row in enumerate(face):
+        for i, ch in enumerate(row):
+            if ch in pal: q[8 + i, 18 + j] = pal[ch]
+            elif ch == '.': q[8 + i, 18 + j] = (0, 0, 0, 0)
+    for y in range(14, 30):
+        for x in range(5, 8): q[x, y] = (0, 0, 0, 0)
+    for y in range(14, 30):                                   # 오른쪽 귀와 삐친 머리는 뒤로 돌아가 안 보인다
+        end = 32 - (y >= 20) - (y >= 24) - (y >= 26) - (y >= 28)   # 뒤통수가 목으로 둥글게 좁아진다
+        for x in range(end + 1, 38): q[x, y] = (0, 0, 0, 0)
+        q[end, y] = K
+    for (x, y), c in knot.items():                            # 매듭: 오른쪽으로 6칸
+        if q[x + 6, y][3] and not (y < 30 and x + 6 >= 29): q[x + 6, y] = c
+    for y in range(42, 46):                                   # 조끼 단추
+        for x in range(17, 24): q[x, y] = VG
+        for x in range(17, 24): q[x + 5, y] = p[x, y]
+    return o
 
 
 def chair(x, y):
@@ -39,8 +74,8 @@ def chair(x, y):
 
 
 def build(name):
-    c = CFG[name]; DX = c.get('dx', globals()['DX'])
-    s = (Image.open(f'assets/sprites/{name}.png').convert('RGBA').crop((0, 3 * H, W, 4 * H)) if c.get('up') else Image.open(f'assets/sprites/{name}_bdiag.png').convert('RGBA').crop((0, 0, W, H))).load()
+    c = CFG[name]; DX = c.get('dx', globals()['DX']); DY = c.get('dy', globals()['DY']); EXT = c.get('ext', 0)
+    s = (turn(Image.open(f'assets/sprites/{name}.png').convert('RGBA').crop((0, 3 * H, W, 4 * H))) if c.get('up') else Image.open(f'assets/sprites/{name}_bdiag.png').convert('RGBA').crop((0, 0, W, H))).load()
     hi, mid, lo = [k + (255,) for k in c['c']]; e = c['e'] + (255,)
     inside = lambda x, y, bs: any(a <= x <= u and b <= y <= v for a, b, u, v in bs)
     body = {(x + DX, y + DY): s[x, y] for y in range(H) for x in range(W)
@@ -53,7 +88,7 @@ def build(name):
     # 허벅지: 무릎(왼쪽 위)에서 엉덩이(오른쪽 아래)로 2:1 기울기. 윗면은 밝게, 아래는 어둡게
     thigh = {}; kx, ky = c['knee']; hx0, hx1 = c['hip'][0] + DX, c['hip'][1] + DX; base = c['cut'] + DY
     for x in range(kx, hx0 + 5):
-        d = (x - kx) // 2; r = max(0, 2 - (x - kx))
+        d = (x - kx) // c.get('slope', 3); r = max(0, 2 - (x - kx))
         for y in range(ky + d + r, min(ky + d + c['thick'], base + 4)):
             t = y - ky - d; thigh[x, y] = hi if t <= 2 else mid if t <= c['thick'] - 3 else lo
     if 'skirt' in c:                       # 치마: 무릎에서 신발 위까지 곧게 내려온다
