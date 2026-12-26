@@ -8,6 +8,7 @@ from PIL import Image
 W, H = 48, 72
 # 다리 비율: 서 있을 때 허리~발끝이 17줄이므로 무릎 위~신발 바닥은 14~16줄. 의자 높이에 맞추려고 늘이지 않는다 (모든 인물 같게)
 FWD = (-6, -3)          # 게임에서 의자 앞쪽으로 옮겨 그리는 거리 (actors.js SIT_FWD.upleft 와 같아야 한다)
+HIP_CUT = (-2, -3, -4, -6, -7, -8)      # 허리 한 줄 위부터 줄마다 엉덩이가 끝나는 곳 (엉덩이 오른쪽 끝 기준)
 DX, DY = -4, 1          # 윗몸을 옮기는 거리 (의자 앞쪽으로 조금)
 # cut: 이 줄까지 윗몸 · keep: cut 아래에서도 남길 손 · drop: 뺄 곳(지팡이) — 원래 좌표 (x0,y0,x1,y1)
 # hand: 뺄 손 — 팔을 앞(식탁 쪽)으로 뻗어 등 뒤에서는 소매까지만 보인다. 자른 곳은 외곽선으로 닫는다
@@ -109,6 +110,17 @@ def build(name):
             if p[x, y][3] and (x, y) not in body and chair(x, y): p[x, y] = (0, 0, 0, 0); full.pop((x, y), None)
     for k, v in full.items():
         if 0 <= k[0] < W and k[1] < H: p[k] = v
+    # 엉덩이 뒤쪽 아래 모서리는 없앤다 (사용자가 직접 칠해 표시한 선): 밑선이 뒤로 갈수록 비스듬히 올라간다
+    kept = lambda x, y: inside(x - DX, y - DY, c['keep']) and s[x - DX, y - DY][3]
+    prev = hx1 + 1
+    for i, off in enumerate(HIP_CUT):
+        y = base - 1 + i; lim = hx1 + off
+        for x in range(lim + 1, hx1 + 3):
+            if not kept(x, y): p[x, y] = (0, 0, 0, 0)
+        for x in range(lim + 1, prev):     # 윗줄과 이어지는 외곽선
+            if not kept(x, y - 1): p[x, y - 1] = e
+        if not kept(lim, y): p[lim, y] = e
+        prev = lim + 1
     return o
 
 
