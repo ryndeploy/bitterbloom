@@ -6,8 +6,7 @@
 import sys, os
 from PIL import Image
 W, H = 48, 72
-# 다리 비율: 무릎 위 ~ 신발 바닥이 앞 대각선 앉기(_fsit)와 같은 14~18줄. ext 는 종아리를 늘이는 줄 수, slope 는 허벅지 기울기(가로 몇 칸에 1줄)
-# 주인공은 사용자가 괜찮다고 한 길이 그대로 (dx·dy·ext·slope 를 따로 적음)
+# 다리 비율: 서 있을 때 허리~발끝이 17줄이므로 무릎 위~신발 바닥은 14~16줄. 의자 높이에 맞추려고 늘이지 않는다 (모든 인물 같게)
 FWD = (-6, -3)          # 게임에서 의자 앞쪽으로 옮겨 그리는 거리 (actors.js SIT_FWD.upleft 와 같아야 한다)
 DX, DY = -4, 1          # 윗몸을 옮기는 거리 (의자 앞쪽으로 조금)
 # cut: 이 줄까지 윗몸 · keep: cut 아래에서도 남길 손 · drop: 뺄 곳(지팡이) — 원래 좌표 (x0,y0,x1,y1)
@@ -16,17 +15,17 @@ DX, DY = -4, 1          # 윗몸을 옮기는 거리 (의자 앞쪽으로 조금
 # hip: 엉덩이 x 범위(원래 좌표) · shin: 종아리·신발 조각들(원래 좌표) · to: 조각을 옮기는 거리
 # skirt: 무릎에서 내려오는 치마 (왼쪽 x, 오른쪽 x, 아래 y)
 # knee: 무릎 왼쪽 끝 x, 위 y · thick: 허벅지 두께 · c: 옷 색 밝은·중간·어두운 · e: 외곽선
-HERO = dict(dx=-2, dy=2, ext=5, slope=2, cut=50, hip=(16, 31), keep=[], hand=[(10, 46, 16, 53), (31, 43, 37, 49)], long=59, shin=[(13, 56, 22, 67)], to=(-12, -2), knee=(3, 46), thick=8,
+HERO = dict(cut=50, hip=(16, 31), keep=[], hand=[(10, 46, 16, 53), (31, 43, 37, 49)], long=59, shin=[(13, 56, 22, 67)], to=(-11, -4), knee=(4, 47), thick=8,
             c=((70, 69, 84), (59, 56, 68), (31, 29, 39)), e=(8, 9, 10))
 CFG = {
-    'customer/cust_courier': dict(cut=50, hip=(17, 32), keep=[], hand=[(10, 49, 17, 55), (32, 46, 37, 52)], long=58, shin=[(14, 55, 24, 67)], to=(-13, -2), knee=(4, 47), thick=8,
+    'customer/cust_courier': dict(cut=50, hip=(17, 32), keep=[], hand=[(10, 49, 17, 55), (32, 46, 37, 52)], long=58, shin=[(14, 55, 24, 67)], to=(-13, -4), knee=(4, 47), thick=8,
                                   c=((60, 100, 106), (42, 78, 85), (30, 61, 67)), e=(24, 18, 30)),
-    'npc/npc_woman': dict(cut=51, hip=(16, 34), keep=[(10, 44, 19, 54)], shin=[(15, 63, 24, 67)], to=(-14, -2), long=62, skirt=(2, 11, 62), knee=(2, 47), thick=9,
+    'npc/npc_woman': dict(cut=51, hip=(16, 34), keep=[(10, 44, 19, 54)], shin=[(15, 63, 24, 67)], to=(-13, -6), long=62, skirt=(3, 11, 58), knee=(3, 48), thick=8,
                           c=((87, 92, 114), (68, 72, 89), (51, 55, 69)), e=(37, 36, 42)),
-    'npc/npc_elder': dict(cut=50, hip=(18, 32), keep=[], drop=[(9, 50, 16, 66)], long=58, shin=[(16, 56, 26, 67)], to=(-14, -2), knee=(5, 47), thick=8,
+    'npc/npc_elder': dict(cut=50, hip=(18, 32), keep=[], drop=[(9, 50, 16, 66)], long=58, shin=[(16, 56, 26, 67)], to=(-14, -4), knee=(5, 47), thick=8,
                           c=((123, 96, 79), (94, 81, 75), (63, 57, 52)), e=(16, 16, 25)),
     # 상인: 뒤 대각선 원화가 없어 똑바른 뒷모습(up)을 turn() 으로 돌려 쓴다. dx·dy: 윗몸을 옮기는 거리(기본 DX·DY)
-    'npc/npc_merchant': dict(up=True, dx=0, dy=1, cut=53, hip=(9, 30), keep=[(32, 44, 44, 64)], hand=[(3, 44, 8, 52)], long=58, shin=[(9, 56, 17, 66)], to=(-7, -2), knee=(3, 48), thick=8,
+    'npc/npc_merchant': dict(up=True, dx=0, dy=1, cut=53, hip=(9, 30), keep=[(32, 44, 44, 64)], hand=[(3, 44, 8, 52)], long=58, shin=[(9, 56, 17, 66)], to=(-7, -4), knee=(3, 48), thick=8,
                              c=((111, 81, 60), (90, 65, 48), (65, 50, 40)), e=(24, 18, 30)),
     'player/hero0': HERO, 'player/hero1': HERO, 'player/hero2': HERO,
 }
