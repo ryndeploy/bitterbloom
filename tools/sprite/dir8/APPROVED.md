@@ -67,3 +67,4 @@
 - 식당 손님 배달꾼(cust_courier) (2026-12-26)
   - 승인: 앞 왼쪽 모습 customers/courier_left.png = 시안 1번 얼굴 + 2번 몸 (courier_mix.py)
   - 확인 대기: 정면·뒤·뒤 왼쪽·앉은 앞/뒤 customers/courier_{front,back,bdiag,sit,sitback}.png (courier_dirs.py, 원본은 customers/oai/). 게임에는 아직 안 넣음
+  - 뒷모습은 팔·다리·신발을 정면과 같은 칸에 둔다 (사용자 지적: 앞뒤 서 있는 자세의 픽셀이 안 맞음). 등·뒷머리만 뒷모습 원본에서 가져옴. 다른 손님도 같은 방식으로
