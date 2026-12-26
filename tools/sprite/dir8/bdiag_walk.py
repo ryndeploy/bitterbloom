@@ -226,6 +226,43 @@ def woman_frames(still):
     return out
 
 
+# 배달꾼: 몸통 외곽선은 그대로 두고 팔(걷은 소매 아래 팔뚝·손)만 층으로 떼어 흔든다. 줄 → (바깥 열, 몸통과 나누는 외곽선 열)
+COURIER_L = {46: (11, 19), 47: (12, 19), 48: (12, 18), 49: (12, 17), 50: (12, 17), 51: (12, 17), 52: (13, 17), 53: (14, 17), 54: (15, 17)}
+COURIER_R = {y: (35, 32) for y in range(46, 51)}; COURIER_R[51] = (34, 32)
+
+
+def courier_frames(still):
+    s = still.load(); E = (24, 18, 30, 255); base = still.copy(); b = base.load()
+    for rows in (COURIER_L, COURIER_R):
+        for y, (o, c) in rows.items():
+            for x in range(min(o, c), max(o, c) + 1): b[x, y] = E if x == c else (0, 0, 0, 0)
+    ok = set(lone(s)); out = []
+    for f, im in enumerate(frames(base, 55, 26)):
+        d = im.load(); a = math.cos(2 * math.pi * f / 8)
+        # 왼팔은 왼다리와 반대로 2px(팔뚝 위쪽 두 줄은 절반), 몸 너머 오른손은 1px
+        for rows, far, side in ((COURIER_L, round(1.5 * a), 1), (COURIER_R, -round(a), -1)):
+            for y, (o, c) in rows.items():
+                dx = int(far / 2) if side == 1 and y < 48 and abs(far) > 1 else far
+                away = dx * side == -1                       # 1px 떨어질 때: 외곽선이 두 겹이 되지 않게 팔을 한 칸 넓힌다
+                for x in range(min(o, c), max(o, c) + 1):
+                    if s[x, y][3] and not (away and x == c): d[x + dx, y - BOB[f]] = E if x == c else s[x, y]
+                if away: d[c - side, y - BOB[f]] = s[c - side, y]
+        for _ in range(3):                                   # 다리를 기울이며 혼자 남은 점은 지우고, 드러난 안쪽 색은 외곽선으로
+            for q in lone(d):
+                if q not in ok and (q[0], q[1] + BOB[f]) not in ok: d[q] = (0, 0, 0, 0)
+        for y in range(40, FH):
+            for x in range(1, FW - 1):
+                if d[x, y][3] and sum(d[x, y][:3]) > 120 and any(not (y + j < FH and d[x + i, y + j][3]) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))): d[x, y] = E
+        out.append(im)
+    return out
+
+
+def lone(p):
+    at = lambda x, y: 0 <= x < FW and 0 <= y < FH and p[x, y][3] > 0
+    return [(x, y) for y in range(FH) for x in range(FW) if at(x, y) and at(x + 1, y) + at(x - 1, y) + at(x, y + 1) + at(x, y - 1) <= 1]
+
+
+CHARS['cust_courier'] = dict(dest='customer', make=courier_frames)
 CHARS['npc_elder'] = dict(dest='npc', make=elder_frames)
 CHARS['npc_woman'] = dict(dest='npc', make=woman_frames)
 

@@ -47,6 +47,14 @@ CFG = {
                                 'right': (63, [(14, 21), (24, 31)]), 'up': (63, [(14, 22), (24, 32)])}, stride=0.5,
                           free={'down': 99, 'left': 99, 'right': 99, 'up': 99},   # 지팡이 외곽선이 다리에 딸려 가지 않게
                           hands={'down': [(33, 47, 39, 54)], 'left': [], 'right': [], 'up': []}),
+    # 손님 배달꾼: 손가락 사이 진한 점까지 손과 함께 움직임(handall)
+    #  slant: 앞 대각선의 뒷다리는 두 다리 사이 주름(52줄)부터 비스듬히 움직여 바지 끝이 뒤에 남지 않게. {방향: (다리 번호, 시작 줄, {줄: 열 범위})}
+    'customer/cust_courier': dict(legs={'down': (52, [(12, 22), (24, 35)]), 'left': (57, [(14, 25), (26, 34)]),
+                                        'right': (57, [(13, 21), (22, 33)]), 'up': (52, [(12, 22), (24, 35)])}, handall=True,
+                                  slant={'left': (1, 52, {52: (23, 34), 53: (23, 34), 54: (23, 34), 55: (24, 34), 56: (24, 34)}),
+                                         'right': (0, 52, {52: (13, 24), 53: (13, 24), 54: (13, 24), 55: (13, 23), 56: (13, 23)})},
+                                  hands={'down': [(10, 46, 14, 50), (32, 46, 36, 50)], 'left': [(30, 46, 36, 51)], 'right': [(11, 46, 17, 51)],
+                                         'up': [(10, 46, 14, 50), (32, 46, 36, 50)]}),
 }
 
 def skin(p): return p[3] > 128 and p[0] > 175 and p[0] - p[2] > 45
@@ -133,14 +141,18 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
     side = name in ('left', 'right'); fwd = -1 if name == 'left' else 1
     free = cfg.get('free', {}).get(name, split + 2)
     legs = [leg_rows(px, split, a, b, free) for (a, b) in ranges]
+    top = [split, split]; sl = cfg.get('slant', {}).get(name)
+    if sl:                                                  # 비스듬히 움직이는 다리: 시작 줄이 더 위
+        k, y0, spans = sl; top[k] = y0
+        legs[k] = [[(x, px[x, y], y) for x in range(spans[y][0], spans[y][1] + 1) if px[x, y][3] > 128] for y in range(y0, split)] + legs[k]
     orig_spurs = set(spurs(px)); orig_exposed = exposed(px, 0)
-    inleg = {(x, split + i) for rows in legs for i, r in enumerate(rows) for (x, _, _) in r}
+    inleg = {(x, top[j] + i) for j, rows in enumerate(legs) for i, r in enumerate(rows) for (x, _, _) in r}
     shin_ok = all(len(r) - BOOT >= 3 for r in legs)
     # 손
     hands = []
     if arms:
         for (bx0, by0, bx1, by1) in cfg.get('hands', {}).get(name, []):
-            c = [(x, y) for x in range(bx0, bx1 + 1) for y in range(by0, by1 + 1) if skin(px[x, y])]
+            c = [(x, y) for x in range(bx0, bx1 + 1) for y in range(by0, by1 + 1) if skin(px[x, y]) or (cfg.get('handall') and px[x, y][3] > 128 and px[x, y] != OUTLINE and px[x, y][0] > px[x, y][2])]
             if len(c) < 4: continue
             m = set(c)
             for (x, y) in c:
@@ -152,8 +164,8 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
         if not shin_ok: bob = 0
         im = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); o = im.load(); srcof = {}
         # 1) 다리 — 먼 다리 먼저, 가까운(더 길게 내려오는) 다리를 나중에
-        order = sorted([(legs[0], sa, la), (legs[1], sb, lb)], key=lambda t: len(t[0]))
-        for rows, s, lift in order:
+        order = sorted([(legs[0], sa, la, top[0]), (legs[1], sb, lb, top[1])], key=lambda t: len(t[0])); late = []
+        for rows, s, lift, y0 in order:
             if not rows: continue
             short = len(rows) - BOOT < 2
             if feet or short:
@@ -175,11 +187,12 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
                 kk = 1 if name == 'down' else -1          # 정면: 앞으로 내딛는 발은 1px 아래(가까움) · 뒷모습은 반대
                 foot = (round(s * kk) if abs(s) > 0.6 else 0) - round(lift * lift_px)
             new = reshape(rows, foot - bob)
-            ramp = max(1, abs(dx))
+            ramp = max(1, abs(dx)) if y0 == split else split + 1 - y0
             for i, r in enumerate(new):
                 sh = round(dx * min(1.0, i / ramp))      # 갈라지는 줄에서 0 → 1줄마다 1px
                 for (x, c, sy) in r:
-                    nx, ny = x + sh, split + bob + i
+                    nx, ny = x + sh, y0 + bob + i
+                    if y0 < split: late.append((nx, ny, c, x, sy)); continue      # 가까운 다리: 몸을 그린 뒤 위에
                     if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = c; srcof[(nx, ny)] = (x, sy)
         # 2) 손 이동량: 같은 쪽 다리와 반대로 1px (옆모습은 가까운 손 앞뒤, 정면은 위아래)
         moves = []
@@ -208,13 +221,18 @@ def build(src_img, d, base_col, cfg, stride_px, lift_px, arm_px, arms=True):
                 ny = y + bob
                 if ny < FH:
                     o[x, ny] = p; srcof.setdefault((x, ny), (x, y))
+        for (nx, ny, c, x, sy) in late:
+            if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = c; srcof[(nx, ny)] = (x, sy)
+        if sl:                                              # 다리가 비켜난 주름 자리는 외곽선 색으로
+            for (x, y) in inleg:
+                if y < split and o[x, y + bob][3] <= 128 and any(o[q, y + bob][3] > 128 for q in range(x)) and any(o[q, y + bob][3] > 128 for q in range(x + 1, FW)): o[x, y + bob] = OUTLINE
         for (m, ox, oy) in moves:
             for (x, y) in m:
                 nx, ny = x + ox, y + oy + bob
                 if 0 <= nx < FW and 0 <= ny < FH: o[nx, ny] = px[x, y]; srcof[(nx, ny)] = (x, y)
         if not os.environ.get("NOCLEAN"):
             cleanup(o, srcof, orig_spurs)
-            close_outline(o, srcof, orig_exposed, split - 2)
+            close_outline(o, srcof, orig_exposed, 44 if cfg.get('handall') else split - 2)
         out.append(im)
     return out
 

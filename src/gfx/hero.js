@@ -98,6 +98,15 @@
     for (const k of BB.NPC_SPRITES) buildSheet(scene, k, k);
     buildSheet(scene, 'vendor', 'npc_merchant');   // 골목 노점상 로웬 = 상인 시트
   };
+  // 식당 손님: 도트가 완성된 생김새(번호 → 시트)는 시트로, 나머지는 임시 그림(characters.js)으로. 번호의 짝·홀은 성별(BB.customerGender)과 맞춘다
+  BB.CUSTOMER_SPRITES = { 0: 'cust_courier' };    // 0 배달꾼(남)
+  BB.buildCustomers = function (scene) {
+    for (let i = 0; i < BB.CUSTOMER_LOOKS; i++) {
+      const s = BB.CUSTOMER_SPRITES[i];
+      if (s && scene.textures.exists('sheet_' + s)) buildSheet(scene, 'cust' + i, s);
+      else BB.buildCharacter(scene, 'cust' + i, BB.CharacterLooks.customer(i), BB.CUSTOMER_ANIMS);
+    }
+  };
   // 대화창 초상화 (BB.UI.say 의 portrait 키 → 이미지 URL)
   const PT = BB.PORTRAITS || {};
   BB.PortraitURL = { hero: PT.hero, vendor: PT.merchant, merchant: PT.merchant, woman: PT.woman, elder: PT.elder };

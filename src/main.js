@@ -13,7 +13,7 @@
       BB.buildIcons(this);
       BB.buildHero(this, 'player', 0);
       BB.buildStaff(this);
-      for (let i = 0; i < BB.CUSTOMER_LOOKS; i++) BB.buildCharacter(this, 'cust' + i, BB.CharacterLooks.customer(i), BB.CUSTOMER_ANIMS);
+      BB.buildCustomers(this);
       if (BB.buildNPCs) BB.buildNPCs(this);
       if (BB.buildNPCSheets) BB.buildNPCSheets(this);
       BB.bootScene = this;
