@@ -10,8 +10,8 @@
   };
   const FLOOR = { ',': 'floor_kitchen', K: 'floor_kitchen', '.': 'floor_wood', c: 'floor_cobble', g: 'floor_grass', b: 'floor_bath', J: 'floor_bath' };
   const SEAT_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
-  // 의자 방향 → 앉은 모습: 쿼터뷰에서 +v(왼쪽 아래)·-v(오른쪽 위) 테이블도 옆모습으로 본다 (손님 faceTo 와 같은 규칙)
-  const FACE = { r: 'right', l: 'left', d: 'left', u: 'right' };
+  // 의자 방향 → 앉은 모습: 식탁이 앞쪽(r·d)이면 앞 대각선, 뒤쪽(l·u)이면 뒤 대각선 (손님 faceTo 와 같은 규칙)
+  const FACE = { r: 'right', l: 'upleft', d: 'left', u: 'upright' };
   const FADE_TEX = ['tree0', 'tree1', 'stall', 'statue', 'bookshelf', 'kdoor0', 'kdoor1', 'kdoor2', 'wardrobe', 'fridge', 'fridge_open',
     'kdoorh0', 'kdoorh1', 'kdoorh2', 'dishcab', 'clock', 'bigplant', 'potrack'];
 
@@ -162,6 +162,8 @@
       const tex = o.type === 'sign' ? (S.data.open ? 'sign_open' : 'sign_closed') : def.bySeat ? def.tex + '_' + o.seat : def.tex;
       const img = this.addImg(tex, cu, cv, BB.Iso.depth(cu, cv) + (def.under ? 0.3 : 5));   // 의자: 앉은 사람(+0.6)보다 아래
       hd.imgs.push(img);
+      // 등받이가 앞쪽인 의자(l·u): 등받이만 앉은 사람(+0.6) 위에 한 번 더 그려 등을 가린다
+      if (def.bySeat && this.textures.exists(tex + '_back')) hd.imgs.push(this.addImg(tex + '_back', cu, cv, BB.Iso.depth(cu, cv) + 0.8));
       if (FADE_TEX.includes(tex)) this.fades.push(img);
       for (let y = o.y; y < o.y + h; y++) for (let x = o.x; x < o.x + w; x++) { this.grid.set(x, y, def.door ? 3 : o.seat ? 2 : 1); hd.cells.push([x, y]); }
       const c = BB.Iso.toScreen(cu, cv);

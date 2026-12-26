@@ -538,7 +538,8 @@
   }
   // 의자: dir = 테이블 쪽 방향. 등받이는 반대편
   // 손님 의자: 밝은 원목 틀 + 파란 방석·등받이 쿠션(크림색 테두리) — 식탁보와 한 벌. staff: 직원 휴게 의자(원목)
-  function chair(dir, staff) {
+  // backOnly: 앞쪽 등받이(l·u)만 따로 — 앉은 사람 위에 겹쳐 그려 등을 가린다
+  function chair(dir, staff, backOnly) {
     const t = T(76);
     const back = { r: [0.18, 0.2, 0.28, 0.8], l: [0.72, 0.2, 0.82, 0.8], d: [0.2, 0.18, 0.8, 0.28], u: [0.2, 0.72, 0.8, 0.82] }[dir];
     const alongV = dir === 'r' || dir === 'l';
@@ -557,6 +558,13 @@
       cube(t, ...inner, 19, z1 - 4, C.bl2, pad);
       cube(t, ...(alongV ? [u0, v0, u1, v1] : [u0, v0, u1, v1]), z1 - 4, z1, C.w5, oak);   // 위 가로대
     };
+    if (backOnly) {
+      drawBack(28);
+      const g = t.g, on = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.d[(y * g.w + x) * 4 + 3] > 40, low = [];
+      for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (!on(x, y) && on(x, y - 1) && !on(x, y + 1)) low.push((y * g.w + x) * 4 + 3);
+      P.outline(g); low.forEach((i) => { g.d[i] = 0; });   // 아래쪽 외곽선은 뺀다: 좌판과 이어지는 곳이라 빈 의자에 줄이 생긴다
+      return g;
+    }
     const behind = dir === 'r' || dir === 'd';
     if (behind) drawBack(40);
     for (const [a, b] of [[0.2, 0.2], [0.74, 0.2], [0.2, 0.74], [0.74, 0.74]]) cube(t, a, b, a + 0.06, b + 0.06, 0, 14, null, oak);
@@ -886,6 +894,7 @@
     reg('sqtable', sqtable()); reg('duotable_u', duotable('u')); reg('duotable_v', duotable('v'));
     reg('longtable_u', longtable('u'), 56 / 80); reg('longtable_v', longtable('v'), 56 / 80); reg('bigtable', bigtable(), 64 / 96); reg('barstool', barstool(), 48 / 64);
     for (const d of ['r', 'l', 'd', 'u']) { reg('chair_' + d, chair(d)); reg('schair_' + d, chair(d, true)); }
+    for (const d of ['l', 'u']) { reg('chair_' + d + '_back', chair(d, false, true)); reg('schair_' + d + '_back', chair(d, true, true)); }
     reg('counter', counter('v')); reg('counterh', counter('u')); reg('counter_c', counter('c'));
     reg('dishcab', dishcab()); reg('potrack', potrack()); reg('jarshelf', jarshelf()); reg('clock', clock());
     reg('wcsink', wcsink()); reg('wcstall', wcstall()); reg('towelrack', towelrack());

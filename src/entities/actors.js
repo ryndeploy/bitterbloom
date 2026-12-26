@@ -25,7 +25,7 @@
     }
     play(name, timeScale = 1) {
       let k = `${this.key}_${name}_${this.dir}`;
-      if (DIAG_FB[this.dir] && !this.scene.anims.exists(k)) k = `${this.key}_${name}_${DIAG_FB[this.dir]}`;
+      if (DIAG_FB[this.dir] && !this.scene.anims.exists(k)) k = `${this.key}_${name}_${name === 'sit' ? 'up' : DIAG_FB[this.dir]}`;   // 앉기는 뒷모습 (앞 의자 등받이가 앞모습을 가리지 않게)
       if (this.spr.anims.isPaused) this.spr.anims.resume();
       if (this.spr.anims.currentAnim?.key !== k) {
         // 이동 중 방향 전환: 같은 걷기 동작이면 발 위치(프레임 순서)를 이어서 재생해 발이 튀지 않게

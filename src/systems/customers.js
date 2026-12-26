@@ -73,7 +73,7 @@
       const ok = this.goTo(spot.x, spot.y, () => {
         const tile = this.sys.buffetTileNear(spot); if (tile) this.w.faceTo(tile.x + 0.5, tile.y + 0.5);
         const it = this.scene.kitchen.takeFromBuffet(this.order);
-        if (!it) { this.state = 'back'; this.goTo(this.seat.x, this.seat.y, () => { this.w.sitting = true; this.w.lift = this.seat.lift || 3; this.w.depthBias = 0.6; this.state = 'wait'; this.bubble.setVisible(true); }); return; }
+        if (!it) { this.state = 'back'; this.goTo(this.seat.x, this.seat.y, () => { this.w.sitting = true; this.w.lift = this.seat.lift || 3; this.w.depthBias = 0.6; this.w.faceTo(this.seat.table.x + 0.5, this.seat.table.y + 0.5); this.w.sync(); this.state = 'wait'; this.bubble.setVisible(true); }); return; }
         this.q = it.q; this.w.play('interact');
         this.scene.time.delayedCall(450, () => {
           if (this.dead) return;

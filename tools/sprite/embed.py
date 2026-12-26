@@ -15,6 +15,8 @@ for k,p in list(SHEETS):
         SHEETS.append((k+'_bdiag',p+'_bdiag'))
         # 뒤 대각선 걷기 8칸(384×72: 뒤 왼쪽, 뒤 오른쪽은 게임에서 좌우 반전) — 있을 때만
         if os.path.exists(os.path.join(R,'assets/sprites/'+p+'_bdwalk.png')): SHEETS.append((k+'_bdwalk',p+'_bdwalk'))
+        # 뒤 대각선 앉기(48×72: 뒤 왼쪽) — 있을 때만
+        if os.path.exists(os.path.join(R,'assets/sprites/'+p+'_bdsit.png')): SHEETS.append((k+'_bdsit',p+'_bdsit'))
 PORTRAITS=['hero','merchant','woman','elder']
 def uri(p): return 'data:image/png;base64,'+base64.b64encode(open(os.path.join(R,p),'rb').read()).decode()
 L=['// 자동 생성 (tools/sprite/embed.py) — 48×72 캐릭터 시트·80×80 초상화를 data URI 로 담아 file:// 에서도 불러온다','BB.SPRITE_SHEETS = {']
