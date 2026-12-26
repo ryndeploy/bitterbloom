@@ -17,6 +17,7 @@
 
   // 의자에 걸터앉기 그림(CharFrame.sitFwd)은 의자 앞쪽(식탁 쪽)으로 옮겨 그린다: 무릎이 좌판 끝에서 꺾여 다리가 의자 아래로 내려온다
   const SIT_FWD = { left: [-6, 6], right: [6, 6], upleft: [-6, -3], upright: [6, -3] };
+  const STOOL_FWD = { left: [-3, 3], right: [3, 3], upleft: [-3, 3], upright: [3, 3] };   // 바 의자(높고 둥근 방석): 방석 가운데에 내려앉는다
 
   class Actor {
     constructor(scene, key, u, v, dir = 'down') {
@@ -47,7 +48,7 @@
     }
     sync() {
       const p = BB.Iso.toScreen(this.u, this.v);
-      const cf = BB.CharFrame[this.key], f = ((this.sitting || this.seat) && cf && cf.sitFwd && SIT_FWD[this.dir]) || [0, 0];
+      const cf = BB.CharFrame[this.key], f = ((this.sitting || this.seat) && cf && cf.sitFwd && (this.lift > 10 ? STOOL_FWD : SIT_FWD)[this.dir]) || [0, 0];
       this.spr.setPosition(Math.round(p.x) + f[0], Math.round(p.y - this.lift) + f[1]);
       this.shadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(this.lift < 3);
       const d = BB.Iso.depth(this.u, this.v) + this.depthBias;
