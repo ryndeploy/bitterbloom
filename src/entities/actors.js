@@ -15,6 +15,9 @@
   // 위쪽 판단은 거리(px)가 아니라 기울기로: 칸에 거의 다 왔을 때 남은 거리가 작아도 방향이 바뀌지 않게
   BB.dirFromScreen = (dx, dy) => Math.abs(dx) > Math.abs(dy) * 1.2 ? (dy < -Math.abs(dx) * 0.01 ? (dx < 0 ? 'upleft' : 'upright') : dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
 
+  // 의자에 걸터앉기 그림(CharFrame.sitFwd)은 의자 앞쪽(식탁 쪽)으로 옮겨 그린다: 무릎이 좌판 끝에서 꺾여 다리가 의자 아래로 내려온다
+  const SIT_FWD = { left: [-6, 6], right: [6, 6], upleft: [-6, -3], upright: [6, -3] };
+
   class Actor {
     constructor(scene, key, u, v, dir = 'down') {
       this.scene = scene; this.key = key; this.u = u; this.v = v; this.dir = dir; this.lift = 0; this.depthBias = 0;
@@ -44,7 +47,8 @@
     }
     sync() {
       const p = BB.Iso.toScreen(this.u, this.v);
-      this.spr.setPosition(Math.round(p.x), Math.round(p.y - this.lift));
+      const cf = BB.CharFrame[this.key], f = ((this.sitting || this.seat) && cf && cf.sitFwd && SIT_FWD[this.dir]) || [0, 0];
+      this.spr.setPosition(Math.round(p.x) + f[0], Math.round(p.y - this.lift) + f[1]);
       this.shadow.setPosition(Math.round(p.x), Math.round(p.y)).setVisible(this.lift < 3);
       const d = BB.Iso.depth(this.u, this.v) + this.depthBias;
       this.spr.setDepth(d); this.shadow.setDepth(d - 0.5);

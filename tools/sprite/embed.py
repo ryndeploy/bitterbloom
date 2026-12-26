@@ -15,8 +15,11 @@ for k,p in list(SHEETS):
         SHEETS.append((k+'_bdiag',p+'_bdiag'))
         # 뒤 대각선 걷기 8칸(384×72: 뒤 왼쪽, 뒤 오른쪽은 게임에서 좌우 반전) — 있을 때만
         if os.path.exists(os.path.join(R,'assets/sprites/'+p+'_bdwalk.png')): SHEETS.append((k+'_bdwalk',p+'_bdwalk'))
-        # 뒤 대각선 앉기(48×72: 뒤 왼쪽) — 있을 때만
-        if os.path.exists(os.path.join(R,'assets/sprites/'+p+'_bdsit.png')): SHEETS.append((k+'_bdsit',p+'_bdsit'))
+# 의자에 걸터앉기: 뒤 대각선(_bdsit 48×72) · 앞 대각선(_fsit 96×72: 가만히·숨쉬기). 왼쪽만 있고 오른쪽은 게임에서 좌우 반전 — 있을 때만
+for k,p in list(SHEETS):
+    if '_walk' in k or k.endswith(('_bdiag','_bdwalk')): continue
+    for x in ('_bdsit','_fsit'):
+        if os.path.exists(os.path.join(R,'assets/sprites/'+p+x+'.png')): SHEETS.append((k+x,p+x))
 PORTRAITS=['hero','merchant','woman','elder']
 def uri(p): return 'data:image/png;base64,'+base64.b64encode(open(os.path.join(R,p),'rb').read()).decode()
 L=['// 자동 생성 (tools/sprite/embed.py) — 48×72 캐릭터 시트·80×80 초상화를 data URI 로 담아 file:// 에서도 불러온다','BB.SPRITE_SHEETS = {']

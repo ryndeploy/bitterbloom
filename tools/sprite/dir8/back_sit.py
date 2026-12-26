@@ -1,36 +1,55 @@
 # 뒤 대각선 앉기 (_bdsit.png, 48×72 뒤 왼쪽 한 칸 · 뒤 오른쪽은 게임에서 좌우 반전)
 # 확정된 뒤 대각선 서기 그림(_bdiag)의 윗몸을 내려 앉히고, 허벅지는 식탁 쪽(왼쪽 위)으로 뻗고, 종아리·신발은 서 있는 그림에서 그대로 옮긴다
 # 의자 등받이는 게임에서 앉은 사람 위에 겹친다 (furniture.js chair backOnly · world.js)
-#   python tools/sprite/dir8/back_sit.py            → 게임 파일 여섯 장
+#   python tools/sprite/dir8/back_sit.py            → 게임 파일 일곱 장
 #   python tools/sprite/dir8/back_sit.py <출력폴더>  → 게임 파일은 두고 미리 보기만
 import sys, os
 from PIL import Image
 W, H = 48, 72
+EXT = 5                 # 종아리를 늘이는 줄 수: 의자 아래로 내려오게
+FWD = (-6, -3)          # 게임에서 의자 앞쪽으로 옮겨 그리는 거리 (actors.js SIT_FWD.upleft 와 같아야 한다)
 DX, DY = -2, 2          # 윗몸을 옮기는 거리 (의자 앞쪽으로 조금)
 # cut: 이 줄까지 윗몸 · keep: cut 아래에서도 남길 손 · drop: 뺄 곳(지팡이) — 원래 좌표 (x0,y0,x1,y1)
+# hand: 뺄 손 — 팔을 앞(식탁 쪽)으로 뻗어 등 뒤에서는 소매까지만 보인다. 자른 곳은 외곽선으로 닫는다
+# long: 종아리에서 되풀이할 줄(원래 좌표)
 # hip: 엉덩이 x 범위(원래 좌표) · shin: 종아리·신발 조각들(원래 좌표) · to: 조각을 옮기는 거리
 # skirt: 무릎에서 내려오는 치마 (왼쪽 x, 오른쪽 x, 아래 y)
 # knee: 무릎 왼쪽 끝 x, 위 y · thick: 허벅지 두께 · c: 옷 색 밝은·중간·어두운 · e: 외곽선
-HERO = dict(cut=50, hip=(16, 31), keep=[(11, 46, 15, 52)], shin=[(13, 56, 22, 67)], to=(-12, -2), knee=(3, 46), thick=8,
+HERO = dict(cut=50, hip=(16, 31), keep=[], hand=[(10, 46, 16, 53), (31, 43, 37, 49)], long=59, shin=[(13, 56, 22, 67)], to=(-12, -2), knee=(3, 46), thick=8,
             c=((70, 69, 84), (59, 56, 68), (31, 29, 39)), e=(8, 9, 10))
 CFG = {
-    'customer/cust_courier': dict(cut=50, hip=(17, 32), keep=[(12, 48, 17, 55)], shin=[(14, 55, 24, 67)], to=(-13, -2), knee=(4, 46), thick=8,
+    'customer/cust_courier': dict(cut=50, hip=(17, 32), keep=[], hand=[(10, 49, 17, 55), (32, 46, 37, 52)], long=58, shin=[(14, 55, 24, 67)], to=(-13, -2), knee=(4, 46), thick=8,
                                   c=((60, 100, 106), (42, 78, 85), (30, 61, 67)), e=(24, 18, 30)),
-    'npc/npc_woman': dict(cut=51, hip=(16, 34), keep=[(10, 44, 19, 54)], shin=[(15, 63, 24, 67)], to=(-14, -2), skirt=(2, 11, 61), knee=(2, 46), thick=9,
+    'npc/npc_woman': dict(cut=51, hip=(16, 34), keep=[(10, 44, 19, 54)], shin=[(15, 63, 24, 67)], to=(-14, -2), long=62, skirt=(2, 11, 66), knee=(2, 46), thick=9,
                           c=((87, 92, 114), (68, 72, 89), (51, 55, 69)), e=(37, 36, 42)),
-    'npc/npc_elder': dict(cut=50, hip=(18, 32), keep=[], drop=[(9, 50, 16, 66)], shin=[(16, 56, 26, 67)], to=(-14, -2), knee=(5, 46), thick=8,
+    'npc/npc_elder': dict(cut=50, hip=(18, 32), keep=[], drop=[(9, 50, 16, 66)], long=58, shin=[(16, 56, 26, 67)], to=(-14, -2), knee=(5, 46), thick=8,
                           c=((123, 96, 79), (94, 81, 75), (63, 57, 52)), e=(16, 16, 25)),
+    # 상인: 뒤 대각선 그림이 아직 없어 똑바른 뒷모습(up)에 다리만 식탁 쪽으로. dx: 윗몸을 옮기는 거리(기본 DX)
+    'npc/npc_merchant': dict(up=True, dx=3, cut=53, hip=(9, 30), keep=[(32, 44, 44, 64)], hand=[(3, 44, 8, 52)], long=58, shin=[(9, 56, 17, 66)], to=(-8, -1), knee=(2, 47), thick=9,
+                             c=((111, 81, 60), (90, 65, 48), (65, 50, 40)), e=(24, 18, 30)),
     'player/hero0': HERO, 'player/hero1': HERO, 'player/hero2': HERO,
 }
 
 
+def chair(x, y):
+    # 이 도트가 의자(좌판 옆면·왼쪽 다리)에 가려지는가. 의자가 다리보다 앞에 있으므로 겹친 종아리는 그리지 않는다
+    # 좌판: u·v 0.18~0.82, 높이 12~19 / 왼쪽 다리: u 0.2~0.26, v 0.74~0.8, 높이 0~14 (furniture.js chair) — 앉은 높이 7 기준 좌표
+    x -= -FWD[0]; y -= -FWD[1]
+    return x >= 3 and 54 - (x - 3.5) / 2 <= y <= 63 + (x - 3.5) / 2 or 4 <= x <= 9 and y >= 60
+
+
 def build(name):
-    c = CFG[name]; s = Image.open(f'assets/sprites/{name}_bdiag.png').convert('RGBA').crop((0, 0, W, H)).load()
+    c = CFG[name]; DX = c.get('dx', globals()['DX'])
+    s = (Image.open(f'assets/sprites/{name}.png').convert('RGBA').crop((0, 3 * H, W, 4 * H)) if c.get('up') else Image.open(f'assets/sprites/{name}_bdiag.png').convert('RGBA').crop((0, 0, W, H))).load()
     hi, mid, lo = [k + (255,) for k in c['c']]; e = c['e'] + (255,)
     inside = lambda x, y, bs: any(a <= x <= u and b <= y <= v for a, b, u, v in bs)
     body = {(x + DX, y + DY): s[x, y] for y in range(H) for x in range(W)
-            if s[x, y][3] and (y <= c['cut'] and not inside(x, y, c.get('drop', [])) or inside(x, y, c['keep']))}
-    shin = {(x + c['to'][0], y + c['to'][1]): s[x, y] for y in range(H) for x in range(W) if s[x, y][3] and inside(x, y, c['shin'])}
+            if s[x, y][3] and (y <= c['cut'] and not inside(x, y, c.get('drop', []) + c.get('hand', [])) or inside(x, y, c['keep']))}
+    for y in range(H - 1):                 # 손을 뺀 소매 끝을 외곽선으로 닫는다
+        for x in range(W):
+            if s[x, y][3] and inside(x, y, c.get('hand', [])) and (x + DX, y + DY - 1) in body and body[x + DX, y + DY - 1] != e: body[x + DX, y + DY] = e
+    long = c['long']; at = lambda y: y if y <= long else max(long, y - EXT)
+    shin = {(x + c['to'][0], y + c['to'][1]): s[x, at(y)] for y in range(H + EXT) for x in range(W) if at(y) < H and s[x, at(y)][3] and inside(x, at(y), c['shin'])}
     # 허벅지: 무릎(왼쪽 위)에서 엉덩이(오른쪽 아래)로 2:1 기울기. 윗면은 밝게, 아래는 어둡게
     thigh = {}; kx, ky = c['knee']; hx0, hx1 = c['hip'][0] + DX, c['hip'][1] + DX; base = c['cut'] + DY
     for x in range(kx, hx0 + 5):
@@ -51,8 +70,11 @@ def build(name):
     for (x, y) in {**hip, **thigh}:        # 새로 그린 곳만 외곽선을 두른다
         for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             if (x + a, y + b) not in full and 0 <= x + a < W: p[x + a, y + b] = e
+    for y in range(c['knee'][1] + c['thick'] - 1, H):      # 허벅지 아래(종아리·신발)만: 의자와 겹친 도트를 지운다
+        for x in range(c['knee'][0] + 12):
+            if p[x, y][3] and (x, y) not in body and chair(x, y): p[x, y] = (0, 0, 0, 0); full.pop((x, y), None)
     for k, v in full.items():
-        if 0 <= k[0] < W: p[k] = v
+        if 0 <= k[0] < W and k[1] < H: p[k] = v
     return o
 
 

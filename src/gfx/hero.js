@@ -30,7 +30,7 @@
         const base = scene.anims.get(`${key}_${a}_${has || a === 'sit' ? 'up' : fb}`); if (!base) continue;
         let frames = base.frames.map(f => ({ key, frame: f.frame.name })), frameRate = base.frameRate;
         if (has && a === 'idle') { frames = [{ key, frame: 'bd' + side + '0' }]; frameRate = 1; }
-        else if (has && sit && a === 'sit') { frames = [{ key, frame: 'bs' + side }]; frameRate = 1; }
+        else if (sit && a === 'sit') { frames = [{ key, frame: 'bs' + side }]; frameRate = 1; }
         else if (has && walk && (a === 'walk' || a === 'run' || a === 'carrywalk')) { frames = Array.from({ length: 8 }, (_, i) => ({ key, frame: 'bw' + side + i })); frameRate = base.frameRate * 8 / base.frames.length; }
         else if (has && (a === 'walk' || a === 'run')) { frames = BOB.map(b => ({ key, frame: 'bd' + side + b })); frameRate = base.frameRate * BOB.length / base.frames.length; }
         scene.anims.create({ key: k, frames, frameRate, repeat: base.repeat });
@@ -55,13 +55,15 @@
     const bKey = srcKey + '_bdiag', bimg = scene.textures.exists(bKey) ? scene.textures.get(bKey).getSourceImage() : null;
     // 뒤 대각선 걷기 8칸(_bdwalk, 384×72 뒤 왼쪽): 그 아래 줄에 뒤 왼쪽 8칸 + 좌우 반전한 뒤 오른쪽 8칸
     const bwKey = srcKey + '_bdwalk', bwimg = bimg && scene.textures.exists(bwKey) ? scene.textures.get(bwKey).getSourceImage() : null;
-    // 뒤 대각선 앉기(_bdsit, 48×72 뒤 왼쪽): 뒤 대각선 정지 줄의 빈 칸(5·6번째)에 뒤 왼쪽·뒤 오른쪽
-    const bsKey = srcKey + '_bdsit', bsimg = bimg && scene.textures.exists(bsKey) ? scene.textures.get(bsKey).getSourceImage() : null;
+    // 의자에 걸터앉기: 맨 아래 줄에 뒤 왼쪽·뒤 오른쪽(_bdsit) · 앞 왼쪽 2칸·앞 오른쪽 2칸(_fsit). 원화는 왼쪽만, 오른쪽은 좌우 반전
+    const opt = (k) => (scene.textures.exists(srcKey + k) ? scene.textures.get(srcKey + k).getSourceImage() : null), bsimg = opt('_bdsit'), fsimg = opt('_fsit');
+    const sitY = img.height + (bimg ? FH : 0) + (bwimg ? FH : 0);
+    const SIT = [['bsL', bsimg, 0], ['bsR', bsimg, 0, 1], ['fsL0', fsimg, 0], ['fsL1', fsimg, 1], ['fsR0', fsimg, 0, 1], ['fsR1', fsimg, 1, 1]].filter((s) => s[1]);
     const tex = scene.textures.addCanvas(key, (() => {
-      const c = document.createElement('canvas'); c.width = Math.max(img.width + (wimg ? wimg.width : 0), 16 * FW); c.height = img.height + (bimg ? FH : 0) + (bwimg ? FH : 0);
+      const c = document.createElement('canvas'); c.width = Math.max(img.width + (wimg ? wimg.width : 0), 16 * FW); c.height = sitY + (SIT.length ? FH : 0);
       const g = c.getContext('2d'); g.drawImage(img, 0, 0); if (wimg) g.drawImage(wimg, img.width, 0);
       if (bimg) for (let s = 0; s < 2; s++) for (let b = 0; b < 2; b++) g.drawImage(bimg, s * FW, 0, FW, FH, (s * 2 + b) * FW, img.height - b, FW, FH);
-      if (bsimg) { g.drawImage(bsimg, 4 * FW, img.height); g.save(); g.translate(6 * FW, img.height); g.scale(-1, 1); g.drawImage(bsimg, 0, 0); g.restore(); }
+      SIT.forEach(([, im, col, flip], i) => { g.save(); g.translate((i + (flip ? 1 : 0)) * FW, sitY); g.scale(flip ? -1 : 1, 1); g.drawImage(im, col * FW, 0, FW, FH, 0, 0, FW, FH); g.restore(); });
       if (bwimg) {
         const y = img.height + FH;
         g.drawImage(bwimg, 0, 0, 8 * FW, FH, 0, y, 8 * FW, FH);
@@ -72,7 +74,7 @@
     for (let d = 0; d < 4; d++) for (let f = 0; f < total; f++) tex.add(d * total + f, 0, f * FW, d * FH, FW, FH);
     // 대각선 프레임은 숫자 프레임 뒤에 등록 (먼저 등록하면 Phaser 가 0번 프레임을 이것으로 바꿔 읽음)
     if (bimg) ['bdL0', 'bdL1', 'bdR0', 'bdR1'].forEach((n, i) => tex.add(n, 0, i * FW, img.height, FW, FH));
-    if (bsimg) ['bsL', 'bsR'].forEach((n, i) => tex.add(n, 0, (4 + i) * FW, img.height, FW, FH));
+    SIT.forEach(([n], i) => tex.add(n, 0, i * FW, sitY, FW, FH));
     if (bwimg) for (let i = 0; i < 8; i++) { tex.add('bwL' + i, 0, i * FW, img.height + FH, FW, FH); tex.add('bwR' + i, 0, (8 + i) * FW, img.height + FH, FW, FH); }
     // 걷기 시트 프레임 수는 시트마다 다를 수 있다 (주인공 6 · 다른 캐릭터 8): 폭 ÷ (48 × 3동작)
     const WN = wimg ? Math.round(wimg.width / FW / 3) : BB.WALK_FRAMES, WALK6 = { walk: 0, run: WN, carrywalk: 2 * WN }, W0 = 4 * total;
@@ -89,8 +91,12 @@
       }
     });
     addDiagAnims(scene, key, !!bimg, ORDER, !!bwimg, !!bsimg);
+    if (fsimg) for (const [dir, side] of [['left', 'L'], ['right', 'R']]) {
+      const k = `${key}_sit_${dir}`, { frameRate, repeat } = scene.anims.get(k); scene.anims.remove(k);
+      scene.anims.create({ key: k, frames: [0, 1].map((i) => ({ key, frame: 'fs' + side + i })), frameRate, repeat });
+    }
     BB.CharFrame[key + '_walk6'] = !!wimg;
-    BB.CharFrame[key] = { w: FW, h: FH, ox: 0.5, oy: (FOOT + 0.5) / FH, head: FOOT - 2 };
+    BB.CharFrame[key] = { w: FW, h: FH, ox: 0.5, oy: (FOOT + 0.5) / FH, head: FOOT - 2, sitFwd: !!(bsimg && fsimg) };
     if (BB.ASSET_MANIFEST) BB.ASSET_MANIFEST.textures[key] = { kind: 'character', w: img.width, h: img.height };
   }
 
