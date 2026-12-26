@@ -61,7 +61,7 @@ def build(v):
     for q, s in TOUCH.get(v, {}).items(): p[q] = p[s]
     if v == 'back': o = match_front(o)
     if v == 'sitback':                       # 모자 오른쪽 가장자리를 왼쪽과 대칭으로 (서 있는 뒷모습과 같게)
-        for y in range(24, 34):
+        for y in range(24, 33):
             for x in range(35, 40): p[x, y] = p[47 - x, y]
     print(v, '크기', im.size, '외곽선 메움', len(gap)); return o
 
