@@ -1,4 +1,4 @@
-// 타이틀 장면: 비 내리는 중세 골목 · 불 켜진 식당 · 청록 그림자 · 남색 밤하늘 · 천천히 흐르는 안개 · 빗방울 · 창문 속 움직임
+// 타이틀 장면: 비 내리는 중세 골목 · 불 켜진 식당 · 청록 그림자 · 뒤로 이어지는 지붕들 · 천천히 흐르는 안개 · 빗방울 · 창문 속 움직임
 // 게임과 같은 타일/벽/가구 텍스처로 쿼터뷰 거리를 쌓는다 (단일 AI 이미지 배경을 쓰지 않음)
 (function () {
   const MAP = {
@@ -33,6 +33,19 @@
       { key: 'npc_elder', path: [[2.5, 4.5], [2.5, 7.5], [3.5, 7.5], [2.5, 4.5]], speed: 0.55, pause: 3 },
     ],
   };
+  // 마당 뒤의 건물들 (골목과 같은 쿼터뷰). r: 바닥 [u0, v0, u1, v1] · e: 처마 높이 · k: 지붕 높이 · a: 용마루 방향 · c: 지붕색 · g: 한 건물 묶음(식당)
+  const TOWN = [
+    { r: [3, -19, 12, 1], e: 84, k: 88, a: 'v', c: 0, g: 1 },      // 식당 본관: 문 위에 큰 박공, 뒤로 길게
+    { r: [1, -6, 18, 1], e: 84, k: 60, a: 'u', c: 0, g: 1 },       // 식당 날개 (본관과 지붕이 이어진다)
+    { r: [-4, -6, 1, 12], e: 84, k: 58, a: 'v', c: 0 },            // 왼쪽 옆집
+    { r: [14.5, -14, 20, -8.5], e: 74, k: 50, a: 'u', c: 1 }, { r: [21.5, -14, 27, -8.5], e: 84, k: 56, a: 'v', c: 3 }, { r: [14.5, -19, 20, -15.5], e: 80, k: 44, a: 'u', c: 2 }, { r: [21.5, -19, 28, -15.5], e: 76, k: 44, a: 'u', c: 1 },
+    { r: [20, -6, 25.5, 1], e: 78, k: 56, a: 'v', c: 2 }, { r: [27, -6, 32, 1], e: 84, k: 50, a: 'u', c: 1 },
+    { r: [-4, -14, 1.5, -8.5], e: 72, k: 52, a: 'u', c: 2 }, { r: [-4, -19, 1.5, -15.5], e: 80, k: 44, a: 'u', c: 1 },
+    { r: [-12, -12, -6.5, -5], e: 78, k: 58, a: 'v', c: 3 }, { r: [-12, -3, -6.5, 4], e: 72, k: 52, a: 'v', c: 1 }, { r: [-12, 5.5, -6.5, 10], e: 82, k: 54, a: 'u', c: 3 }, { r: [-12, 11.5, -6.5, 18], e: 70, k: 50, a: 'v', c: 2 },
+    { r: [-4, 14, 1, 20], e: 78, k: 54, a: 'v', c: 2 }, { r: [-4, 21.5, 1, 28], e: 80, k: 50, a: 'v', c: 1 },
+  ];
+  const CHIMNEYS = [[9, -3.4, 9.75, -2.65, 186], [9, -10, 9.75, -9.25, 186], [15, -2.8, 15.5, -2.3, 162], [-1.8, 4, -1.3, 4.5, 160], [-1.8, 9, -1.3, 9.5, 160], [17, -11.5, 17.5, -11, 140], [-10, 0, -9.5, 0.5, 140]];   // 바닥 [u0, v0, u1, v1] · 꼭대기 높이
+  const ROOFS = [['#16203a', '#1e2c4e', '#283a62', '#34497a'], ['#2a1a1e', '#3c252a', '#4c3036', '#5e3c42'], ['#1a2a2e', '#243a3e', '#2e4a4e', '#3a5c5e'], ['#241e30', '#322a42', '#403654', '#504468']];
   const LIGHTS = { lamppost: [{ dx: 0, dy: -70, r: 80, kind: 'lantern' }] };
 
   BB.TitleScene = class extends Phaser.Scene {
@@ -43,8 +56,9 @@
       this.map = MAP; this.grid = new BB.Grid(Wd, H);
       this.lights = []; this.fades = []; this.handles = { base: [] };
       BB.Iso.ox = H * 32 + 56; BB.Iso.oy = 120;
-      this.buildSky();
+      this.buildTown();
       this.buildFloor(MAP, Wd, H);
+      for (const o of this.children.list.filter((q) => q.texture && /^edge_/.test(q.texture.key))) o.destroy();   // 마당 끝은 낭떠러지가 아니라 바깥 길로 이어진다
       this.buildWalls(MAP, Wd, H);
       for (const o of MAP.objects) {
         const tex = o.type === 'tree1' ? 'tree1' : o.type === 'tree' ? 'tree0' : o.type;
@@ -73,43 +87,111 @@
       BB.titleScene = this;
     }
 
-    // 창 크기가 바뀌면: 어둠·구름·안개·스카이라인을 새 폭에 맞추고 카메라를 다시 가운데로
+    // 창 크기가 바뀌면: 어둠·안개를 새 폭에 맞추고 카메라를 다시 가운데로
     onView() {
       const w = BB.VIEW_W, h = BB.VIEW_H;
       if (this.dark && this.dark.scene) this.dark.resize(w, h);
-      this.clouds.setSize(w, 60); this.skyline.setSize(w, 120);
       for (const f of this.fog) f.setSize(w, 64);
       const focus = BB.Iso.toScreen(7.5, 4.5);
       this.cam.centerOn(Math.round(focus.x - 10), Math.round(focus.y - 70));
     }
 
-    // 남색 밤하늘(계단식 그라디언트) · 흐르는 구름 띠 · 먼 지붕 실루엣
-    buildSky() {
-      const P = BB.px, w = 1920, h = 200;   // 하늘 텍스처는 가장 넓은 화면까지 덮도록 넉넉하게
-      if (!this.textures.exists('t_sky')) {
-        const g = P.make(w, h), bands = ['#070b18', '#0a1020', '#0d1528', '#101a30', '#132036', '#16263b', '#1a2c40', '#1d3243'];
-        for (let y = 0; y < h; y++) { const k = Math.min(bands.length - 1, Math.floor((y / h) * bands.length + (P.hash(0, y, 3) - 0.5) * 0.6)); P.rect(g, 0, y, w, 1, bands[Math.max(0, k)]); }
-        for (let i = 0; i < 70; i++) P.set(g, Math.floor(P.hash(i, 1, 9) * w), Math.floor(P.hash(i, 2, 9) * 70), i % 5 ? '#3a4868' : '#8a98b8');
-        P.commit(g); P.register(this, 't_sky', g, 'title');
-        const cl = P.make(w, 60);
-        for (let i = 0; i < 24; i++) { const cx = P.hash(i, 3, 4) * w, cy = 12 + P.hash(i, 4, 4) * 34; P.ellipse(cl, cx, cy, 40 + P.hash(i, 5, 4) * 60, 7 + P.hash(i, 6, 4) * 6, i % 2 ? '#1a2234' : '#151c2c'); }
-        P.commit(cl); P.register(this, 't_cloud', cl, 'title');
-        const sk = P.make(w, 120), dark = '#0b111c', mid = '#0e1622';
-        let x = 0, s = 1;
-        while (x < w) {
-          const bw = 26 + Math.floor(P.hash(s, 1, 2) * 30), bh = 34 + Math.floor(P.hash(s, 2, 2) * 46), base = 120;
-          P.rect(sk, x, base - bh, bw, bh, s % 2 ? dark : mid);
-          for (let k = 0; k < bw / 2; k++) P.rect(sk, x + k, base - bh - k * 0.8, bw - k * 2, 1, s % 2 ? dark : mid);   // 박공 지붕
-          if (P.hash(s, 3, 2) > 0.5) P.rect(sk, x + bw - 8, base - bh - 14, 4, 14, dark);                          // 굴뚝
-          for (let j = 0; j < 3; j++) if (P.hash(s, j, 7) > 0.6) P.rect(sk, x + 5 + j * 7, base - bh + 10 + (j % 2) * 9, 2, 3, P.hash(s, j, 8) > 0.5 ? '#c48a3a' : '#8a6a3a');
-          x += bw + 2; s++;
+    // 마당을 둘러싼 동네: 골목과 같은 각도로 내려다본 지붕·벽·뒷골목 (하늘과 지평선은 이 각도에서 보이지 않는다)
+    // 바닥 칸마다 건물 높이를 적어 두고, 화면의 점마다 앞에서 뒤로 따라가며 처음 만나는 지붕·벽·땅의 색을 찍는다
+    // 세 장: t_town(뒤 동네와 땅) · t_eaves(마당에 붙은 건물의 지붕, 벽 타일 위에 겹침) · t_townlit(불 켜진 창, 어둠 위에 겹침)
+    buildTown() {
+      const P = BB.px, W = 1216, H = 692, f = BB.Iso.toScreen(7.5, 4.5), X0 = Math.round(f.x - 10) - W / 2, Y0 = Math.round(f.y - 70) - H / 2;   // 카메라 줌 80%(1200×675)까지 덮는 크기
+      if (!this.textures.exists('t_town')) {
+        const N = 16, U0 = -20, V0 = -24, GW = 56 * N, GH = 56 * N, top = new Float32Array(GW * GH), id = new Int8Array(GW * GH).fill(-1);
+        const roofH = (b, u, v) => { const x = b.a === 'u' ? v : u, lo = b.a === 'u' ? b.r[1] : b.r[0], hi = b.a === 'u' ? b.r[3] : b.r[2]; return b.e + b.k * (1 - Math.abs(2 * x - lo - hi) / (hi - lo)); };
+        const fill = (r, i, fn) => { for (let y = Math.round((r[1] - V0) * N); y < (r[3] - V0) * N; y++) for (let x = Math.round((r[0] - U0) * N); x < (r[2] - U0) * N; x++) { const k = y * GW + x, h = fn((x + 0.5) / N + U0, (y + 0.5) / N + V0); if (h > top[k]) { top[k] = h; id[k] = i; } } };
+        TOWN.forEach((b, i) => fill(b.r, i, (u, v) => roofH(b, u, v)));
+        CHIMNEYS.forEach((c, i) => fill(c, 100 + i, () => c[4]));
+        const cell = (u, v) => Math.floor((v - V0) * N) * GW + Math.floor((u - U0) * N);
+        const hAt = (u, v) => { const i = id[cell(u, v)]; return i < 0 ? 0 : i >= 100 ? CHIMNEYS[i - 100][4] : roofH(TOWN[i], u, v); };
+        const back = P.make(W, H), eaves = P.make(W, H), lit = P.make(W, H), ids = new Int8Array(W * H).fill(-2), MAX = Math.ceil(190 / 32 * N);
+        const near = (i) => i === 0 || i === 1 || i === 2 || (i >= 100 && i <= 104), group = (i) => (i >= 0 && i < 100 && TOWN[i].g ? 90 : i), FOG = P.rgba('#0d1524');
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const X = (x + X0 - BB.Iso.ox) / 32, S = (y + Y0 - BB.Iso.oy) / 16, gu = (S + X) / 2, gv = (S - X) / 2;      // 이 점에 놓인 땅의 칸
+          if (gu >= 1 && gu < 18 && gv >= 1 && gv < 12) continue;                                                       // 마당은 바닥 타일이 그린다
+          let k = cell(gu, gv) + MAX * (GW + 1), n = MAX;
+          while (n > 0 && top[k] < (n * 32) / N) { n--; k -= GW + 1; }
+          const s = this.townPixel(x, y, gu, gv, n / N, 1 / N, hAt, (u, v) => id[cell(u, v)]);
+          if (!s) continue;
+          ids[y * W + x] = s.id;
+          const own = near(s.id), c = P.rgba(s.c), far = own ? Math.max(0, Math.min(1, (-s.v - 5) / 14)) * 0.6 : 0.18 + Math.max(0, Math.min(1, (-(s.u + s.v) - 1) / 18)) * 0.6;      // 멀수록 밤안개 색
+          const g = own ? eaves : back, o = (y * W + x) * 4;
+          for (let q = 0; q < 3; q++) g.d[o + q] = c[q] + (FOG[q] - c[q]) * far;
+          g.d[o + 3] = 255;
+          if (s.lit) { for (let q = 0; q < 3; q++) lit.d[o + q] = c[q]; lit.d[o + 3] = 255 * (1 - far); }
         }
-        P.rect(sk, 300, 18, 8, 102, dark); P.poly(sk, [[296, 20], [304, -2], [312, 20]], dark);                      // 먼 종탑
-        P.commit(sk); P.register(this, 't_skyline', sk, 'title');
+        const ink = P.rgba('#0a0d16'), valley = P.rgba(ROOFS[0][0]);                                                    // 건물 사이 외곽선 (식당 지붕끼리는 골 그늘)
+        for (let y = 1; y < H; y++) for (let x = 1; x < W; x++) {
+          const k = y * W + x, a = ids[k]; let c = null;
+          for (const b of [ids[k - 1], ids[k - W]]) if (a !== b && (a >= 0 || b >= 0)) c = group(a) === group(b) ? c || valley : ink;
+          if (!c) continue;
+          for (const g of [back, eaves]) if (g.d[k * 4 + 3]) for (let q = 0; q < 3; q++) g.d[k * 4 + q] = c[q];
+          lit.d[k * 4 + 3] = 0;
+        }
+        P.register(this, 't_town', back, 'title'); P.register(this, 't_eaves', eaves, 'title'); P.register(this, 't_townlit', lit, 'title');
       }
-      this.skyImg = this.add.image(0, 0, 't_sky').setOrigin(0).setScrollFactor(0).setDepth(-30000);
-      this.clouds = this.add.tileSprite(0, 8, BB.VIEW_W, 60, 't_cloud').setOrigin(0).setScrollFactor(0).setDepth(-29000).setAlpha(0.9);
-      this.skyline = this.add.tileSprite(0, 46, BB.VIEW_W, 120, 't_skyline').setOrigin(0).setScrollFactor(0).setDepth(-28000);
+      this.add.image(X0, Y0, 't_town').setOrigin(0).setDepth(-20000);
+      this.add.image(X0, Y0, 't_eaves').setOrigin(0).setDepth(900);
+      this.townLit = this.add.image(X0, Y0, 't_townlit').setOrigin(0).setDepth(20001).setAlpha(0.6);
+    }
+    // 동네 그림의 점 하나: 땅의 칸(gu, gv)에서 카메라 쪽으로 t 만큼 올라온 곳(높이 t×32)이 처음 닿은 표면
+    townPixel(x, y, gu, gv, t, step, hAt, idAt) {
+      const P = BB.px, C = BB.C;
+      if (t <= 0) {                                                                                                     // 땅: 어두운 돌길
+        const a = gu * 4, b = gv * 4, n = P.hash(Math.floor(a), Math.floor(b), 5);
+        return { id: -1, u: gu, v: gv, c: a - Math.floor(a) < 0.16 || b - Math.floor(b) < 0.16 ? '#171c28' : n > 0.8 ? '#363c4a' : n > 0.4 ? '#2c313f' : '#252a37' };
+      }
+      let lo = t, hi = t + step;
+      for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (hAt(gu + m, gv + m) >= m * 32) lo = m; else hi = m; }
+      const u = gu + lo, v = gv + lo, h = lo * 32, i = idAt(u, v), n = P.hash(x, y, 7), side = idAt(gu + hi, v) !== i;     // side: +u 쪽(그늘진) 면
+      if (i < 0) return null;
+      if (i >= 100) {
+        const c = CHIMNEYS[i - 100], brick = Math.floor(h / 4) + Math.floor((side ? v : u) * 8);
+        return { id: i, u, v, c: c[4] - h < 2 ? '#1a1618' : c[4] - h < 6 ? (side ? '#4a322a' : '#7a5446') : side ? (brick % 2 ? '#3a2622' : '#463029') : brick % 2 ? '#5a3c32' : '#664638' };
+      }
+      const b = TOWN[i], r = b.r, H = hAt(u, v);
+      if (H - h > 1.6 || h < b.e - 1) {                                                                                 // 벽
+        if (i < 3 && h < 84 && (side ? u < 1.1 && v >= 1 || u > 17.9 && v >= 0 : u >= 0 && (v > 11.9 || v > 0.9 && v < 1.1))) return null;                               // 마당 쪽 벽은 벽 타일이 그린다
+        const w = side ? v - r[1] : u - r[0], len = side ? r[3] - r[1] : r[2] - r[0], wi = Math.floor(w), fw = w - wi;
+        if (i === 0 && !side && h >= 84) return this.gablePixel(u, v, w - len / 2, h, H, n);
+        const pane = wi % 2 === 1 && fw > 0.3 && fw < 0.72 && ((h > b.e * 0.58 && h < b.e * 0.58 + 22) || (h > 12 && h < 34)), on = P.hash(wi, i * 7 + (side ? 1 : 0) + (h > 40 ? 50 : 0), 3) > 0.6;
+        if (pane) { const bar = fw < 0.34 || fw > 0.68 || Math.abs(fw - 0.51) < 0.03; return { id: i, u, v, c: bar ? '#2a1c16' : on ? (side ? '#c8842e' : '#e8a83e') : '#1a2630', lit: on && !bar }; }
+        const beam = fw < 0.08 || w > len - 0.08 || Math.abs(h - b.e * 0.5) < 1.5 || Math.abs(h - b.e) < 1.5;
+        return { id: i, u, v, c: beam ? (side ? '#241812' : '#36241a') : h < 7 ? (side ? '#23283a' : '#32384a') : side ? (n > 0.8 ? '#5a5040' : '#4e4638') : n > 0.85 ? '#8a7a5c' : '#786a50' };
+      }
+      // 지붕: 슬레이트 기와 줄. 앞을 보는 면이 밝다
+      const R = ROOFS[b.c], al = b.a === 'u' ? u : v, ac = b.a === 'u' ? v : u, a0 = b.a === 'u' ? r[1] : r[0], a1 = b.a === 'u' ? r[3] : r[2], m = (a0 + a1) / 2;
+      const d = ac > m ? a1 - ac : ac - a0, row = Math.floor(d * 7), k = al * 5 + (row % 2) * 0.5, tile = P.hash(Math.floor(k), row, i + 3);
+      if (i === 0 && ac > m && d > 1.7 && d < 2.6 && (v > -2 || v < -5)) {                                                                     // 본관 천창: 긴 홀을 따라 줄지어 불이 켜져 있다
+        const q = ((-al + 40) % 3) / 3, s = (d - 1.7) / 0.9;
+        if (q > 0.36 && q < 0.64) { const bar = q < 0.39 || q > 0.61 || s < 0.1 || s > 0.9 || Math.abs(q - 0.5) < 0.012; return { id: i, u, v, c: bar ? C.w1 : s > 0.5 ? C.y2 : C.y1, lit: !bar }; }
+      }
+      let q = ac > m ? (b.a === 'u' ? 2 : 1) : 0;
+      if (tile > 0.82) q = Math.min(3, q + 1); else if (tile < 0.14) q = Math.max(0, q - 1);
+      if (d * 7 - row < 0.2 || k - Math.floor(k) < 0.09) q = Math.max(0, q - 1);
+      if (Math.abs(ac - m) < 0.1) q = 3;                                                                                // 용마루
+      const e0 = b.a === 'u' ? r[0] : r[1], e1 = b.a === 'u' ? r[2] : r[3];
+      if (al - e0 < 0.1 || e1 - al < 0.1) q = i === 0 ? 3 : 0;                                                          // 박공 끝
+      return { id: i, u, v, c: R[q] };
+    }
+    // 식당 문 위의 큰 박공: 회벽 + 목조 + 다락의 불 켜진 창 세 개. x: 가운데에서 떨어진 거리(칸)
+    gablePixel(u, v, x, h, H, n) {
+      const C = BB.C, o = { id: 0, u, v }, y = h - 84, ax = Math.abs(x);
+      if (H - h < 5) return { ...o, c: H - h < 1.5 ? C.w0 : C.w3 };                                                     // 지붕 끝 나무 마감
+      for (const [cx, hw, y0, y1] of [[0, 0.62, 16, 46], [-1.75, 0.36, 14, 34], [1.75, 0.36, 14, 34]]) {
+        const q = (x - cx) / hw, a = Math.abs(q); if (a > 1.18 || y < y0 - 3 || y > y1 + 2) continue;
+        if (y < y0) return { ...o, c: y > y0 - 1.5 ? C.w4 : C.w2 };                                                     // 창턱
+        if (a > 1 || y > y1 - 7 * a * a) { if (a > 1.18 || y > y1 + 2 - 7 * a * a) continue; return { ...o, c: C.w1 }; }   // 둥근 창틀
+        if (a < 0.07 || Math.abs(y - y0 - (y1 - y0) * 0.5) < 0.8 || a > 0.9) return { ...o, c: C.w1 };
+        return { ...o, c: y > y0 + (y1 - y0) * 0.5 ? C.y2 : C.y1, lit: true };
+      }
+      if (y < 2 || Math.abs(y - 54) < 1.6 || (y < 54 && [1.1, 2.6].some((q) => Math.abs(ax - q) < 0.06)) || (y > 54 && ax < 0.06)) return { ...o, c: C.w1 };
+      return { ...o, c: n > 0.85 ? C.c1 : n < 0.05 ? C.m1 : C.c0 };
     }
     // 거리의 삶: 우산 쓴 행인 · 처마 밑 고양이 · 굴뚝 연기 · 물웅덩이 반사
     buildLife() {
@@ -165,8 +247,8 @@
       const cp = BB.Iso.toScreen(2.5, 1.6);
       this.cat = this.add.image(Math.round(cp.x + 10), Math.round(cp.y + 2), 't_cat0').setOrigin(0.5, 1).setDepth(BB.Iso.depth(2.5, 1.6) + 6);
       this.catT = 0;
-      const roof = BB.Iso.toScreen(4.6, 0.2);
-      this.smokeAt = { x: Math.round(roof.x), y: Math.round(roof.y - 104) }; this.smokeT = 0;
+      const roof = BB.Iso.toScreen(9.37, -3.03);   // 본관 굴뚝 꼭대기
+      this.smokeAt = { x: Math.round(roof.x), y: Math.round(roof.y - 187) }; this.smokeT = 0;
     }
     updateLife(dt, t, anim) {
       for (const w of this.walkers) {
@@ -182,7 +264,7 @@
       for (const pd of this.puddles) pd.setAlpha(0.38 + (anim ? Math.sin(t * 1.7 + pd.ph * 2) * 0.08 : 0));
       if (anim && !BB.State.settings.reduceFx && (this.smokeT -= dt) <= 0) {
         this.smokeT = 0.5;
-        const p = this.add.image(this.smokeAt.x + Math.random() * 4 - 2, this.smokeAt.y, 'px').setTint(0x3a4252).setAlpha(0.5).setScale(2).setDepth(-500);
+        const p = this.add.image(this.smokeAt.x + Math.random() * 4 - 2, this.smokeAt.y, 'px').setTint(0x3a4252).setAlpha(0.5).setScale(2).setDepth(950);
         this.tweens.add({ targets: p, y: p.y - 46, x: p.x - 14, alpha: 0, scale: 5, duration: 3600, onComplete: () => p.destroy() });
       }
     }
@@ -210,17 +292,15 @@
       this.fog = [
         this.add.tileSprite(0, 210, BB.VIEW_W, 64, 't_fog').setOrigin(0).setScrollFactor(0).setDepth(19600).setAlpha(0.55),
         this.add.tileSprite(0, 268, BB.VIEW_W, 64, 't_fog').setOrigin(0).setScrollFactor(0).setDepth(19650).setAlpha(0.45).setFlipX(true),
-        this.add.tileSprite(0, 150, BB.VIEW_W, 64, 't_fog').setOrigin(0).setScrollFactor(0).setDepth(-27000).setAlpha(0.35),
       ];
     }
 
     update(time, delta) {
       const dt = Math.min(0.05, delta / 1000), t = time / 1000, s = BB.State.settings;
       const anim = s.envAnim, reduce = s.reduceFx;
-      // 구름 · 안개는 천천히 흐른다
+      // 안개는 천천히 흐른다
       if (anim) {
-        this.clouds.tilePositionX += dt * 3;
-        this.fog[0].tilePositionX += dt * 6; this.fog[1].tilePositionX -= dt * 4; this.fog[2].tilePositionX += dt * 2;
+        this.fog[0].tilePositionX += dt * 6; this.fog[1].tilePositionX -= dt * 4;
       }
       // 비: 화면 공간에서 떨어지고 바닥(화면 아래 절반)에서 튄다
       const n = !anim ? 0 : reduce ? 50 : this.drops.length;
