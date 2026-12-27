@@ -117,21 +117,29 @@
       if (!this.textures.exists('t_umbHold')) {
         // 우산: 주민 도트(48×72)와 같은 칸·같은 기준점으로 그려 항상 머리 위에 온다. 왼쪽을 보는 그림이고 오른쪽은 좌우 반전
         // 1) 우산대·손·소매 (캐릭터 뒤에 그려 머리를 가로지르지 않게)
-        const HX = 9, HY = 37, CX = 20, RIM = 3, UW = 46, UH = 15, INK = '#0b0d16';   // 손 위치 · 우산 가운데 · 아랫단 줄(머리 꼭대기는 5번 줄) · 우산 크기
+        const HX = 9, HY = 37, CX = 20, INK = '#0b0d16';   // 손 위치 · 우산 가운데(칸 안의 x)
         const hold = P.make(48, 72), top = (g, f) => { const t = P.make(48, 72); f(t); P.outline(t, INK); for (let y = 0; y < 72; y++) for (let x = 0; x < 48; x++) { const k = (y * 48 + x) * 4; if (t.d[k + 3]) for (let n = 0; n < 4; n++) g.d[k + n] = t.d[k + n]; } };
         top(hold, (t) => { for (let k = 0; k < 9; k++) for (let n = 0; n < 4; n++) P.set(t, HX + 2 + k, HY + 1 - Math.floor(k / 3) + n, n === 0 ? '#d6a434' : n === 3 ? '#7a541c' : '#b07e24'); });
         top(hold, (t) => P.line(t, CX - 1, 0, HX, HY + 4, '#6a4a30'));
         top(hold, (t) => { P.rect(t, HX - 1, HY, 3, 2, '#f0c8aa'); P.rect(t, HX - 1, HY + 2, 3, 1, '#c49274'); });
         P.commit(hold); P.register(this, 't_umbHold', hold, 'title');
-        // 2) 우산 천 (캐릭터 앞): 물결 아랫단 · 살 네 줄 · 꼭지. 칸보다 넓어서 좌우 8칸·위 16칸을 더 둔다
-        [['#6a2a2a', '#7a3230', '#8a3a32'], ['#2c4a48', '#355a55', '#3e6a62'], ['#3a3048', '#473a58', '#54466a']].forEach(([d, m, l], i) => {
-          const g = P.make(64, 88), x0 = CX + 8 - UW / 2, y0 = RIM + 16 - UH + 1;
-          for (let x = 0; x < UW; x++) {
-            const t = (x + 0.5 - UW / 2) / (UW / 2), a = UH - 1 - Math.round(Math.sqrt(1 - t * t) * (UH - 1)), seg = ((x + 0.5) / UW * 5) % 1, b = UH - 1 - (seg > 0.3 && seg < 0.7 ? 1 : 0);
-            for (let y = a; y <= b; y++) P.set(g, x0 + x, y0 + y, y - a <= 2 && Math.abs(t) < 0.75 ? l : y >= b - 1 || t > 0.62 ? d : m);
+        // 2) 우산 천 (캐릭터 앞): 둥근 지붕을 게임 화면과 같은 30도로 내려다본 모양. 천 여덟 조각이 저마다 다른 밝기(빛은 왼쪽 위)
+        const R = 22, HT = 13, POW = 2.2, A = Math.PI / 4, SIN = 0.5, COS = 0.866, L = [-0.549, 0.249, 0.798];
+        const Z = (q) => HT * (1 - Math.pow(q / R, POW));
+        [['#3a1518', '#531e20', '#6e2a29', '#8a3a32', '#a65546'], ['#1e3432', '#294744', '#355a55', '#437068', '#5a8a7e'], ['#241e33', '#322a45', '#433858', '#56486c', '#6f6087']].forEach((T, i) => {
+          const g = P.make(50, 34), hit = {}, OX = 25, OY = 19;
+          for (let y = -OY; y < 34 - OY; y++) for (let x = -R - 1; x <= R + 1; x++) {
+            for (let k = 0; k <= 120; k++) {   // 앞쪽부터 뒤로 가며 이 점에 보이는 천을 찾는다
+              const v = R - (k * R) / 60, q = Math.hypot(x, v), a = Math.atan2(v, x), f = (a / A + 8) % 1;
+              if (q > R * (1 - 0.07 * Math.sin(Math.PI * f))) continue;   // 살 끝은 뾰족하고 천 가운데는 살짝 들어간다
+              const sy = v * SIN - Z(q) * COS; if (sy > y + 0.5) continue;
+              if (sy < y - 1.2) break;
+              const c = (Math.floor(a / A) + 0.5) * A, sl = (HT * POW) / R * Math.pow(Math.max(q, 3) / R, POW - 1), b = (Math.cos(c) * sl * L[0] + Math.sin(c) * sl * L[1] + L[2]) / Math.hypot(sl, 1);
+              hit[x + ',' + y] = { t: b < 0.35 ? 0 : b < 0.58 ? 1 : b < 0.78 ? 2 : b < 0.93 ? 3 : 4, rib: Math.min(f, 1 - f) * A * q < 0.55 && q > 2 }; break;
+            }
           }
-          for (let k = 1; k < 5; k++) for (let y = 2; y < UH; y++) { const x = Math.floor(UW / 2 + (k / 5 - 0.5) * UW * Math.pow(y / (UH - 1), 1.6)); if (P.alpha(g, x0 + x, y0 + y)) P.set(g, x0 + x, y0 + y, d); }
-          P.rect(g, x0 + UW / 2, y0 - 2, 1, 2, '#2a1a10'); P.outline(g, INK); P.commit(g); P.register(this, 't_umb' + i, g, 'title');
+          for (const key in hit) { const [x, y] = key.split(',').map(Number), n = hit[key]; P.set(g, OX + x, OY + y, T[Math.max(0, n.t - (n.rib || !hit[x + ',' + (y + 1)] ? 1 : 0))]); }   // 살과 끝단은 한 단계 어둡게
+          P.rect(g, OX, OY - 15, 1, 4, '#6a4a30'); P.outline(g, INK); P.commit(g); P.register(this, 't_umb' + i, g, 'title');
         });
         for (let f = 0; f < 2; f++) {
           const c = P.make(12, 10), k = '#151722';
@@ -148,7 +156,7 @@
         a.speed = w.speed; a.def = w; a.leg = 0; a.wait = 0;
         if (w.umbrella != null) {
           const oy = a.spr.originY * 72;
-          a.umbHold = this.add.image(0, 0, 't_umbHold').setOrigin(0.5, oy / 72); a.umb = this.add.image(0, 0, 't_umb' + w.umbrella).setOrigin(0.5, (oy + 16) / 88);
+          a.umbHold = this.add.image(0, 0, 't_umbHold').setOrigin(0.5, oy / 72); a.umb = this.add.image(0, 0, 't_umb' + w.umbrella).setOrigin(0.5, (oy + 27) / 34);   // 우산 앞쪽 끝이 머리 꼭대기(5번 줄) 바로 위에 온다
           a.faceTo(w.path[1][0], w.path[1][1]);   // 환경 움직임을 꺼서 서 있기만 할 때도 가려는 쪽을 본다
         }
         a.walkTo(w.path.slice(1).map(([x, y]) => ({ x: x - 0.5, y: y - 0.5 })), () => {});
@@ -168,7 +176,7 @@
           }
           w.step(dt);
         } else { w.play('idle'); w.sync(); }
-        if (w.umb) { const fx = /right/.test(w.dir); w.umb.setPosition(w.spr.x, w.spr.y).setDepth(w.spr.depth + 0.1).setFlipX(fx); w.umbHold.setPosition(w.spr.x, w.spr.y).setDepth(w.spr.depth - 0.1).setFlipX(fx); }
+        if (w.umb) { const fx = /right/.test(w.dir); w.umb.setPosition(w.spr.x + (fx ? 3 : -4), w.spr.y).setDepth(w.spr.depth + 0.1); w.umbHold.setPosition(w.spr.x, w.spr.y).setDepth(w.spr.depth - 0.1).setFlipX(fx); }
       }
       if (anim && (this.catT -= dt) <= 0) { this.catT = 0.6 + Math.random() * 2.2; this.cat.setTexture(this.cat.texture.key === 't_cat0' ? 't_cat1' : 't_cat0'); }
       for (const pd of this.puddles) pd.setAlpha(0.38 + (anim ? Math.sin(t * 1.7 + pd.ph * 2) * 0.08 : 0));
