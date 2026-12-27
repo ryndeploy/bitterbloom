@@ -115,9 +115,9 @@
     buildLife() {
       const P = BB.px;
       if (!this.textures.exists('t_umbHold')) {
-        // 우산: 주민 도트(48×72)와 같은 칸·같은 기준점으로 그려 항상 머리 위에 온다. 왼쪽을 보는 그림이고 오른쪽은 좌우 반전
+        // 우산: 주민 도트(48×72)와 같은 칸·같은 기준점으로 그려 항상 머리를 따라간다. 왼쪽을 보는 그림이고 오른쪽은 좌우 반전
         // 1) 우산대·손·소매 (캐릭터 뒤에 그려 머리를 가로지르지 않게)
-        const HX = 9, HY = 37, CX = 20, INK = '#0b0d16';   // 손 위치 · 우산 가운데(칸 안의 x)
+        const HX = 9, HY = 37, CX = 22, INK = '#0b0d16';   // 손 위치 · 우산 가운데(칸 안의 x)
         const hold = P.make(48, 72), top = (g, f) => { const t = P.make(48, 72); f(t); P.outline(t, INK); for (let y = 0; y < 72; y++) for (let x = 0; x < 48; x++) { const k = (y * 48 + x) * 4; if (t.d[k + 3]) for (let n = 0; n < 4; n++) g.d[k + n] = t.d[k + n]; } };
         top(hold, (t) => { for (let k = 0; k < 9; k++) for (let n = 0; n < 4; n++) P.set(t, HX + 2 + k, HY + 1 - Math.floor(k / 3) + n, n === 0 ? '#d6a434' : n === 3 ? '#7a541c' : '#b07e24'); });
         top(hold, (t) => P.line(t, CX - 1, 0, HX, HY + 4, '#6a4a30'));
@@ -156,7 +156,7 @@
         a.speed = w.speed; a.def = w; a.leg = 0; a.wait = 0;
         if (w.umbrella != null) {
           const oy = a.spr.originY * 72;
-          a.umbHold = this.add.image(0, 0, 't_umbHold').setOrigin(0.5, oy / 72); a.umb = this.add.image(0, 0, 't_umb' + w.umbrella).setOrigin(0.5, (oy + 27) / 34);   // 우산 앞쪽 끝이 머리 꼭대기(5번 줄) 바로 위에 온다
+          a.umbHold = this.add.image(0, 0, 't_umbHold').setOrigin(0.5, oy / 72); a.umb = this.add.image(0, 0, 't_umb' + w.umbrella).setOrigin(0.5, (oy + 16) / 34);   // 우산 앞쪽 끝단이 머리 윗부분을 덮는다(14번 줄까지). 옆얼굴은 보이게
           a.faceTo(w.path[1][0], w.path[1][1]);   // 환경 움직임을 꺼서 서 있기만 할 때도 가려는 쪽을 본다
         }
         a.walkTo(w.path.slice(1).map(([x, y]) => ({ x: x - 0.5, y: y - 0.5 })), () => {});
@@ -176,7 +176,7 @@
           }
           w.step(dt);
         } else { w.play('idle'); w.sync(); }
-        if (w.umb) { const fx = /right/.test(w.dir); w.umb.setPosition(w.spr.x + (fx ? 3 : -4), w.spr.y).setDepth(w.spr.depth + 0.1); w.umbHold.setPosition(w.spr.x, w.spr.y).setDepth(w.spr.depth - 0.1).setFlipX(fx); }
+        if (w.umb) { const fx = /right/.test(w.dir); w.umb.setPosition(w.spr.x + (fx ? 1 : -2), w.spr.y).setDepth(w.spr.depth + 0.1); w.umbHold.setPosition(w.spr.x, w.spr.y).setDepth(w.spr.depth - 0.1).setFlipX(fx); }
       }
       if (anim && (this.catT -= dt) <= 0) { this.catT = 0.6 + Math.random() * 2.2; this.cat.setTexture(this.cat.texture.key === 't_cat0' ? 't_cat1' : 't_cat0'); }
       for (const pd of this.puddles) pd.setAlpha(0.38 + (anim ? Math.sin(t * 1.7 + pd.ph * 2) * 0.08 : 0));
