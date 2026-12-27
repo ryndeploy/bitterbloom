@@ -114,17 +114,24 @@
     // 거리의 삶: 우산 쓴 행인 · 처마 밑 고양이 · 굴뚝 연기 · 물웅덩이 반사
     buildLife() {
       const P = BB.px;
-      if (!this.textures.exists('t_umb0')) {
-        [['#6a2a2a', '#8a3a32'], ['#2c4a48', '#3e6a62'], ['#3a3048', '#54466a']].forEach(([d, l], i) => {
-          const g = P.make(24, 14);
-          for (let y = 0; y < 8; y++) { const w = Math.round(Math.sqrt(1 - Math.pow((8 - y) / 8, 2)) * 11); P.rect(g, 12 - w, y, w * 2, 1, y < 3 ? l : d); }
-          for (let x = 1; x < 23; x += 5) P.set(g, x, 8, d);
-          P.rect(g, 11, 8, 1, 6, '#2a1a10'); P.outline(g, '#0b0d16'); P.commit(g); P.register(this, 't_umb' + i, g, 'title');
-          // 주민 키(48×72)에 맞춘 큰 우산 36×20: 위쪽 밝은 면 · 살 끝 · 손잡이
-          const u = P.make(36, 22);
-          for (let y = 0; y < 12; y++) { const w = Math.round(Math.sqrt(1 - Math.pow((12 - y) / 12, 2)) * 17); P.rect(u, 18 - w, y, w * 2, 1, y < 4 ? l : d); }
-          for (let x = 1; x < 35; x += 7) P.set(u, x, 12, d);
-          P.rect(u, 17, 12, 1, 10, '#2a1a10'); P.set(u, 16, 21, '#2a1a10'); P.outline(u, '#0b0d16'); P.commit(u); P.register(this, 't_umbL' + i, u, 'title');
+      if (!this.textures.exists('t_umbHold')) {
+        // 우산: 주민 도트(48×72)와 같은 칸·같은 기준점으로 그려 항상 머리 위에 온다. 왼쪽을 보는 그림이고 오른쪽은 좌우 반전
+        // 1) 우산대·손·소매 (캐릭터 뒤에 그려 머리를 가로지르지 않게)
+        const HX = 9, HY = 37, CX = 20, RIM = 3, UW = 46, UH = 15, INK = '#0b0d16';   // 손 위치 · 우산 가운데 · 아랫단 줄(머리 꼭대기는 5번 줄) · 우산 크기
+        const hold = P.make(48, 72), top = (g, f) => { const t = P.make(48, 72); f(t); P.outline(t, INK); for (let y = 0; y < 72; y++) for (let x = 0; x < 48; x++) { const k = (y * 48 + x) * 4; if (t.d[k + 3]) for (let n = 0; n < 4; n++) g.d[k + n] = t.d[k + n]; } };
+        top(hold, (t) => { for (let k = 0; k < 9; k++) for (let n = 0; n < 4; n++) P.set(t, HX + 2 + k, HY + 1 - Math.floor(k / 3) + n, n === 0 ? '#d6a434' : n === 3 ? '#7a541c' : '#b07e24'); });
+        top(hold, (t) => P.line(t, CX - 1, 0, HX, HY + 4, '#6a4a30'));
+        top(hold, (t) => { P.rect(t, HX - 1, HY, 3, 2, '#f0c8aa'); P.rect(t, HX - 1, HY + 2, 3, 1, '#c49274'); });
+        P.commit(hold); P.register(this, 't_umbHold', hold, 'title');
+        // 2) 우산 천 (캐릭터 앞): 물결 아랫단 · 살 네 줄 · 꼭지. 칸보다 넓어서 좌우 8칸·위 16칸을 더 둔다
+        [['#6a2a2a', '#7a3230', '#8a3a32'], ['#2c4a48', '#355a55', '#3e6a62'], ['#3a3048', '#473a58', '#54466a']].forEach(([d, m, l], i) => {
+          const g = P.make(64, 88), x0 = CX + 8 - UW / 2, y0 = RIM + 16 - UH + 1;
+          for (let x = 0; x < UW; x++) {
+            const t = (x + 0.5 - UW / 2) / (UW / 2), a = UH - 1 - Math.round(Math.sqrt(1 - t * t) * (UH - 1)), seg = ((x + 0.5) / UW * 5) % 1, b = UH - 1 - (seg > 0.3 && seg < 0.7 ? 1 : 0);
+            for (let y = a; y <= b; y++) P.set(g, x0 + x, y0 + y, y - a <= 2 && Math.abs(t) < 0.75 ? l : y >= b - 1 || t > 0.62 ? d : m);
+          }
+          for (let k = 1; k < 5; k++) for (let y = 2; y < UH; y++) { const x = Math.floor(UW / 2 + (k / 5 - 0.5) * UW * Math.pow(y / (UH - 1), 1.6)); if (P.alpha(g, x0 + x, y0 + y)) P.set(g, x0 + x, y0 + y, d); }
+          P.rect(g, x0 + UW / 2, y0 - 2, 1, 2, '#2a1a10'); P.outline(g, INK); P.commit(g); P.register(this, 't_umb' + i, g, 'title');
         });
         for (let f = 0; f < 2; f++) {
           const c = P.make(12, 10), k = '#151722';
@@ -139,7 +146,11 @@
       this.walkers = MAP.walkers.map((w) => {
         const a = new BB.Walker(this, w.key, w.path[0][0], w.path[0][1]);
         a.speed = w.speed; a.def = w; a.leg = 0; a.wait = 0;
-        a.umb = w.umbrella != null ? this.add.image(0, 0, 't_umbL' + w.umbrella).setOrigin(0.5, 1) : null;
+        if (w.umbrella != null) {
+          const oy = a.spr.originY * 72;
+          a.umbHold = this.add.image(0, 0, 't_umbHold').setOrigin(0.5, oy / 72); a.umb = this.add.image(0, 0, 't_umb' + w.umbrella).setOrigin(0.5, (oy + 16) / 88);
+          a.faceTo(w.path[1][0], w.path[1][1]);   // 환경 움직임을 꺼서 서 있기만 할 때도 가려는 쪽을 본다
+        }
         a.walkTo(w.path.slice(1).map(([x, y]) => ({ x: x - 0.5, y: y - 0.5 })), () => {});
         return a;
       });
@@ -157,7 +168,7 @@
           }
           w.step(dt);
         } else { w.play('idle'); w.sync(); }
-        if (w.umb) w.umb.setPosition(w.spr.x + 4, w.spr.y - 49).setDepth(w.spr.depth + 0.1);
+        if (w.umb) { const fx = /right/.test(w.dir); w.umb.setPosition(w.spr.x, w.spr.y).setDepth(w.spr.depth + 0.1).setFlipX(fx); w.umbHold.setPosition(w.spr.x, w.spr.y).setDepth(w.spr.depth - 0.1).setFlipX(fx); }
       }
       if (anim && (this.catT -= dt) <= 0) { this.catT = 0.6 + Math.random() * 2.2; this.cat.setTexture(this.cat.texture.key === 't_cat0' ? 't_cat1' : 't_cat0'); }
       for (const pd of this.puddles) pd.setAlpha(0.38 + (anim ? Math.sin(t * 1.7 + pd.ph * 2) * 0.08 : 0));
