@@ -111,7 +111,7 @@
     buildSheet(scene, 'vendor', 'npc_merchant');   // 골목 노점상 로웬 = 상인 시트
   };
   // 식당 손님: 도트가 완성된 생김새(번호 → 시트)는 시트로, 나머지는 임시 그림(characters.js)으로. 번호의 짝·홀은 성별(BB.customerGender)과 맞춘다
-  BB.CUSTOMER_SPRITES = { 0: 'cust_courier' };    // 0 배달꾼(남)
+  BB.CUSTOMER_SPRITES = { 0: 'cust_courier', 2: 'cust_smith' };    // 0 배달꾼(남) · 2 대장장이(남)
   BB.buildCustomers = function (scene) {
     for (let i = 0; i < BB.CUSTOMER_LOOKS; i++) {
       const s = BB.CUSTOMER_SPRITES[i];

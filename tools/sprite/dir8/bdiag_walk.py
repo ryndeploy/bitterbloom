@@ -230,17 +230,21 @@ def woman_frames(still):
 COURIER_L = {46: (11, 19), 47: (12, 19), 48: (12, 18), 49: (12, 17), 50: (12, 17), 51: (12, 17), 52: (13, 17), 53: (14, 17), 54: (15, 17)}
 COURIER_R = {y: (35, 32) for y in range(46, 51)}; COURIER_R[51] = (34, 32)
 
+# 대장장이: 걷은 소매 아래 팔뚝·손
+SMITH_L = {46: (7, 15), 47: (7, 14), 48: (6, 13), 49: (6, 13), 50: (7, 13), 51: (8, 13), 52: (9, 12)}
+SMITH_R = {42: (40, 32), 43: (40, 32), 44: (39, 33), 45: (39, 33), 46: (39, 34), 47: (39, 34), 48: (39, 34), 49: (39, 35), 50: (38, 35)}
 
-def courier_frames(still):
+
+def courier_frames(still, L=COURIER_L, R=COURIER_R, hip=55, split=26, out_max=2):    # out_max: 왼손이 몸 바깥으로 나가는 최대 거리
     s = still.load(); E = (24, 18, 30, 255); base = still.copy(); b = base.load()
-    for rows in (COURIER_L, COURIER_R):
+    for rows in (L, R):
         for y, (o, c) in rows.items():
             for x in range(min(o, c), max(o, c) + 1): b[x, y] = E if x == c else (0, 0, 0, 0)
     ok = set(lone(s)); out = []
-    for f, im in enumerate(frames(base, 55, 26)):
+    for f, im in enumerate(frames(base, hip, split)):
         d = im.load(); a = math.cos(2 * math.pi * f / 8)
         # 왼팔은 왼다리와 반대로 2px(팔뚝 위쪽 두 줄은 절반), 몸 너머 오른손은 1px
-        for rows, far, side in ((COURIER_L, round(1.5 * a), 1), (COURIER_R, -round(a), -1)):
+        for rows, far, side in ((L, max(-out_max, round(1.5 * a)), 1), (R, -round(a), -1)):
             for y, (o, c) in rows.items():
                 dx = int(far / 2) if side == 1 and y < 48 and abs(far) > 1 else far
                 away = dx * side == -1                       # 1px 떨어질 때: 외곽선이 두 겹이 되지 않게 팔을 한 칸 넓힌다
@@ -263,6 +267,7 @@ def lone(p):
 
 
 CHARS['cust_courier'] = dict(dest='customer', make=courier_frames)
+CHARS['cust_smith'] = dict(dest='customer', make=lambda s: courier_frames(s, SMITH_L, SMITH_R, 53, 24, 1))
 CHARS['npc_elder'] = dict(dest='npc', make=elder_frames)
 CHARS['npc_woman'] = dict(dest='npc', make=woman_frames)
 

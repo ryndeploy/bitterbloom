@@ -60,10 +60,16 @@
 ## 승인: 식당 손님 배달꾼 (2026-12-26, 게임 적용)
 - 앞 왼쪽 customers/courier_left.png = 시안 1번 얼굴 + 2번 몸 (courier_mix.py). 나머지 방향은 courier_dirs.py (원본 customers/oai/)
 - 뒷모습은 팔·다리·신발을 정면과 같은 칸에 둔다 (사용자 지적). 등·뒷머리만 뒷모습 원본. 다른 손님도 같은 방식으로
-- 게임 시트 assets/sprites/customer/cust_courier{,_walk,_bdiag,_bdwalk}.png ← courier_sheet.py 머리말의 네 명령을 차례로
+- 게임 시트 assets/sprites/customer/cust_courier{,_walk,_bdiag,_bdwalk}.png ← sheet.py 머리말의 네 명령을 차례로
 - 게임에서는 손님 0번(남) 자리: src/gfx/hero.js 의 BB.CUSTOMER_SPRITES 에 {번호: 시트} 한 줄 추가. 도트가 없는 번호는 임시 그림
 - 걷기는 사용자 확인 대기: 앞 대각선 뒷다리는 두 다리 사이 주름(52줄)부터 비스듬히(walk.py slant), 뒤 대각선은 몸통 외곽선을 남기고 팔뚝·손만 흔듦(bdiag_walk.py courier_frames)
 - 정면 앉기 칸은 식당 자리에서 쓰지 않아 앞 왼쪽 앉기 그림을 넣어 둠
+
+## 식당 손님 대장장이 (2026-12-28, 시안 1번 승인 · 나머지 방향은 사용자 확인 대기)
+- 앞 왼쪽 customers/smith_left.png = 시안 1번 (smith_left.py). 나머지 방향은 smith_dirs.py (원본 customers/oai/cust_smith_*.png)
+- 머리는 줄을 빼지 않고 몸에서만 빼서 키를 맞춘다. 정면 손은 3줄 올려 앞 왼쪽과 같은 높이. 뒷모습 팔·신발은 정면과 같은 칸
+- 게임 시트는 sheet.py smith → walk.py customer/cust_smith → bdiag_walk.py cust_smith --apply → back_sit.py · front_sit.py → embed.py
+- 게임에서는 손님 2번(남) 자리. 뒤 대각선 걷기의 왼손은 바깥으로 1px 만 (2px 이면 팔뚝이 끊겨 보임)
 
 ## 의자에 걸터앉기 (2026-12-27, 게임 적용 · 사용자 확인 대기)
 - 뒤 대각선 _bdsit.png ← back_sit.py / 앞 대각선 _fsit.png(가만히·숨쉬기) ← front_sit.py. 배달꾼·마렌·오스릭·테오·주인공. 왼쪽만 있고 오른쪽은 게임에서 반전

@@ -1,15 +1,20 @@
-# 배달꾼: 확정된 방향별 그림(customers/courier_*.png) → 게임 시트
-#   assets/sprites/customer/cust_courier.png (31칸 × 4방향) · cust_courier_bdiag.png (뒤 왼쪽·뒤 오른쪽)
+# 식당 손님: 확정된 방향별 그림(customers/{이름}_*.png) → 게임 시트. 이름: courier 배달꾼 · smith 대장장이
+#   assets/sprites/customer/cust_{이름}.png (31칸 × 4방향) · cust_{이름}_bdiag.png (뒤 왼쪽·뒤 오른쪽)
 # 걷기는 이 시트로 만든다 (저장소 루트에서 차례로):
-#   python tools/sprite/customers/courier_sheet.py
-#   python tools/sprite/walk.py customer/cust_courier
-#   python tools/sprite/dir8/bdiag_walk.py cust_courier --apply
+#   python tools/sprite/customers/sheet.py 이름
+#   python tools/sprite/walk.py customer/cust_이름
+#   python tools/sprite/dir8/bdiag_walk.py cust_이름 --apply
+#   (앉기) python tools/sprite/dir8/back_sit.py · front_sit.py
 #   python tools/sprite/embed.py
 # 오른쪽 방향은 왼쪽의 좌우 반전. 쟁반은 남색 직원 '들기' 칸의 도트를 그대로 쓴다
 # 정면 앉기는 식당 자리에서 쓰지 않아 앞 왼쪽 앉기 그림을 넣어 둔다
 import sys
 from PIL import Image
-D = 'tools/sprite/customers/courier_'; OUT = 'assets/sprites/customer/cust_courier'
+NAME = sys.argv[1]; D = f'tools/sprite/customers/{NAME}_'; OUT = f'assets/sprites/customer/cust_{NAME}'
+# breath: 숨쉬기 때 빼는 줄 (앞, 앞 왼쪽, 뒤, 앉기, 앉은 뒤) · tray: 쟁반을 옮기는 거리와 쟁반 위에 다시 그릴 손 (앞, 앞 왼쪽)
+CFG = {'courier': dict(breath=(54, 53, 54, 45, 59), tray=((0, 3, [(9, 46, 14, 51), (32, 46, 37, 51)]), (2, 2, [(29, 45, 36, 51)]))),
+       'smith': dict(breath=(55, 55, 55, 45, 57), tray=((0, 3, [(7, 45, 14, 52), (33, 45, 40, 52)]), (2, 2, [(29, 45, 37, 52)])))}
+B, T = CFG[NAME]['breath'], CFG[NAME]['tray']
 E = (24, 18, 30, 255); FW, FH = 48, 72
 v = {n: Image.open(f'{D}{n}.png').convert('RGBA') for n in ('front', 'left', 'back', 'bdiag', 'sit', 'sitback')}
 TRAY = {(233, 238, 244), (174, 182, 196), (200, 116, 58), (224, 154, 82), (242, 210, 138)}
@@ -42,9 +47,9 @@ def row(still, lowrow, carry, sit, sitrow):
     return [still, still, b, b] + [still] * 8 + [still, b, still] + [still] * 8 + [carry, cb] + [carry] * 4 + [sit, low(sit, sitrow)]
 
 
-left = row(v['left'], 53, tray(v['left'], 1, 2, 2, [(29, 45, 36, 51)]), v['sit'], 45)
-rows = [row(v['front'], 54, tray(v['front'], 0, 0, 3, [(9, 46, 14, 51), (32, 46, 37, 51)]), v['sit'], 45),
-        left, [flip(f) for f in left], row(v['back'], 54, v['back'], v['sitback'], 59)]
+left = row(v['left'], B[1], tray(v['left'], 1, *T[1]), v['sit'], B[3])
+rows = [row(v['front'], B[0], tray(v['front'], 0, *T[0]), v['sit'], B[3]),
+        left, [flip(f) for f in left], row(v['back'], B[2], v['back'], v['sitback'], B[4])]
 sh = Image.new('RGBA', (FW * 31, FH * 4))
 for d, r in enumerate(rows):
     assert len(r) == 31

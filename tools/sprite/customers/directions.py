@@ -12,7 +12,16 @@ CHARS = {'cust_courier': dict(src='tools/sprite/customers/courier_left.png',
     desc='a young courier with a soft brown newsboy cap, short chestnut hair sticking out under it, cream shirt with rolled-up sleeves, '
          'dark teal dungarees with two shoulder straps, a rust-red neckerchief and brown ankle boots, empty hands',
     back='From behind: the back of the cap and a fringe of chestnut hair under it, the knotted neckerchief band around the neck, '
-         'the two dungaree straps crossing in an X on the cream shirt and running down to the high back of the teal dungarees')}
+         'the two dungaree straps crossing in an X on the cream shirt and running down to the high back of the teal dungarees',
+    same='cap shape and size, hair colour', copy='the back of the cap, hair, neckerchief, shirt and straps'),
+  'cust_smith': dict(src='tools/sprite/customers/smith_left.png',
+    desc='a sturdy blacksmith with short swept-back black hair and no hat, thick black eyebrows, a short black beard along the jaw, warm tanned skin, '
+         'a brick-red shirt with sleeves rolled above the elbow, a dark brown leather apron with a bib and a brown belt with a small brass buckle, '
+         'charcoal trousers and heavy dark grey boots, empty hands',
+    back='From behind: short swept-back black hair down to the nape, a strip of tanned neck, both ears, the brick-red shirt across broad shoulders, '
+         'two dark brown apron straps meeting in the middle of the upper back, the brown belt tied around the waist with a small knot, '
+         'the side edges of the leather apron just visible at the hips, charcoal trousers and dark grey boots. No buckle, no apron bib on the back',
+    same='hair shape and volume, hair colour, beard', copy='the back of the hair, the neck, shirt, apron straps and belt')}
 NAVY = 'assets/sprites/staff/staff_navy'
 POSE = {   # 자세 기준: 남색 직원의 같은 방향 칸 (파일, 왼쪽 칸 x, 줄 y)
     'front': (NAVY + '.png', 0, 0), 'back': (NAVY + '.png', 0, 216), 'bdiag': (NAVY + '_bdiag.png', 0, 0),
@@ -31,7 +40,7 @@ Image 2 shows a DIFFERENT character of the same game. Use image 2 ONLY for the d
 
 Draw the SAME character as image 1, alone, in this new view: {view}.
 
-- It must be recognisably the same person: identical cap shape and size, hair colour, clothes, colours and boots as image 1.
+- It must be recognisably the same person: identical {same}, clothes, colours and boots as image 1.
 - Identical head size and body width as image 1, and the same scale: each sprite pixel stays one 10x10 block{tall}.
 - Same pixel-art style: flat colours taken from image 1, closed 1-pixel dark outline around the whole figure, a dark chin line between face and neck, light from the upper left.
 - Centred, full body with margin on every side, plain flat white background.
@@ -52,8 +61,8 @@ def main():
     big(Image.open(ch['src']).convert('RGBA'), r1); big(Image.open(f).convert('RGBA').crop((x, y, x + 48, y + 72)), r2)
     refs = [r1, r2]; third = ''
     if view in ('bdiag', 'sitback'):
-        refs.append(f'{D}{name}_back.png'); third = '\nImage 3 is the same character as image 1 seen from behind: copy the back of the cap, hair, neckerchief, shirt and straps from it.'
-    p = PROMPT.format(desc=ch['desc'], third=third, view=VIEW[view].format(back=ch['back']), tall='' if 'sit' in view else ', about 66 blocks tall')
+        refs.append(f'{D}{name}_back.png'); third = '\nImage 3 is the same character as image 1 seen from behind: copy ' + ch['copy'] + ' from it.'
+    p = PROMPT.format(desc=ch['desc'], same=ch['same'], third=third, view=VIEW[view].format(back=ch['back']), tall='' if 'sit' in view else ', about 66 blocks tall')
     open(out[:-4] + '_prompt.txt', 'w', encoding='utf-8').write(p)
     if '--dry' in sys.argv: print('요청 안 함(미리보기)'); return
     key = api_key()
