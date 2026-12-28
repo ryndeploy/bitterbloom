@@ -29,7 +29,7 @@ BB.ObjDefs = {
   // 화장실 문: 손님도 지나간다(custDoor). wc = 어느 화장실 문인지
   rdoor_m:   { tex: 'rdoorm0', door: true, frames: 'rdoorm', custDoor: true, wc: 'm' }, rdoor_w: { tex: 'rdoorw0', door: true, frames: 'rdoorw', custDoor: true, wc: 'w' },
   bookshelf: { tex: 'bookshelf' }, plant: { tex: 'plant' }, bloomvase: { tex: 'bloomvase' }, statue: { tex: 'statue' },
-  candelabra:{ tex: 'candelabra', lights: [{ dx: 0, dy: -56, r: 56, kind: 'candle', flames: [[-10, -51], [0, -55], [10, -51]] }] },
+  candelabra:{ tex: 'candelabra', lights: [{ dx: 0, dy: -56, r: 56, kind: 'candle', flames: [[-10, -56], [0, -55], [10, -46]] }] },
   sign:      { tex: 'sign_closed' },
   kdoor:     { tex: 'kdoor0', door: true },
   // 집

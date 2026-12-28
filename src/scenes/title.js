@@ -18,12 +18,13 @@
       'Fccgggggcccggggggg',
     ],
     objects: [
-      { type: 'sign_open', x: 8, y: 1 }, { type: 'lamppost', x: 5, y: 2 }, { type: 'lamppost', x: 12, y: 3 }, { type: 'lamppost', x: 3, y: 8 }, { type: 'lamppost', x: 11, y: 9 },
+      { type: 'sign_open', x: 9, y: 1 }, { type: 'lamppost', x: 5, y: 2 }, { type: 'lamppost', x: 12, y: 3 }, { type: 'lamppost', x: 3, y: 8 }, { type: 'lamppost', x: 11, y: 9 },
       { type: 'barrel', x: 1, y: 1 }, { type: 'barrel', x: 2, y: 1 }, { type: 'crate', x: 3, y: 1 }, { type: 'barrel', x: 1, y: 2 }, { type: 'plant', x: 6, y: 1 }, { type: 'plant', x: 10, y: 1 },
       { type: 'stall', x: 14, y: 1 }, { type: 'crate', x: 16, y: 1 }, { type: 'well', x: 4, y: 5 },
       { type: 'tree', x: 15, y: 7 }, { type: 'tree1', x: 13, y: 10 }, { type: 'tree1', x: 5, y: 10 }, { type: 'bush', x: 12, y: 5 }, { type: 'bush', x: 16, y: 4 }, { type: 'bush', x: 6, y: 8 }, { type: 'fence', x: 1, y: 10 }, { type: 'fence', x: 1, y: 9 },
+      { type: 'lamppost', x: 3, y: 13 }, { type: 'tree', x: 5, y: 13 }, { type: 'bush', x: 12, y: 13 }, { type: 'lamppost', x: 19, y: 3 },   // 마당 바깥
     ],
-    lanterns: [{ x: 6, y: 0 }, { x: 9, y: 0 }, { x: 0, y: 5 }, { x: 0, y: 9 }, { x: 15, y: 0 }],
+    lanterns: [{ x: 6, y: 0 }, { x: 8, y: 0 }, { x: 0, y: 5 }, { x: 0, y: 9 }, { x: 16, y: 0 }],
     puddles: [[6.2, 3.4], [10.5, 4.6], [3.6, 3.2], [8.6, 7.4], [13.3, 2.6]],
     // 골목 주민 (게임과 같은 주민 도트 · 8프레임 걷기): 상인은 노점 앞을 오가고, 젊은 여성은 우산을 쓰고 골목을 지나고, 노인은 우물 옆을 천천히 걷는다
     // 왕복 경로는 처음 자리로 돌아와 끝나므로 끊김 없이 되풀이된다 · pause = 끝에서 잠깐 서 있는 시간(초)
@@ -34,17 +35,22 @@
     ],
   };
   // 마당 뒤의 건물들 (골목과 같은 쿼터뷰). r: 바닥 [u0, v0, u1, v1] · e: 처마 높이 · k: 지붕 높이 · a: 용마루 방향 · c: 지붕색 · g: 한 건물 묶음(식당)
+  // n: 마당에 붙은 건물(벽 타일 위에 겹침). 지붕은 32×반폭보다 가팔라서 뒤로 넘어가는 면이 보이지 않고, 건물끼리 붙어 있어 지붕 사이에 빈 곳이 없다
   const TOWN = [
-    { r: [3, -19, 12, 1], e: 84, k: 88, a: 'v', c: 0, g: 1 },      // 식당 본관: 문 위에 큰 박공, 뒤로 길게
-    { r: [1, -6, 18, 1], e: 84, k: 60, a: 'u', c: 0, g: 1 },       // 식당 날개 (본관과 지붕이 이어진다)
-    { r: [-4, -6, 1, 12], e: 84, k: 58, a: 'v', c: 0 },            // 왼쪽 옆집
-    { r: [14.5, -14, 20, -8.5], e: 74, k: 50, a: 'u', c: 1 }, { r: [21.5, -14, 27, -8.5], e: 84, k: 56, a: 'v', c: 3 }, { r: [14.5, -19, 20, -15.5], e: 80, k: 44, a: 'u', c: 2 }, { r: [21.5, -19, 28, -15.5], e: 76, k: 44, a: 'u', c: 1 },
-    { r: [20, -6, 25.5, 1], e: 78, k: 56, a: 'v', c: 2 }, { r: [27, -6, 32, 1], e: 84, k: 50, a: 'u', c: 1 },
-    { r: [-4, -14, 1.5, -8.5], e: 72, k: 52, a: 'u', c: 2 }, { r: [-4, -19, 1.5, -15.5], e: 80, k: 44, a: 'u', c: 1 },
-    { r: [-12, -12, -6.5, -5], e: 78, k: 58, a: 'v', c: 3 }, { r: [-12, -3, -6.5, 4], e: 72, k: 52, a: 'v', c: 1 }, { r: [-12, 5.5, -6.5, 10], e: 82, k: 54, a: 'u', c: 3 }, { r: [-12, 11.5, -6.5, 18], e: 70, k: 50, a: 'v', c: 2 },
-    { r: [-4, 14, 1, 20], e: 78, k: 54, a: 'v', c: 2 }, { r: [-4, 21.5, 1, 28], e: 80, k: 50, a: 'v', c: 1 },
+    { r: [4, -23, 11, 1], e: 84, k: 114, a: 'v', c: 0, g: 1, n: 1 },     // 식당 본관: 문 위에 큰 박공, 뒤로 길게
+    { r: [1, -5, 18, 1], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 },       // 식당 앞채
+    { r: [-4, -23, 1, 12], e: 84, k: 82, a: 'v', c: 0, n: 1 },           // 왼쪽 옆집
+    { r: [1, -11, 18, -5], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 }, { r: [1, -17, 18, -11], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 }, { r: [1, -23, 18, -17], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 },   // 식당 뒤채 셋
+    { r: [18, -5, 23.5, 1], e: 90, k: 90, a: 'v', c: 1, n: 1 }, { r: [23.5, -5, 30, 1], e: 84, k: 98, a: 'u', c: 2, n: 1 }, { r: [30, -5, 36, 1], e: 88, k: 98, a: 'v', c: 3, n: 1 },   // 오른쪽으로 이어지는 거리
+    { r: [-4, 12, 1, 19], e: 90, k: 82, a: 'v', c: 1, n: 1 }, { r: [-4, 19, 1, 31], e: 84, k: 82, a: 'v', c: 2, n: 1 },                                                              // 왼쪽 앞으로 이어지는 거리
+    { r: [18, -11, 26, -5], e: 100, k: 98, a: 'u', c: 2 }, { r: [26, -11, 36, -5], e: 84, k: 98, a: 'u', c: 1 }, { r: [18, -17, 28, -11], e: 88, k: 98, a: 'u', c: 3 }, { r: [28, -17, 36, -11], e: 100, k: 98, a: 'u', c: 2 }, { r: [18, -23, 36, -17], e: 96, k: 98, a: 'u', c: 1 },
+    { r: [-9, -23, -4, -4], e: 100, k: 82, a: 'v', c: 3 }, { r: [-9, -4, -4, 5], e: 88, k: 82, a: 'v', c: 1 }, { r: [-9, 5, -4, 14], e: 100, k: 82, a: 'v', c: 2 }, { r: [-9, 14, -4, 31], e: 86, k: 82, a: 'v', c: 3 },
+    { r: [-14, -23, -9, 0], e: 90, k: 82, a: 'v', c: 2 }, { r: [-14, 0, -9, 9], e: 104, k: 82, a: 'v', c: 3 }, { r: [-14, 9, -9, 31], e: 90, k: 82, a: 'v', c: 1 }, { r: [-20, -23, -14, 31], e: 92, k: 98, a: 'v', c: 2 },
   ];
-  const CHIMNEYS = [[9, -3.4, 9.75, -2.65, 186], [9, -10, 9.75, -9.25, 186], [15, -2.8, 15.5, -2.3, 162], [-1.8, 4, -1.3, 4.5, 160], [-1.8, 9, -1.3, 9.5, 160], [17, -11.5, 17.5, -11, 140], [-10, 0, -9.5, 0.5, 140]];   // 바닥 [u0, v0, u1, v1] · 꼭대기 높이
+  // 굴뚝. 바닥 [u0, v0, u1, v1] · 꼭대기 높이 (앞의 7개는 마당에 붙은 건물 위)
+  const CHIMNEYS = [[12, -2.375, 12.75, -1.625, 222], [15.75, -2.25, 16.25, -1.75, 204], [-1.75, 4, -1.25, 4.5, 188], [-1.75, 9, -1.25, 9.5, 188], [3, -8.25, 3.5, -7.75, 204], [14, -8.25, 14.5, -7.75, 204], [20.5, -3, 21, -2.5, 202], [-6.75, 0, -6.25, 0.5, 192], [-6.75, 8, -6.25, 8.5, 204], [21, -8.25, 21.5, -7.75, 220]];
+  // 마당 바깥 바닥: 앞마당 잔디가 조금 더 이어지다가 돌길이 화면 끝까지 간다
+  const outGrass = (x, y) => (y < 12 ? (x === 18 && y >= 4) || (x === 19 && y >= 6) : (y === 12 && ((x > 2 && x < 7) || (x > 10 && x < 20))) || (y === 13 && ((x > 3 && x < 6) || (x > 11 && x < 19))));
   const ROOFS = [['#16203a', '#1e2c4e', '#283a62', '#34497a'], ['#2a1a1e', '#3c252a', '#4c3036', '#5e3c42'], ['#1a2a2e', '#243a3e', '#2e4a4e', '#3a5c5e'], ['#241e30', '#322a42', '#403654', '#504468']];
   const LIGHTS = { lamppost: [{ dx: 0, dy: -70, r: 80, kind: 'lantern' }] };
 
@@ -109,8 +115,9 @@
         CHIMNEYS.forEach((c, i) => fill(c, 100 + i, () => c[4]));
         const cell = (u, v) => Math.floor((v - V0) * N) * GW + Math.floor((u - U0) * N);
         const hAt = (u, v) => { const i = id[cell(u, v)]; return i < 0 ? 0 : i >= 100 ? CHIMNEYS[i - 100][4] : roofH(TOWN[i], u, v); };
-        const back = P.make(W, H), eaves = P.make(W, H), lit = P.make(W, H), ids = new Int8Array(W * H).fill(-2), MAX = Math.ceil(190 / 32 * N);
-        const near = (i) => i === 0 || i === 1 || i === 2 || (i >= 100 && i <= 104), group = (i) => (i >= 0 && i < 100 && TOWN[i].g ? 90 : i), FOG = P.rgba('#0d1524');
+        const back = P.make(W, H), eaves = P.make(W, H), lit = P.make(W, H), ids = new Int8Array(W * H).fill(-2), MAX = Math.ceil(232 / 32 * N);
+        const FL = {}; for (const t of ['cobble', 'grass']) for (let q = 0; q < 4; q++) FL[t + q] = this.textures.get('floor_' + t + q).getSourceImage().getContext('2d').getImageData(0, 0, 64, 32).data;   // 마당과 같은 바닥 타일
+        const near = (i) => (i >= 100 ? i < 107 : i >= 0 && TOWN[i].n), group = (i) => (i >= 0 && i < 100 && TOWN[i].g ? 90 : i), FOG = P.rgba('#0d1524');
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           const X = (x + X0 - BB.Iso.ox) / 32, S = (y + Y0 - BB.Iso.oy) / 16, gu = (S + X) / 2, gv = (S - X) / 2;      // 이 점에 놓인 땅의 칸
           if (gu >= 1 && gu < 18 && gv >= 1 && gv < 12) continue;                                                       // 마당은 바닥 타일이 그린다
@@ -119,6 +126,13 @@
           const s = this.townPixel(x, y, gu, gv, n / N, 1 / N, hAt, (u, v) => id[cell(u, v)]);
           if (!s) continue;
           ids[y * W + x] = s.id;
+          if (s.id === -1) {                                                                                            // 땅: 마당 바닥 타일을 같은 자리 그대로 이어 찍는다
+            const tx = Math.floor(gu), ty = Math.floor(gv), q = FL[(outGrass(tx, ty) ? 'grass' : 'cobble') + ((((tx * 7 + ty * 13) % 4) + 4) % 4)], c = BB.Iso.toScreen(tx + 0.5, ty + 0.5);
+            const px = Math.max(0, Math.min(63, x + X0 - c.x + 32)), py = Math.max(0, Math.min(31, y + Y0 - c.y + 16)), o = (y * W + x) * 4;
+            let j = (py * 64 + px) * 4; if (!q[j + 3]) j = (py * 64 + (px < 32 ? px + 1 : px - 1)) * 4;
+            for (let n = 0; n < 3; n++) back.d[o + n] = q[j + n];
+            back.d[o + 3] = 255; continue;
+          }
           const own = near(s.id), c = P.rgba(s.c), far = own ? Math.max(0, Math.min(1, (-s.v - 5) / 14)) * 0.6 : 0.18 + Math.max(0, Math.min(1, (-(s.u + s.v) - 1) / 18)) * 0.6;      // 멀수록 밤안개 색
           const g = own ? eaves : back, o = (y * W + x) * 4;
           for (let q = 0; q < 3; q++) g.d[o + q] = c[q] + (FOG[q] - c[q]) * far;
@@ -142,10 +156,7 @@
     // 동네 그림의 점 하나: 땅의 칸(gu, gv)에서 카메라 쪽으로 t 만큼 올라온 곳(높이 t×32)이 처음 닿은 표면
     townPixel(x, y, gu, gv, t, step, hAt, idAt) {
       const P = BB.px, C = BB.C;
-      if (t <= 0) {                                                                                                     // 땅: 어두운 돌길
-        const a = gu * 4, b = gv * 4, n = P.hash(Math.floor(a), Math.floor(b), 5);
-        return { id: -1, u: gu, v: gv, c: a - Math.floor(a) < 0.16 || b - Math.floor(b) < 0.16 ? '#171c28' : n > 0.8 ? '#363c4a' : n > 0.4 ? '#2c313f' : '#252a37' };
-      }
+      if (t <= 0) return { id: -1 };
       let lo = t, hi = t + step;
       for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (hAt(gu + m, gv + m) >= m * 32) lo = m; else hi = m; }
       const u = gu + lo, v = gv + lo, h = lo * 32, i = idAt(u, v), n = P.hash(Math.floor(x / 3), y, 7), side = hAt(u, gv + hi) >= h;     // n: 벽 타일과 같은 가로 3픽셀 결 · side: +u 쪽(그늘진) 면
@@ -156,18 +167,19 @@
       }
       const b = TOWN[i], r = b.r, H = hAt(u, v);
       if (H - h > 1.6 || h < b.e - 1) {                                                                                 // 벽
-        if (i < 3 && h < 84 && (side ? u < 1.1 && v >= 1 || u > 17.9 && v >= 0 : u >= 0 && (v > 11.9 || v > 0.9 && v < 1.1))) return null;                               // 마당 쪽 벽은 벽 타일이 그린다
+        if (h < 84 && (side ? i === 2 : i < 2)) return null;                              // 마당 쪽 벽은 벽 타일이 그린다
         const w = side ? v - r[1] : u - r[0], len = side ? r[3] - r[1] : r[2] - r[0], wi = Math.floor(w), fw = w - wi;
         if (i === 0 && !side && h >= 84) return this.gablePixel(u, v, w - len / 2, h, H, n);
+        if (h > b.e && H - h < 5) return { id: i, u, v, c: H - h < 1.5 ? C.w0 : C.w3 };                                   // 박공 끝 나무 마감
         const pane = wi % 2 === 1 && fw > 0.3 && fw < 0.72 && ((h > b.e * 0.58 && h < b.e * 0.58 + 22) || (h > 12 && h < 34)), on = P.hash(wi, i * 7 + (side ? 1 : 0) + (h > 40 ? 50 : 0), 3) > 0.6;
         if (pane) { const bar = fw < 0.36 || fw > 0.66 || Math.abs(fw - 0.51) < 0.03; return { id: i, u, v, c: bar ? C.w1 : on ? (n > 0.8 ? C.y3 : side ? C.y1 : C.y2) : n > 0.8 ? C.t2 : C.t0, lit: on && !bar }; }
-        const beam = Math.min(fw, 1 - fw, len - w) < 0.06 || Math.abs(h - b.e * 0.45) < 1.5 || h > b.e - 3;             // 기둥은 한 칸마다, 들보 높이도 벽 타일과 같게
+        const beam = Math.min(fw, 1 - fw, len - w) < 0.06 || Math.abs(h - b.e * 0.45) < 1.5 || Math.abs(h - b.e + 1.5) < 1.5 || (h > b.e && Math.abs(w - len / 2) < 0.06);             // 기둥은 한 칸마다, 들보 높이도 벽 타일과 같게
         return { id: i, u, v, c: beam ? (side ? C.w0 : C.w1) : h < 10 ? (side ? C.s0 : n > 0.6 ? C.s2 : C.s1) : BB.plaster(n, side) };
       }
       // 지붕: 슬레이트 기와 줄. 앞을 보는 면이 밝다
       const R = ROOFS[b.c], al = b.a === 'u' ? u : v, ac = b.a === 'u' ? v : u, a0 = b.a === 'u' ? r[1] : r[0], a1 = b.a === 'u' ? r[3] : r[2], m = (a0 + a1) / 2;
       const d = ac > m ? a1 - ac : ac - a0, row = Math.floor(d * 7), k = al * 5 + (row % 2) * 0.5, tile = P.hash(Math.floor(k), row, i + 3);
-      if (i === 0 && ac > m && d > 1.7 && d < 2.6 && (v > -2 || v < -5)) {                                                                     // 본관 천창: 긴 홀을 따라 줄지어 불이 켜져 있다
+      if (i === 0 && ac > m && d > 1.7 && d < 2.6) {                                                                     // 본관 천창: 긴 홀을 따라 줄지어 불이 켜져 있다
         const q = ((-al + 40) % 3) / 3, s = (d - 1.7) / 0.9;
         if (q > 0.36 && q < 0.64) { const bar = q < 0.39 || q > 0.61 || s < 0.1 || s > 0.9 || Math.abs(q - 0.5) < 0.012; return { id: i, u, v, c: bar ? C.w1 : s > 0.5 ? C.y2 : C.y1, lit: !bar }; }
       }
@@ -191,7 +203,8 @@
         if (d > hw - 2 || y > arch - 2 || y < y0 + 1 || d < 1 || (hw > 9 && Math.abs(d - 10) < 0.6) || Math.abs(y - (y0 + y1) / 2 + 2) < 0.9) return { ...o, c: C.w1 };
         return { ...o, c: n > 0.8 ? C.y3 : y > (y0 + y1) / 2 - 2 ? C.y2 : C.y1, lit: true };
       }
-      const post = [1.5, 2.5, 3.5].some((q) => Math.abs(ax - q) < 0.06) && y < 54;                                      // 아래 벽 기둥(칸 경계) 바로 위에 세운다
+      if (ax < 0.24 && y > 66 && y < 84) { const e = ax > 0.17 || y < 68 || y > 82 || Math.abs(y - 75) < 0.9 || ax < 0.03; return { ...o, c: e ? C.w1 : y > 75 ? C.y2 : C.y1, lit: !e }; }   // 꼭대기 작은 창
+      const post = [1.5, 2.5].some((q) => Math.abs(ax - q) < 0.06) && y < 54;                                      // 아래 벽 기둥(칸 경계) 바로 위에 세운다
       if (y < 2 || Math.abs(y - 54) < 1.5 || post || (y > 54 && ax < 0.06)) return { ...o, c: C.w1 };
       return { ...o, c: BB.plaster(n, false) };
     }
@@ -249,8 +262,8 @@
       const cp = BB.Iso.toScreen(2.5, 1.6);
       this.cat = this.add.image(Math.round(cp.x + 10), Math.round(cp.y + 2), 't_cat0').setOrigin(0.5, 1).setDepth(BB.Iso.depth(2.5, 1.6) + 6);
       this.catT = 0;
-      const roof = BB.Iso.toScreen(9.37, -3.03);   // 본관 굴뚝 꼭대기
-      this.smokeAt = { x: Math.round(roof.x), y: Math.round(roof.y - 187) }; this.smokeT = 0;
+      const roof = BB.Iso.toScreen(12.37, -2);   // 본관 굴뚝 꼭대기
+      this.smokeAt = { x: Math.round(roof.x), y: Math.round(roof.y - 223) }; this.smokeT = 0;
     }
     updateLife(dt, t, anim) {
       for (const w of this.walkers) {

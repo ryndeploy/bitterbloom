@@ -255,30 +255,46 @@
     [[26, 22], [36, 26], [31, 18]].forEach(([x, y]) => { P.rect(g, x, y, 2, 2, C.r2); P.set(g, x, y, C.r3); });
     P.outline(g); return g;
   }
+  // 영업 표지판: 정문 벽과 나란히(u 방향) 선 나무 판. 앞면(+v)에 꽃 문양
   function sign(open) {
-    const g = P.make(64, 74), by = 58;
-    P.rect(g, 31, by - 40, 3, 40, (x) => (x > 32 ? C.w1 : C.w3));
-    P.rect(g, 20, by - 40, 24, 15, (x, y) => (y === by - 40 || y === by - 26 ? C.w1 : h(x, y, 1) > 0.85 ? C.w4 : C.w3));
-    P.rect(g, 22, by - 38, 20, 11, open ? C.r1 : C.n1);
-    const fc = open ? C.y2 : C.s2;
-    [[32, by - 35], [29, by - 33], [35, by - 33], [32, by - 31], [30, by - 30], [34, by - 30]].forEach(([x, y]) => P.set(g, x, y, fc));
-    P.set(g, 32, by - 33, open ? C.y3 : C.s3);
-    P.rect(g, 18, by - 2, 28, 2, C.s1);
+    const t = T(74), bloom = ['...####...', '...####...', '##.####.##', '####oo####', '####oo####', '##.####.##', '...####...', '...####...', '....mm....', '..mmmm....', '....mm....'];
+    for (const u of [0.16, 0.8]) { cube(t, u - 0.03, 0.24, u + 0.07, 0.76, 0, 4, C.w3, sh(C.w2, C.w0)); cube(t, u, 0.46, u + 0.05, 0.54, 4, 22, C.w3, sh(C.w3, C.w1)); }
+    cube(t, 0.06, 0.45, 0.96, 0.55, 20, 44, C.w4, (x, y, f, a, s) => {
+      if (f.nu > f.nv) return C.w1;
+      const px = Math.floor(a * 28.8), py = Math.floor(s * 24);
+      if (px < 2 || px > 26 || py < 2 || py > 21) return h(x, y, 1) > 0.8 ? C.w4 : C.w3;
+      const k = (bloom[py - 6] || '')[px - 9];
+      if (k === '#') return open ? C.y2 : C.s3; if (k === 'o') return open ? C.r3 : C.s1;
+      if (k === 'm') return open ? C.m2 : C.s1;
+      return open ? (py < 4 ? C.r2 : C.r1) : py < 4 ? C.n2 : C.n1;
+    });
+    cube(t, 0.02, 0.4, 1.0, 0.6, 44, 47, C.w5, sh(C.w4, C.w1));                                                          // 판 위 덮개
+    P.outline(t.g); return t.g;
+  }
+  // 등불 상자: 바닥이 마름모인 유리 상자 + 네 귀 쇠테 + 층진 지붕. (cu, cv) 가운데 칸 좌표 · z 유리 아래 높이 · r 반폭 · hg 유리 높이
+  function lampBox(t, cu, cv, z, r, hg) {
+    const c = (q, z0, z1, top, side) => cube(t, cu - q, cv - q, cu + q, cv + q, z0, z1, top, side);
+    c(r + 0.04, z - 2, z, C.k1, sh(C.k1, C.k0));
+    c(r, z, z + hg, C.k0, (x, y, f, a, s) => (a < 0.16 || a > 0.84 ? C.k0 : f.nu > f.nv ? (s < 0.3 ? C.y2 : C.y1) : s < 0.45 ? C.y3 : C.y2));
+    c(r + 0.06, z + hg, z + hg + 2, C.k2, sh(C.k1, C.k0));
+    c(r - 0.02, z + hg + 2, z + hg + 4, C.k1, sh(C.k1, C.k0));
+    c(r * 0.4, z + hg + 4, z + hg + 7, C.k1, sh(C.k1, C.k0));
+  }
+  // 벽등: 벽에서 바깥으로 뻗은 쇠팔 끝에 매달린 등불. side L = +v 를 보는 벽 · R = +u 를 보는 벽. 기준점 (24, 10) = 벽에 박힌 자리
+  function lantern(side) {
+    const g = P.make(48, 44), t = { g, ox: 24, oy: 10 }, L = side === 'L', a = 0.3, box = (n0, n1, w, z0, z1, top, s) => (L ? cube(t, -w, n0, w, n1, z0, z1, top, s) : cube(t, n0, -w, n1, w, z0, z1, top, s));
+    box(0, 0.03, 0.08, -7, 5, C.k1, sh(C.k1, C.k0));                                                                     // 벽 받침쇠
+    box(0.03, a + 0.03, 0.025, 1, 3, C.k2, sh(C.k1, C.k0));                                                              // 쇠팔
+    lampBox(t, L ? 0 : a, L ? a : 0, -17, 0.13, 11);
     P.outline(g); return g;
   }
-  function lantern() {
-    const g = P.make(16, 22);
-    P.rect(g, 7, 0, 2, 4, C.k0); P.rect(g, 4, 4, 8, 2, C.k1);
-    P.rect(g, 4, 6, 8, 11, (x, y) => (x === 4 || x === 11 ? C.k0 : y < 9 ? C.y3 : C.y2));
-    P.rect(g, 7, 6, 2, 11, C.k0); P.rect(g, 3, 17, 10, 2, C.k1);
-    P.outline(g); return g;
-  }
+  // 촛대: 팔이 u 방향으로 뻗는다 (촛불 위치는 maps.js 의 flames 와 맞춘다)
   function candelabra() {
-    const g = P.make(64, 84), cx = 32, by = 68;
-    P.ellipse(g, cx, by - 1, 7, 3, C.k0);
-    P.rect(g, cx - 1, by - 40, 3, 40, (x) => (x > cx ? C.k0 : C.k1));
-    P.rect(g, cx - 11, by - 42, 23, 2, C.k1);
-    for (const dx of [-10, 0, 10]) { P.rect(g, cx + dx - 2, by - 44 - (dx ? 0 : 4), 4, 2, C.k2); P.rect(g, cx + dx - 1, by - 51 - (dx ? 0 : 4), 3, 7, (x) => (x > cx + dx ? C.c0 : C.c1)); }
+    const t = T(84), g = t.g;
+    cube(t, 0.36, 0.36, 0.64, 0.64, 0, 3, C.k1, sh(C.k1, C.k0)); cube(t, 0.43, 0.43, 0.57, 0.57, 3, 6, C.k1, sh(C.k1, C.k0));
+    cube(t, 0.47, 0.47, 0.53, 0.53, 6, 44, C.k1, sh(C.k1, C.k0));
+    cube(t, 0.17, 0.47, 0.83, 0.53, 40, 42, C.k2, sh(C.k1, C.k0));
+    for (const [du, z] of [[-0.3, 42], [0, 46], [0.3, 42]]) { const c = (r, a, b, top, s) => cube(t, 0.5 + du - r, 0.5 - r, 0.5 + du + r, 0.5 + r, a, b, top, s); c(0.07, z, z + 2, C.k2, sh(C.k2, C.k1)); c(0.035, z + 2, z + 9, C.c2, sh(C.c1, C.c0)); }
     P.outline(g); return g;
   }
   function bloomvase() {
@@ -414,14 +430,12 @@
     for (const b of T.front) if (R() > 0.35) { const x = cx + b[0] + Math.round((R() - 0.5) * b[2]), y = by + b[1] + Math.round(R() * b[3] * 0.6); P.rect(g, x, y, 2, 2, C.r2); P.set(g, x, y, C.r3); }   // 붉은 열매
     P.outline(g); return g;
   }
+  // 가로등: 돌 받침 + 쇠기둥 + 네모 등불 (바닥 칸과 같은 방향)
   function lamppost() {
-    const g = P.make(32, 100), cx = 16, by = 92;
-    P.rect(g, cx - 4, by - 4, 8, 4, C.k0);
-    P.rect(g, cx - 1, by - 56, 3, 52, (x) => (x > cx ? C.o : C.k1));
-    P.rect(g, cx - 6, by - 58, 13, 2, C.k1);
-    P.rect(g, cx - 5, by - 72, 11, 13, (x, y) => (x === cx - 5 || x === cx + 5 ? C.k0 : y < by - 68 ? C.y3 : C.y2));
-    P.rect(g, cx - 1, by - 72, 3, 13, C.k0); P.rect(g, cx - 7, by - 75, 15, 3, C.k1); P.rect(g, cx - 2, by - 78, 5, 3, C.k0);
-    P.outline(g); return g;
+    const t = { g: P.make(32, 100), ox: 16, oy: 76 }, c = (r, z0, z1, top, side) => cube(t, 0.5 - r, 0.5 - r, 0.5 + r, 0.5 + r, z0, z1, top, side);
+    c(0.18, 0, 5, C.s3, sh(C.s2, C.s0)); c(0.1, 5, 11, C.k1, sh(C.k1, C.k0)); c(0.035, 11, 57, C.k1, sh(C.k1, C.o)); c(0.07, 40, 42, C.k2, sh(C.k1, C.k0));
+    lampBox(t, 0.5, 0.5, 59, 0.15, 13);
+    P.outline(t.g); return t.g;
   }
   function fence() {
     const t = T(56);
@@ -880,11 +894,12 @@
     P.rect(t.g, b2[0] - 1, b2[1] - 4, 2, 4, C.bl2); P.rect(t.g, b2[0] + 3, b2[1] - 3, 3, 3, C.c2);
     P.outline(t.g); return t.g;
   }
-  // 노란 '청소 중' 표지판 (A자 접이식)
+  // 노란 '청소 중' 표지판 (A자 접이식): 앞판은 +v 쪽으로 기울고 뒷다리가 오른쪽 뒤로 보인다
   function wetsign() {
-    const g = P.make(24, 30);
-    P.poly(g, [[12, 2], [20, 27], [4, 27]], (x, y) => (y > 24 ? C.y0 : x < 9 ? C.y3 : C.y2));
-    P.rect(g, 9, 12, 6, 6, C.y3); P.rect(g, 11, 13, 2, 3, C.o); P.set(g, 11, 16, C.o); P.set(g, 12, 16, C.o);   // 느낌표
+    const g = P.make(32, 34);
+    P.poly(g, [[17, 4], [23, 7], [29, 23], [23, 20]], C.y0);                                                             // 뒤판 안쪽
+    P.poly(g, [[11, 4], [22, 9.5], [16, 30], [3, 23.5]], (x, y) => (x < 9 && y < 22 ? C.y3 : y > 22 + (x - 3) * 0.5 ? C.y1 : C.y2));
+    P.rect(g, 12, 11, 3, 8, C.o); P.rect(g, 11, 21, 3, 3, C.o);                                                          // 느낌표
     P.outline(g); return g;
   }
   // 더러워진 바닥: 물웅덩이 + 휴지 조각
@@ -897,10 +912,10 @@
   }
   // 고장 표지: 빨간 X 가 있는 노란 판
   function wcbroken() {
-    const g = P.make(18, 16);
-    P.rect(g, 1, 1, 16, 12, C.y2); P.rect(g, 1, 12, 16, 1, C.y0);
-    for (let i = 0; i < 8; i++) { P.set(g, 5 + i, 3 + i, C.r2); P.set(g, 6 + i, 3 + i, C.r2); P.set(g, 12 - i, 3 + i, C.r2); P.set(g, 13 - i, 3 + i, C.r2); }
-    P.rect(g, 8, 13, 2, 3, C.k1);
+    const g = P.make(18, 26), at = (x, y, w, q, c) => P.rect(g, x, y, w, q, (px, py) => c), sk = (x) => Math.floor(x / 2);   // 화장실 칸과 나란하게 비스듬히
+    for (let x = 1; x < 17; x++) { at(x, 1 + sk(x), 1, 12, C.y2); at(x, 12 + sk(x), 1, 1, C.y0); }
+    for (let i = 0; i < 8; i++) for (const x of [5 + i, 6 + i]) { at(x, 3 + i + sk(x), 1, 1, C.r2); at(18 - x, 3 + i + sk(18 - x), 1, 1, C.r2); }
+    at(8, 17, 2, 6, C.k1);
     P.outline(g); return g;
   }
 
@@ -933,7 +948,7 @@
     for (let f = 0; f < 3; f++) { reg('rdoorm' + f, rdoor(f, 'm')); reg('rdoorw' + f, rdoor(f, 'w')); }
     P.register(scene, 'wetsign', wetsign(), 'placeholder-prop'); P.register(scene, 'wcmess', wcmess(), 'placeholder-prop'); P.register(scene, 'wcbroken', wcbroken(), 'placeholder-prop');
     reg('sideboard', sideboard()); reg('bigplant', bigplant(), 92 / 112); reg('sacks', sacks(), 40 / 56); reg('vegcrate', vegcrate());
-    P.register(scene, 'lantern', lantern(), 'placeholder-prop');
+    for (const q of ['L', 'R']) { P.register(scene, 'lantern_' + q, lantern(q), 'placeholder-prop'); BB.TexOrigin['lantern_' + q] = [0.5, 10 / 44]; }
     P.register(scene, 'pot_ov', potOverlay(), 'placeholder-prop');
     P.register(scene, 'pan_ov', panOverlay(), 'placeholder-prop');
   };

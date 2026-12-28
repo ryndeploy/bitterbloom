@@ -141,8 +141,8 @@
       }
       for (const l of map.lanterns || []) {
         const face = this.faceOf(l.x, l.y), p = this.wallFacePos(l.x, l.y, face, 52);
-        this.add.image(p.x, p.y, 'lantern').setOrigin(0.5, 0.2).setDepth(BB.Iso.depth(l.x + 1, l.y + 1));
-        this.addLight({ x: p.x, y: p.y + 10, r: 56, kind: 'lantern' }, this.handles.base);
+        this.add.image(p.x, p.y, 'lantern_' + face).setOrigin(...BB.TexOrigin['lantern_' + face]).setDepth(BB.Iso.depth(l.x + 1, l.y + 1));
+        this.addLight({ x: p.x + (face === 'L' ? -10 : 10), y: p.y + 16, r: 56, kind: 'lantern' }, this.handles.base);
       }
     }
     wallFacePos(x, y, face, up) {
