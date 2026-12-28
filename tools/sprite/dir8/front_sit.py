@@ -8,6 +8,7 @@ W, H, EXT = 48, 72, 0      # EXT: 종아리를 늘이는 줄 수. 늘이면 다�
 LONG = {
     'customer/cust_courier': [(6, 18, 56), (19, 30, 57)],
     'customer/cust_smith': [(6, 18, 56), (19, 34, 57)],
+    'customer/cust_guard': [(5, 17, 56), (19, 31, 58)],
     'npc/npc_woman': [(6, 27, 59)],
     'player/hero0': [(2, 13, 55), (14, 23, 58)], 'player/hero1': [(2, 13, 55), (14, 23, 58)], 'player/hero2': [(2, 13, 55), (14, 23, 58)],
 }

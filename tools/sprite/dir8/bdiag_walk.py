@@ -235,6 +235,11 @@ SMITH_L = {46: (7, 15), 47: (7, 14), 48: (6, 13), 49: (6, 13), 50: (7, 13), 51: 
 SMITH_R = {42: (40, 32), 43: (40, 32), 44: (39, 33), 45: (39, 33), 46: (39, 34), 47: (39, 34), 48: (39, 34), 49: (39, 35), 50: (38, 35)}
 
 
+# 야간 경비병: 긴소매라 팔꿈치 아래 소매와 손을 함께 흔든다
+GUARD_L = {**{y: (12, 19) for y in range(42, 47)}, 47: (13, 18), 48: (13, 17), 49: (13, 17), 50: (14, 17), 51: (14, 16)}
+GUARD_R = {42: (38, 33), 43: (38, 33), 44: (38, 33), 45: (38, 34), 46: (37, 34), 47: (36, 34)}
+
+
 def courier_frames(still, L=COURIER_L, R=COURIER_R, hip=55, split=26, out_max=2):    # out_max: 왼손이 몸 바깥으로 나가는 최대 거리
     s = still.load(); E = (24, 18, 30, 255); base = still.copy(); b = base.load()
     for rows in (L, R):
@@ -268,6 +273,7 @@ def lone(p):
 
 CHARS['cust_courier'] = dict(dest='customer', make=courier_frames)
 CHARS['cust_smith'] = dict(dest='customer', make=lambda s: courier_frames(s, SMITH_L, SMITH_R, 53, 24, 1))
+CHARS['cust_guard'] = dict(dest='customer', make=lambda s: courier_frames(s, GUARD_L, GUARD_R, 55, 26, 1))
 CHARS['npc_elder'] = dict(dest='npc', make=elder_frames)
 CHARS['npc_woman'] = dict(dest='npc', make=woman_frames)
 

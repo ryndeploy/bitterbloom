@@ -9,7 +9,8 @@ SHEETS=[('hero0','player/hero0'),('hero1','player/hero1'),('hero2','player/hero2
         ('staff_navy_walk','staff/staff_navy_walk'),('staff_brown_walk','staff/staff_brown_walk'),
         ('npc_merchant_walk','npc/npc_merchant_walk'),('npc_woman_walk','npc/npc_woman_walk'),('npc_elder_walk','npc/npc_elder_walk'),
         ('cust_courier','customer/cust_courier'),('cust_courier_walk','customer/cust_courier_walk'),
-        ('cust_smith','customer/cust_smith'),('cust_smith_walk','customer/cust_smith_walk')]
+        ('cust_smith','customer/cust_smith'),('cust_smith_walk','customer/cust_smith_walk'),
+        ('cust_guard','customer/cust_guard'),('cust_guard_walk','customer/cust_guard_walk')]
 # 뒤 대각선 정지 원화(96×72: 뒤 왼쪽 · 뒤 오른쪽) — 승인된 캐릭터만 파일이 있음
 for k,p in list(SHEETS):
     if not k.endswith('_walk') and os.path.exists(os.path.join(R,'assets/sprites/'+p+'_bdiag.png')):

@@ -1,0 +1,11 @@
+Image 1 is the finished pixel-art sprite of one game character: a sleepy, kind night watchman with a round grey steel kettle helmet with a narrow brim, short ash-brown hair showing under it, a neat brown moustache, a mustard-yellow scarf, a slate-blue quilted coat with vertical stitching reaching mid-thigh, a brown leather belt with a grey buckle, one small brass key hanging from the belt at his left hip, dark grey trousers and tall brown boots, empty hands. Each sprite pixel is drawn as a 10x10 block.
+Image 2 shows a DIFFERENT character of the same game. Use image 2 ONLY for the direction and the pose, never for face, hair, clothes or colours.
+Image 3 is the same character as image 1 seen from behind: copy the back of the helmet, hair, scarf, coat and belt from it.
+
+Draw the SAME character as image 1, alone, in this new view: BACK-LEFT three-quarter rear view, standing still: the whole body (head, shoulders, hips and both legs) is turned away toward the upper-left of the screen. Mostly the back is visible, plus a thin sliver of the left cheek edge; no eyes, no face. Heels toward the viewer. From behind: the back of the round steel helmet with its brim, short ash-brown hair and both ears under it, the mustard-yellow scarf wrapped around the neck, the slate-blue quilted coat with vertical stitching, the plain brown belt around the waist, dark grey trousers and tall brown boots. No buckle, no key, no weapon on the back.
+
+- It must be recognisably the same person: identical helmet shape and size, hair colour, moustache, clothes, colours and boots as image 1.
+- Identical head size and body width as image 1, and the same scale: each sprite pixel stays one 10x10 block, about 66 blocks tall.
+- Same pixel-art style: flat colours taken from image 1, closed 1-pixel dark outline around the whole figure, a dark chin line between face and neck, light from the upper left.
+- Centred, full body with margin on every side, plain flat white background.
+- Hard square pixels, no anti-aliasing, no blur, no gradients, no text, no labels, no shadow on the ground.

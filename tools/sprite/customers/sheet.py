@@ -1,4 +1,4 @@
-# 식당 손님: 확정된 방향별 그림(customers/{이름}_*.png) → 게임 시트. 이름: courier 배달꾼 · smith 대장장이
+# 식당 손님: 확정된 방향별 그림(customers/{이름}_*.png) → 게임 시트. 이름: courier 배달꾼 · smith 대장장이 · guard 야간 경비병
 #   assets/sprites/customer/cust_{이름}.png (31칸 × 4방향) · cust_{이름}_bdiag.png (뒤 왼쪽·뒤 오른쪽)
 # 걷기는 이 시트로 만든다 (저장소 루트에서 차례로):
 #   python tools/sprite/customers/sheet.py 이름
@@ -13,7 +13,8 @@ from PIL import Image
 NAME = sys.argv[1]; D = f'tools/sprite/customers/{NAME}_'; OUT = f'assets/sprites/customer/cust_{NAME}'
 # breath: 숨쉬기 때 빼는 줄 (앞, 앞 왼쪽, 뒤, 앉기, 앉은 뒤) · tray: 쟁반을 옮기는 거리와 쟁반 위에 다시 그릴 손 (앞, 앞 왼쪽)
 CFG = {'courier': dict(breath=(54, 53, 54, 45, 59), tray=((0, 3, [(9, 46, 14, 51), (32, 46, 37, 51)]), (2, 2, [(29, 45, 36, 51)]))),
-       'smith': dict(breath=(55, 55, 55, 45, 57), tray=((0, 3, [(7, 45, 14, 52), (33, 45, 40, 52)]), (2, 2, [(29, 45, 37, 52)])))}
+       'smith': dict(breath=(55, 55, 55, 45, 57), tray=((0, 3, [(7, 45, 14, 52), (33, 45, 40, 52)]), (2, 2, [(29, 45, 37, 52)]))),
+       'guard': dict(breath=(54, 54, 54, 45, 58), tray=((0, 3, [(9, 46, 14, 52), (33, 46, 38, 52)]), (2, 2, [(31, 47, 38, 53)])))}
 B, T = CFG[NAME]['breath'], CFG[NAME]['tray']
 E = (24, 18, 30, 255); FW, FH = 48, 72
 v = {n: Image.open(f'{D}{n}.png').convert('RGBA') for n in ('front', 'left', 'back', 'bdiag', 'sit', 'sitback')}
