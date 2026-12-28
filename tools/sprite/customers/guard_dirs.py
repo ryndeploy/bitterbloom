@@ -60,6 +60,23 @@ def shade(p, y0, y1):
     for x, y in [(x, y) for y in range(y0, y1 + 1) for x in range(15, 34) if p[x, y] == E and p[x, y - 1] == E and p[x, y + 1] != E]: p[x, y] = (*H[2], 255)
 
 
+def belt(p, box):
+    # 뒷모습 허리띠: 위아래 검은 줄을 허리띠의 윗단·아랫단으로 바꿔 정면처럼 넉 줄 두께로, 팔 끝까지 잇는다
+    x0, y0, x1, y1 = box; leather = lambda x, y: p[x, y][:3] in L
+    up = [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if p[x, y] == E and any(leather(x + i, y + 1) for i in (0, 1, -1))]
+    dn = [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if p[x, y] == E and any(leather(x + i, y - 1) for i in (0, 1, -1))]
+    for x, y in up: p[x, y] = (*L[1 if x < x1 - 4 else 2], 255)
+    for x, y in dn: p[x, y] = (*L[2 if x < x1 - 4 else 3], 255)
+
+
+def rows(p, x0, y0, *lines):
+    # 칸을 글자로 그린다: k 살 · l 가죽 · p 바지 · b 외투 뒤에 번호, ## 외곽선, .. 빈칸, -- 그대로
+    pal = {'k': K, 'l': L, 'p': P, 'b': B, 'm': M}
+    for j, ln in enumerate(lines):
+        for i, c in enumerate(ln.split()):
+            if c != '--': p[x0 + i, y0 + j] = E if c == '##' else (0, 0, 0, 0) if c == '..' else (*pal[c[0]][int(c[1])], 255)
+
+
 def key(p, x, y):
     # 앞 왼쪽 그림과 같은 놋쇠 열쇠 (x: 고리 왼쪽, y: 고리 위)
     for j, r in enumerate(('YYy', 'Y.y', 'YYy', '.Y.', '.Yy', '.Y.', '.Yy')):
@@ -91,6 +108,11 @@ def back(o, p):
     for y in range(59, 67):                                                # 신발: 앞코의 밝은 칸 대신 뒤꿈치
         for x in range(48):
             if p[x, y][:3] == L[0]: p[x, y] = (*L[1], 255)
+    for y in range(37, 53):                                                # 팔과 등 사이 검은 줄은 한 칸만
+        for x in range(15, 33):
+            if p[x, y] == E: p[x, y] = (*(L[2] if 41 <= y <= 44 else B[3] if x < 24 else B[4]), 255)
+    for x in range(15, 33):                                                # 허리띠: 정면과 같은 41~44줄
+        for y, c in zip(range(41, 45), (1, 0, 1, 2)): p[x, y] = (*L[min(3, c + (x in (15, 16)) + (x > 27) + (x > 31))], 255)
 
 
 def bdiag(o, p):
@@ -99,15 +121,29 @@ def bdiag(o, p):
     for y in range(50, 68):                                                # 두 다리 사이에 남은 흰 칸
         for x in range(48):
             if p[x, y][:3] == WHITE: p[x, y] = (0, 0, 0, 0)
+    swap(p, (20, 41, 32, 46), Y + K + H, L); belt(p, (20, 40, 32, 46)); p[19, 46] = E
+    rows(p, 13, 47, '## ## ## ## ## ##', '## k0 k1 k2 ##', '## k0 k0 k2 ##', '## k1 k0 k3 ##', '.. ## k2 k3 ##', '.. .. ## ##')      # 가까운 손
+    rows(p, 34, 46, '## ## ## ##', '## k0 k1 ##', '## k1 k3 ##', '-- ## ##')                                               # 몸 너머 손
+    rows(p, 17, 57, '## p1 p0 p0 p0 p0 p1 p2 ## ## ## p1 p0 p0 p1 p2 ## ..',                                               # 바지 끝과 장화 목
+         '## p1 p0 p0 p0 p1 p2 p2 ## ## p2 p1 p0 p0 p1 p2 ## ..', '## l1 l0 l0 l0 l1 l1 l2 ## ## l2 l1 l0 l0 l1 l2 ## ..',
+         '## l2 l1 l1 l1 l1 l2 l3 ## ## l3 l2 l1 l1 l2 l3 ## ..')
 
 
 def sit(o, p):
     # 앉으면 열쇠는 엉덩이 뒤로 가려진다
     swap(p, (34, 44, 44, 57), Y + K + L + H + M + [WHITE], B[2:]); swap(p, (18, 29, 39, 40), [K[3]] + L, Y); swap(p, (4, 56, 34, 67), K + Y, L)
+    f = Image.open(OUT + 'left.png').convert('RGBA').load()                # 허리띠와 버클은 앞 왼쪽 그림에서
+    for y in range(43, 47):
+        for x in range(16, 31):
+            if p[x + 4, y][:3] in L + M + H + P + S + [EDGE] and p[x + 4, y + (y < 46)][:3] not in B and f[x, y][:3] in L + M + [EDGE]: p[x + 4, y] = f[x, y]
+    for y, end in zip(range(50, 58), (42, 42, 41, 41, 40, 39, 37, 35)):    # 외투 뒷자락: 네모난 모서리를 둥글게
+        for x in range(end + 1, 48): p[x, y] = (0, 0, 0, 0)
 
 
 def sitback(o, p):
     swap(p, (11, 29, 37, 37), L + [K[3]], H); shade(p, 29, 33); swap(p, (9, 56, 38, 67), K + Y, L)
+    swap(p, (11, 60, 38, 67), P + S + H, L[1:]); swap(p, (17, 49, 31, 52), H + K + Y, L); belt(p, (17, 48, 31, 53)); p[31, 64] = (*L[2], 255)
+    for x in range(17, 32): p[x, 52] = (*L[2 if x < 27 else 3], 255)
 
 
 if __name__ == '__main__':

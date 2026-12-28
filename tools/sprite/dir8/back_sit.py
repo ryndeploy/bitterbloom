@@ -23,7 +23,7 @@ CFG = {
                                   c=((60, 100, 106), (42, 78, 85), (30, 61, 67)), e=(24, 18, 30)),
     'customer/cust_smith': dict(cut=50, hip=(15, 33), keep=[], hand=[(5, 46, 13, 54), (33, 42, 41, 52)], long=58, shin=[(9, 56, 22, 67)], to=(-8, -4), knee=(4, 47), thick=8,
                                 c=((57, 56, 63), (44, 44, 50), (36, 36, 43)), e=(24, 18, 30)),
-    'customer/cust_guard': dict(cut=51, hip=(16, 33), keep=[], hand=[(11, 47, 17, 52), (34, 46, 40, 49)], long=58, shin=[(13, 57, 25, 67)], to=(-11, -4), knee=(4, 47), thick=8,
+    'customer/cust_guard': dict(cut=51, hip=(16, 33), keep=[], hand=[(11, 47, 17, 52), (35, 46, 40, 48), (34, 49, 40, 49)], flat=True, long=58, shin=[(13, 57, 25, 67)], to=(-11, -4), knee=(4, 47), thick=8,
                                 c=((80, 78, 86), (63, 61, 69), (47, 45, 53)), e=(24, 18, 30)),
     'npc/npc_woman': dict(cut=51, hip=(16, 34), keep=[(10, 44, 19, 54)], shin=[(15, 63, 24, 67)], to=(-13, -6), long=62, skirt=(3, 11, 58), knee=(3, 48), thick=8,
                           c=((87, 92, 114), (68, 72, 89), (51, 55, 69)), e=(37, 36, 42)),
@@ -92,7 +92,7 @@ def build(name):
     # 허벅지: 무릎(왼쪽 위)에서 엉덩이(오른쪽 아래)로 2:1 기울기. 윗면은 밝게, 아래는 어둡게
     thigh = {}; kx, ky = c['knee']; hx0, hx1 = c['hip'][0] + DX, c['hip'][1] + DX; base = c['cut'] + DY
     for x in range(kx, hx0 + 5):
-        d = (x - kx) // c.get('slope', 3); r = max(0, 2 - (x - kx))
+        d = (x - kx) // c.get('slope', 3); r = max(1 if c.get('flat') and x < kx + 3 else 0, 2 - (x - kx))      # flat: 무릎 위에 한 칸만 솟는 점이 없게
         for y in range(ky + d + r, min(ky + d + c['thick'], base + 4)):
             t = y - ky - d; thigh[x, y] = hi if t <= 2 else mid if t <= c['thick'] - 3 else lo
     if 'skirt' in c:                       # 치마: 무릎에서 신발 위까지 곧게 내려온다
