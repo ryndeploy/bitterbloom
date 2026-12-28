@@ -21,7 +21,14 @@ CHARS = {'cust_courier': dict(src='tools/sprite/customers/courier_left.png',
     back='From behind: short swept-back black hair down to the nape, a strip of tanned neck, both ears, the brick-red shirt across broad shoulders, '
          'two dark brown apron straps meeting in the middle of the upper back, the brown belt tied around the waist with a small knot, '
          'the side edges of the leather apron just visible at the hips, charcoal trousers and dark grey boots. No buckle, no apron bib on the back',
-    same='hair shape and volume, hair colour, beard', copy='the back of the hair, the neck, shirt, apron straps and belt')}
+    same='hair shape and volume, hair colour, beard', copy='the back of the hair, the neck, shirt, apron straps and belt'),
+  'cust_guard': dict(src='tools/sprite/customers/guard_left.png',
+    desc='a sleepy, kind night watchman with a round grey steel kettle helmet with a narrow brim, short ash-brown hair showing under it, a neat brown moustache, '
+         'a mustard-yellow scarf, a slate-blue quilted coat with vertical stitching reaching mid-thigh, a brown leather belt with a grey buckle, '
+         'one small brass key hanging from the belt at his left hip, dark grey trousers and tall brown boots, empty hands',
+    back='From behind: the back of the round steel helmet with its brim, short ash-brown hair and both ears under it, the mustard-yellow scarf wrapped around the neck, '
+         'the slate-blue quilted coat with vertical stitching, the plain brown belt around the waist, dark grey trousers and tall brown boots. No buckle, no key, no weapon on the back',
+    same='helmet shape and size, hair colour, moustache', copy='the back of the helmet, hair, scarf, coat and belt')}
 NAVY = 'assets/sprites/staff/staff_navy'
 POSE = {   # 자세 기준: 남색 직원의 같은 방향 칸 (파일, 왼쪽 칸 x, 줄 y)
     'front': (NAVY + '.png', 0, 0), 'back': (NAVY + '.png', 0, 216), 'bdiag': (NAVY + '_bdiag.png', 0, 0),

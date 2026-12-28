@@ -1,34 +1,81 @@
-# 야간 경비병 앞 왼쪽 모습: 시안의 머리(투구~턱)는 한 줄도 빼지 않고 원래 칸 그대로, 키(64줄)는 몸에서만 줄인다
-# 사용(저장소 루트): python tools/sprite/customers/guard_left.py 시안번호(0|1) 출력.png
+# 야간 경비병 앞 왼쪽 모습 (시안 1번 = design0): 머리(투구~턱) 29줄은 원래 칸 그대로, 키(64줄)는 몸에서만 줄인다
+# 색은 그림 전체에서 한꺼번에 줄이지 않고 재료(투구·살·머리·목도리·외투·가죽·바지)마다 정한 색으로만 옮긴다 → 재료끼리 색이 섞여 생기는 점이 없다
+# 사용(저장소 루트): python tools/sprite/customers/guard_left.py 출력.png
 import sys
 import numpy as np
 from PIL import Image
 sys.path.insert(0, 'tools/sprite/customers')
 from to_sprite import cells, drop, EDGE, FOOT, TALL
 
-HEAD = {0: 29, 1: 29}            # 시안마다 머리(턱 끝까지) 줄 수
-FACE = range(17, 28)             # 이마~볼: 왼쪽 끝 칸은 외곽선 (흰자가 얼굴 끝까지 이어져 보이지 않게)
+HEAD = 29
+S = [(184, 182, 180), (138, 139, 147), (110, 113, 122), (87, 90, 100), (68, 69, 78), (50, 50, 58)]      # 투구
+K = [(250, 194, 146), (238, 178, 132), (214, 148, 98), (158, 98, 66)]                                   # 살
+H = [(134, 108, 90), (102, 80, 66), (66, 50, 42)]                                                       # 머리·눈썹·콧수염
+Y = [(226, 174, 74), (200, 142, 56), (160, 108, 46), (108, 72, 38)]                                     # 목도리
+B = [(96, 108, 142), (80, 92, 124), (64, 75, 102), (49, 57, 79), (36, 42, 58)]                          # 외투
+L = [(140, 90, 56), (108, 70, 46), (76, 52, 40), (48, 34, 32)]                                          # 허리띠·신발
+M = [(190, 182, 168), (142, 126, 110), (96, 82, 74)]                                                    # 버클·열쇠
+P = [(80, 78, 86), (63, 61, 69), (47, 45, 53)]                                                          # 바지
+WHITE = (242, 238, 232)
+
+SCARF = {28: (29, 28), 29: (27, 31), 30: (26, 32), 31: (26, 32), 32: (24, 31), 33: (16, 29), 34: (16, 28), 35: (17, 26), 36: (18, 24), 37: (19, 22)}
+
+
+def material(x, y):
+    if y <= 16 or (y == 17 and x >= 18) or (y == 18 and x >= 22) or (y == 19 and x >= 25): return S
+    if (y in SCARF and SCARF[y][0] <= x <= SCARF[y][1]) or (y in (30, 31, 32) and x <= 16): return Y
+    if y <= 31: return K + H if x < 33 else (H if y < 25 else B)
+    if (45 <= y <= 48 and x <= 13) or (49 <= y <= 52 and 32 <= x <= 37): return K
+    if 43 <= y <= 46 and 19 <= x <= 21: return M
+    if 43 <= y <= 46 and 16 <= x <= 30: return L
+    if 47 <= y <= 52 and 25 <= x <= 30: return M + B
+    if y <= 54: return B
+    return P if y <= 57 or (y <= 59 and 27 <= x <= 31) else L
+
+
+# 손으로 정한 칸 (줄: {칸: 색})
+FIX = {
+    13: {16: S[2]}, 14: {21: S[2]}, 16: {18: S[1]},
+    17: {15: K[2], 16: K[2], 17: K[2]},
+    20: {13: H[2], 14: H[2], 15: H[2], 16: H[2]}, 21: {13: EDGE, 14: K[1], 15: K[1], 16: K[1], 20: H[2], 21: H[2], 22: H[2]},
+    22: {14: K[2], 20: K[1], 21: K[1], 22: K[1], 23: H[2], 24: H[2]},
+    23: {14: K[1], 16: WHITE, 27: K[1], 28: H[0], 29: H[1], 30: H[2], 31: K[0], 32: K[0], 34: H[1]},
+    24: {14: K[1], 16: WHITE, 22: WHITE, 23: K[2], 27: H[1], 28: H[1], 29: H[2], 30: K[2], 31: K[2], 32: K[0]},
+    25: {14: K[1], 15: K[0], 16: K[2], 22: WHITE, 27: H[1], 28: H[2], 29: K[1], 30: K[2], 31: K[0], 32: K[0]},
+    26: {14: K[2], 15: K[0], 16: K[2], 19: K[0], 21: K[0], 27: K[2], 28: K[2], 29: K[0], 30: K[0], 31: K[1]},
+    27: {15: K[1], 16: H[1], 17: H[0], 18: H[0], 19: H[1], 27: K[2], 28: K[2], 29: K[2], 30: K[2]},
+    28: {15: H[1], 16: H[0], 17: H[1], 18: H[0], 19: H[1], 20: H[1], 21: H[2], 25: K[2], 26: K[2], 27: K[3], 28: K[3]},
+    29: {16: H[2], 17: K[2], 18: H[2], 19: H[2], 20: H[2], 21: H[2], 22: H[2], 25: K[2], 26: K[3]},
+    30: {15: Y[3], 16: EDGE, 17: K[1], 20: K[1], 21: K[1], 24: K[2], 25: K[3]},
+    31: {15: Y[1], 16: Y[3], 17: EDGE, 18: K[2], 22: K[2], 23: K[3], 24: EDGE, 25: EDGE},
+    32: {17: Y[3], 18: EDGE, 24: Y[3]},
+    # 허리에 찬 열쇠 하나: 둥근 고리 + 자루 + 끝의 이. 나머지 칸은 외투 줄무늬로 되돌린다
+    46: {13: EDGE, 25: L[3], 26: L[3], 27: L[2], 28: L[3], 29: L[2], 30: L[3]},
+    47: {25: B[1], 26: B[4], 27: Y[0], 28: Y[1], 29: Y[1], 30: B[4]}, 48: {25: B[1], 26: B[4], 27: Y[1], 28: B[4], 29: Y[2], 30: B[4]},
+    49: {25: B[1], 26: B[4], 27: Y[1], 28: Y[1], 29: Y[2], 30: B[4]}, 50: {25: B[1], 26: B[2], 27: B[4], 28: Y[1], 29: B[4], 30: B[3]},
+    51: {25: B[1], 26: B[2], 27: B[4], 28: Y[1], 29: Y[1], 30: B[4]}, 52: {25: B[1], 26: B[2], 27: B[4], 28: Y[1], 29: B[4], 30: B[3]},
+    53: {25: B[2], 26: B[2], 27: B[4], 28: Y[2], 29: Y[2], 30: B[4]},
+    # 뒤쪽 발 앞코: 줄을 빼면서 납작해진 것을 한 줄 높인다
+    61: {14: EDGE, 15: EDGE, 16: L[1]}, 62: {13: EDGE, 14: L[0], 15: L[0], 16: L[0], 17: L[1]},
+}
 
 
 def main():
-    i, dst = int(sys.argv[1]), sys.argv[2]; H = HEAD[i]
-    a = cells(f'tools/sprite/customers/oai/cust_guard_design{i}.png', True)
-    a = np.concatenate([a[:H], drop(a[H:], len(a) - TALL)])
-    im = Image.fromarray(a.astype('uint8'), 'RGBA'); al = im.getchannel('A')
-    q = im.convert('RGB').quantize(48, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).convert('RGBA'); q.putalpha(al)
-    p = q.load()
-    for y in range(q.height):
-        for x in range(q.width):
-            if not p[x, y][3]: p[x, y] = (0, 0, 0, 0)
-            elif sum(p[x, y][:3]) < 105: p[x, y] = EDGE + (255,)
-    # 바깥에 닿은 밝은 회색 칸은 시안의 흰 배경이 섞인 것이라 지운다 (투구는 제외)
-    air = lambda x, y: not (0 <= x < q.width and 0 <= y < q.height) or not p[x, y][3]
-    for _ in range(2):
-        gone = [(x, y) for y in range(H - 1, q.height) for x in range(q.width) if p[x, y][3] and min(p[x, y][:3]) > 95 and max(p[x, y][:3]) - min(p[x, y][:3]) < 26
-                and any(air(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
-        for x, y in gone: p[x, y] = (0, 0, 0, 0)
-    for y in FACE: p[next(x for x in range(q.width) if p[x, y][3]), y] = EDGE + (255,)
-    o = Image.new('RGBA', (48, 72)); o.paste(q, (24 - q.width // 2, FOOT + 1 - q.height)); o.save(dst); print(dst, o.getbbox())
+    dst = sys.argv[1]
+    a = cells('tools/sprite/customers/oai/cust_guard_design0.png', True)
+    a = np.concatenate([a[:HEAD], drop(a[HEAD:], len(a) - TALL)]).astype('uint8')
+    o = Image.new('RGBA', (48, 72)); o.paste(Image.fromarray(a, 'RGBA'), (24 - a.shape[1] // 2, FOOT + 1 - TALL)); p = o.load()
+    near = lambda c, pal: min(pal, key=lambda q: sum((c[i] - q[i]) ** 2 for i in range(3)))
+    for y in range(72):
+        for x in range(48):
+            c = p[x, y]
+            if x in FIX.get(y, {}): p[x, y] = FIX[y][x] + (255,)
+            elif not c[3]: p[x, y] = (0, 0, 0, 0)
+            else: p[x, y] = (EDGE if sum(c[:3]) < 105 else near(c, material(x, y))) + (255,)
+    # 바깥에 닿은 칸은 모두 외곽선
+    rim = [(x, y) for y in range(1, 71) for x in range(1, 47) if p[x, y][3] and not all(p[x + i, y + j][3] for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for x, y in rim: p[x, y] = EDGE + (255,)
+    o.save(dst); print(dst, o.getbbox(), '색', len(o.convert('RGB').getcolors()))
 
 
 if __name__ == '__main__': main()
