@@ -7,7 +7,7 @@
 #  - 손: 손 조각 1px 이동, 비켜난 자리는 이동 반대쪽 원래 픽셀로 채움 (물건을 든 손은 고정)
 #  - 무게 싣는 순간 상체 1px 내려감 → 딛고 있는 다리는 1줄 짧아짐(발은 땅에 그대로)
 #  - 마무리 정리: 원본에 없던 튀어나온 어두운 점(발 뒤 1px 등)은 지우고, 그 자리와 다리 계단 자리에서 드러난 안쪽 색은 외곽선 색으로 → 외곽선이 끊기지 않음
-#  - 주인공도 이 방식(8프레임)을 쓴다. tools/sprite/hero_rig.py(앞치마 흔들림 6프레임)는 현재 쓰지 않음
+#  - 주인공도 이 방식(8프레임)을 쓴다.
 # 사용: python3 tools/sprite/walk.py [시트...]  → assets/sprites/<dir>/<name>_walk.png  (열: walk 0-7 · run 8-15 · carrywalk 16-23)
 import os, sys, math
 from PIL import Image
