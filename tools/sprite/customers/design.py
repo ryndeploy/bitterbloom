@@ -16,6 +16,11 @@ CHARS = {
         'short swept-back black hair with no hat, thick eyebrows, a short neatly trimmed black beard along the jaw, warm tanned skin, '
         'broad shoulders and strong forearms, a brick-red shirt with sleeves rolled above the elbow, a long dark brown leather work apron '
         'with a bib and a wide belt with a small brass buckle, charcoal trousers, heavy black boots. Empty hands, no gloves, no hammer, no tools',
+    'cust_guard': 'a kind but sleepy night watchman in his mid-forties who drops in for a warm meal between patrols, in a small old European-style town: '
+        'a simple round steel kettle helmet with a narrow brim sitting above the eyebrows (both eyes fully visible), short ash-brown hair showing at the sides, '
+        'a neat brown moustache and clean-shaven chin, fair skin, a slate-blue quilted padded coat reaching mid-thigh with simple vertical stitching, '
+        'a mustard-yellow scarf around the neck, a plain brown leather belt with a small ring of keys at the hip, dark grey trousers, tall dark brown boots. '
+        'No cape, empty hands, no lantern, no weapon, no shield, no tools',
 }
 PROMPT = """The reference image shows three pixel-art characters from one game, all in the FRONT-LEFT three-quarter view. Each sprite pixel is drawn as a 6x6 block. Use them ONLY as the style and proportion reference.
 
