@@ -369,18 +369,49 @@
   }
 
   // ── 야외 ────────────────────────────────────────────────
-  function tree(seed) {
-    const g = P.make(80, 128), cx = 40, by = 112, R = P.rng(seed);
-    P.rect(g, cx - 4, by - 36, 8, 36, (x, y) => (x < cx - 1 ? C.w3 : x > cx + 2 ? C.w0 : h(x, y, 3) > 0.7 ? C.w2 : C.w1));
-    P.rect(g, cx - 7, by - 3, 14, 3, C.w1);
-    const blobs = [[0, -64, 26, 22], [-14, -52, 16, 14], [14, -50, 17, 15], [0, -82, 18, 16], [-8, -40, 12, 9], [10, -40, 12, 9]];
-    for (const [dx, dy, rx, ry] of blobs) P.ellipse(g, cx + dx, by + dy, rx, ry, (x, y) => {
-      const n = h(x, y, seed), lx = (x - cx - dx) / rx, ly = (y - by - dy) / ry;
-      if (lx + ly > 0.55) return n > 0.5 ? C.t0 : C.m0; // 남색·청록 그림자
-      if (lx + ly < -0.6 && n > 0.3) return C.m3;
-      return n > 0.85 ? C.m3 : n > 0.4 ? C.m2 : C.m1;
-    });
-    for (let i = 0; i < 6; i++) { const x = cx + (R() - 0.5) * 40, y = by - 50 - R() * 40; P.rect(g, x, y, 2, 2, C.r2); P.set(g, x, y, C.r3); }
+  // 잎 묶음: 작은 잎(3~4픽셀)을 아래 그늘 → 위 빛 순서로 겹쳐 찍는다. 가장자리가 잎 모양으로 들쭉날쭉해지고 묶음 사이에 그늘이 남는다
+  const LEAF = [[[0, 0], [1, 0], [2, 0], [1, 1]], [[1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]]];
+  function leaves(g, cx, cy, rx, ry, R, lit) {   // lit: 묶음 전체 밝기 (-1 뒤쪽 그늘 ~ 1 위쪽 빛)
+    const TONE = [C.t0, C.m0, C.m1, C.m2, C.m3], list = [];
+    P.ellipse(g, cx, cy + 1, rx - 1.5, ry - 1.5, lit < 0 ? C.t0 : C.m0);
+    for (let i = 0; i < rx * ry * 0.95; i++) {
+      const a = R() * Math.PI * 2, d = Math.sqrt(R()), dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+      list.push([dx, dy, Math.floor(R() * 4), (R() - 0.5) * 0.5]);
+    }
+    list.sort((p, q) => q[1] - p[1]);
+    for (const [dx, dy, k, j] of list) {
+      const l = -dx * 0.45 - dy * 0.95 + lit * 0.45 + j, c = TONE[l > 0.95 ? 4 : l > 0.35 ? 3 : l > -0.25 ? 2 : l > -0.8 ? 1 : 0];
+      for (const [x, y] of LEAF[k]) P.set(g, cx + dx * rx + x - 1, cy + dy * ry + y, c);
+    }
+  }
+  // 가지: 밑이 굵고 끝이 가는 꺾은선. 왼쪽은 빛, 오른쪽은 그늘
+  function limb(g, pts, w0, w1) {
+    const n = pts.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], len = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+      for (let j = 0; j <= len; j++) {
+        const q = j / len, w = Math.max(1, Math.round(w0 + (w1 - w0) * ((i + q) / n))), x = Math.round(x0 + (x1 - x0) * q - w / 2), y = Math.round(y0 + (y1 - y0) * q);
+        for (let k = 0; k < w; k++) P.set(g, x + k, y, k === 0 && w > 2 ? C.w3 : k >= w * 0.65 ? C.w0 : P.hash(x + k, Math.floor(y / 4), 3) > 0.7 ? C.w2 : C.w1);
+      }
+    }
+  }
+  function tree(kind) {
+    const g = P.make(80, 128), cx = 40, by = 112, R = P.rng(kind ? 9 : 3), at = (l) => l.map(([x, y]) => [cx + x, by + y]);
+    // [x, y, 가로, 세로, 밝기] — 뒤 묶음부터. 묶음 사이가 벌어진 곳으로 가지가 보인다
+    const T = kind ? {
+      limbs: [[[[1, -1], [0, -22], [3, -44], [1, -70]], 8, 3], [[[1, -26], [-9, -38], [-19, -46]], 4, 2], [[[2, -34], [12, -45], [21, -53]], 4, 2], [[[2, -52], [-7, -62], [-13, -70]], 3, 2]],
+      back: [[-9, -56, 11, 8, -1], [12, -66, 11, 8, -1], [1, -78, 12, 9, -1]],
+      front: [[-22, -47, 11, 7, -0.2], [23, -54, 11, 7, -0.3], [8, -51, 9, 6, -0.5], [-15, -68, 12, 8, 0.3], [16, -73, 12, 8, 0], [-4, -61, 9, 6, 0], [1, -88, 13, 9, 0.7]],
+    } : {
+      limbs: [[[[0, -1], [1, -20], [-1, -40], [2, -62]], 9, 3], [[[0, -24], [11, -36], [22, -42]], 5, 2], [[[0, -30], [-12, -41], [-22, -50]], 5, 2], [[[0, -46], [9, -58], [13, -68]], 3, 2]],
+      back: [[-11, -62, 12, 9, -1], [13, -56, 11, 8, -1], [2, -74, 13, 9, -1]],
+      front: [[24, -43, 11, 7, -0.3], [-24, -51, 12, 8, 0], [-8, -46, 9, 6, -0.5], [19, -64, 12, 8, 0], [5, -60, 10, 7, 0], [-14, -72, 13, 9, 0.5], [7, -84, 13, 9, 0.6]],
+    };
+    for (const b of T.back) leaves(g, cx + b[0], by + b[1], b[2], b[3], R, b[4]);
+    P.poly(g, at([[-9, 0], [-4, -9], [5, -9], [10, 0], [4, -2], [0, 1], [-4, -2]]), (x) => (x < cx - 3 ? C.w2 : x > cx + 3 ? C.w0 : C.w1));   // 뿌리목
+    for (const [pts, w0, w1] of T.limbs) limb(g, at(pts), w0, w1);
+    for (const b of T.front) leaves(g, cx + b[0], by + b[1], b[2], b[3], R, b[4]);
+    for (const b of T.front) if (R() > 0.35) { const x = cx + b[0] + Math.round((R() - 0.5) * b[2]), y = by + b[1] + Math.round(R() * b[3] * 0.6); P.rect(g, x, y, 2, 2, C.r2); P.set(g, x, y, C.r3); }   // 붉은 열매
     P.outline(g); return g;
   }
   function lamppost() {
@@ -400,8 +431,8 @@
     P.outline(t.g); return t.g;
   }
   function bush() {
-    const g = P.make(64, 52), cx = 32, by = 38;
-    for (const [dx, dy, r] of [[-8, -6, 9], [7, -7, 10], [0, -12, 9]]) P.ellipse(g, cx + dx, by + dy, r, r * 0.8, (x, y) => { const n = h(x, y, 8); return y > by + dy + 2 ? C.t0 : n > 0.8 ? C.m3 : n > 0.3 ? C.m2 : C.m1; });
+    const g = P.make(64, 52), cx = 32, by = 38, R = P.rng(8);
+    for (const b of [[1, -12, 9, 6, -0.8], [-9, -6, 9, 6, 0], [9, -6, 10, 6, -0.3], [-3, -13, 8, 6, 0.6], [2, -4, 8, 5, 0.1]]) leaves(g, cx + b[0], by + b[1], b[2], b[3], R, b[4]);
     P.outline(g); return g;
   }
   function stall() { // 2×1 (u 방향) 시장 노점
@@ -887,7 +918,7 @@
     reg('sign_open', sign(true), 58 / 74); reg('sign_closed', sign(false), 58 / 74);
     reg('candelabra', candelabra(), 68 / 84); reg('bloomvase', bloomvase(), 64 / 80); reg('statue', statue(), 80 / 96);
     reg('bed', bed(), 60 / 84); reg('wardrobe', wardrobe()); reg('desk', desk()); reg('chest', chest()); reg('armchair', armchair()); reg('fireplace', fireplace());
-    reg('tree0', tree(3), 112 / 128); reg('tree1', tree(9), 112 / 128); reg('lamppost', lamppost(), 92 / 100);
+    reg('tree0', tree(0), 112 / 128); reg('tree1', tree(1), 112 / 128); reg('lamppost', lamppost(), 92 / 100);
     reg('fence', fence()); reg('bush', bush(), 38 / 52); reg('stall', stall(), 86 / 110); reg('well', well(), 58 / 80);
     for (let f = 0; f < 3; f++) { reg('kdoor' + f, kdoor(f)); reg('kdoorh' + f, kdoor(f, true)); }
     reg('rtable', rtable()); reg('ltable', ltable());

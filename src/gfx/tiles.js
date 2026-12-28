@@ -279,6 +279,8 @@
     if (sy > band) return dark ? C.bl0 : n > 0.85 ? C.bl2 : C.bl1;
     return dark ? (n > 0.85 ? C.c1 : C.c0) : n > 0.85 ? C.c2 : C.c1;
   }
+  // 회벽 색 (n: 가로 3픽셀 결 무늬값). 외벽 타일과 타이틀 배경 건물이 같이 쓴다
+  BB.plaster = (n, dark) => (dark ? (n > 0.8 ? C.c0 : '#8a7a5c') : n > 0.85 ? C.c1 : n < 0.06 ? C.m1 : C.c0);
   function facadeCol(x, y, t, sy, h, dark, n, seed) {
     if (sy < 16) { // 지붕 처마 (슬레이트)
       const row = Math.floor(sy / 4), k = (t * 8 + (row % 2) * 0.5) % 1;
@@ -289,7 +291,7 @@
     if (sy > h - 10) return dark ? C.s0 : n > 0.6 ? C.s2 : C.s1; // 돌 기단
     const beam = Math.abs(t - 0.02) < 0.04 || Math.abs(t - 0.98) < 0.04 || Math.abs(sy - h * 0.55) < 1.5;
     if (beam) return dark ? C.w0 : C.w1;
-    return dark ? (n > 0.8 ? C.c0 : '#8a7a5c') : n > 0.85 ? C.c1 : n < 0.06 ? C.m1 : C.c0;
+    return BB.plaster(n, dark);
   }
 
 

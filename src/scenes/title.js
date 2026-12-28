@@ -148,7 +148,7 @@
       }
       let lo = t, hi = t + step;
       for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (hAt(gu + m, gv + m) >= m * 32) lo = m; else hi = m; }
-      const u = gu + lo, v = gv + lo, h = lo * 32, i = idAt(u, v), n = P.hash(x, y, 7), side = idAt(gu + hi, v) !== i;     // side: +u 쪽(그늘진) 면
+      const u = gu + lo, v = gv + lo, h = lo * 32, i = idAt(u, v), n = P.hash(Math.floor(x / 3), y, 7), side = hAt(u, gv + hi) >= h;     // n: 벽 타일과 같은 가로 3픽셀 결 · side: +u 쪽(그늘진) 면
       if (i < 0) return null;
       if (i >= 100) {
         const c = CHIMNEYS[i - 100], brick = Math.floor(h / 4) + Math.floor((side ? v : u) * 8);
@@ -160,9 +160,9 @@
         const w = side ? v - r[1] : u - r[0], len = side ? r[3] - r[1] : r[2] - r[0], wi = Math.floor(w), fw = w - wi;
         if (i === 0 && !side && h >= 84) return this.gablePixel(u, v, w - len / 2, h, H, n);
         const pane = wi % 2 === 1 && fw > 0.3 && fw < 0.72 && ((h > b.e * 0.58 && h < b.e * 0.58 + 22) || (h > 12 && h < 34)), on = P.hash(wi, i * 7 + (side ? 1 : 0) + (h > 40 ? 50 : 0), 3) > 0.6;
-        if (pane) { const bar = fw < 0.34 || fw > 0.68 || Math.abs(fw - 0.51) < 0.03; return { id: i, u, v, c: bar ? '#2a1c16' : on ? (side ? '#c8842e' : '#e8a83e') : '#1a2630', lit: on && !bar }; }
-        const beam = fw < 0.08 || w > len - 0.08 || Math.abs(h - b.e * 0.5) < 1.5 || Math.abs(h - b.e) < 1.5;
-        return { id: i, u, v, c: beam ? (side ? '#241812' : '#36241a') : h < 7 ? (side ? '#23283a' : '#32384a') : side ? (n > 0.8 ? '#5a5040' : '#4e4638') : n > 0.85 ? '#8a7a5c' : '#786a50' };
+        if (pane) { const bar = fw < 0.36 || fw > 0.66 || Math.abs(fw - 0.51) < 0.03; return { id: i, u, v, c: bar ? C.w1 : on ? (n > 0.8 ? C.y3 : side ? C.y1 : C.y2) : n > 0.8 ? C.t2 : C.t0, lit: on && !bar }; }
+        const beam = Math.min(fw, 1 - fw, len - w) < 0.06 || Math.abs(h - b.e * 0.45) < 1.5 || h > b.e - 3;             // 기둥은 한 칸마다, 들보 높이도 벽 타일과 같게
+        return { id: i, u, v, c: beam ? (side ? C.w0 : C.w1) : h < 10 ? (side ? C.s0 : n > 0.6 ? C.s2 : C.s1) : BB.plaster(n, side) };
       }
       // 지붕: 슬레이트 기와 줄. 앞을 보는 면이 밝다
       const R = ROOFS[b.c], al = b.a === 'u' ? u : v, ac = b.a === 'u' ? v : u, a0 = b.a === 'u' ? r[1] : r[0], a1 = b.a === 'u' ? r[3] : r[2], m = (a0 + a1) / 2;
@@ -183,15 +183,17 @@
     gablePixel(u, v, x, h, H, n) {
       const C = BB.C, o = { id: 0, u, v }, y = h - 84, ax = Math.abs(x);
       if (H - h < 5) return { ...o, c: H - h < 1.5 ? C.w0 : C.w3 };                                                     // 지붕 끝 나무 마감
-      for (const [cx, hw, y0, y1] of [[0, 0.62, 16, 46], [-1.75, 0.36, 14, 34], [1.75, 0.36, 14, 34]]) {
-        const q = (x - cx) / hw, a = Math.abs(q); if (a > 1.18 || y < y0 - 3 || y > y1 + 2) continue;
-        if (y < y0) return { ...o, c: y > y0 - 1.5 ? C.w4 : C.w2 };                                                     // 창턱
-        if (a > 1 || y > y1 - 7 * a * a) { if (a > 1.18 || y > y1 + 2 - 7 * a * a) continue; return { ...o, c: C.w1 }; }   // 둥근 창틀
-        if (a < 0.07 || Math.abs(y - y0 - (y1 - y0) * 0.5) < 0.8 || a > 0.9) return { ...o, c: C.w1 };
-        return { ...o, c: y > y0 + (y1 - y0) * 0.5 ? C.y2 : C.y1, lit: true };
+      for (const [cx, hw, y0, y1] of [[0, 20, 14, 46], [-2, 9, 12, 32], [2, 9, 12, 32]]) {                              // 가운데 칸 · 반폭(픽셀) · 아래 · 위
+        const d = Math.abs(x - cx) * 32, arch = y1 - (hw > 9 ? 9 : 5) * (d / hw) ** 2;
+        if (d > hw + 2 || y < y0 - 3 || y > arch) continue;
+        if (y < y0) return { ...o, c: y > y0 - 1 ? C.w4 : C.w2 };                                                       // 창턱 (아래 창문과 같은 색)
+        if (d > hw) continue;
+        if (d > hw - 2 || y > arch - 2 || y < y0 + 1 || d < 1 || (hw > 9 && Math.abs(d - 10) < 0.6) || Math.abs(y - (y0 + y1) / 2 + 2) < 0.9) return { ...o, c: C.w1 };
+        return { ...o, c: n > 0.8 ? C.y3 : y > (y0 + y1) / 2 - 2 ? C.y2 : C.y1, lit: true };
       }
-      if (y < 2 || Math.abs(y - 54) < 1.6 || (y < 54 && [1.1, 2.6].some((q) => Math.abs(ax - q) < 0.06)) || (y > 54 && ax < 0.06)) return { ...o, c: C.w1 };
-      return { ...o, c: n > 0.85 ? C.c1 : n < 0.05 ? C.m1 : C.c0 };
+      const post = [1.5, 2.5, 3.5].some((q) => Math.abs(ax - q) < 0.06) && y < 54;                                      // 아래 벽 기둥(칸 경계) 바로 위에 세운다
+      if (y < 2 || Math.abs(y - 54) < 1.5 || post || (y > 54 && ax < 0.06)) return { ...o, c: C.w1 };
+      return { ...o, c: BB.plaster(n, false) };
     }
     // 거리의 삶: 우산 쓴 행인 · 처마 밑 고양이 · 굴뚝 연기 · 물웅덩이 반사
     buildLife() {
