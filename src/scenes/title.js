@@ -8,29 +8,31 @@
       'lccccccccccccccccc',
       'Fccccccccccccccccc',
       'Fccccccccccccccccc',
-      'lccccccccccccccggg',
+      'lccccccccccccccccc',
+      'Fccccccccccccggggg',
       'Fcccccccccccgggggg',
-      'Fccccccgcccggggggg',
-      'lcccccggcccggggggg',
-      'Fccccgggcccggggggg',
-      'Fcccggggcccggggggg',
-      'lccgggggcccggggggg',
-      'Fccgggggcccggggggg',
+      'lccccccccccggggggg',
+      'Fcggcccccccggggggg',
+      'Fcgggccccccggggggg',
+      'lggggccccccggggggg',
+      'Fggggccccccggggggg',
     ],
     objects: [
-      { type: 'sign_open', x: 9, y: 1 }, { type: 'lamppost', x: 5, y: 2 }, { type: 'lamppost', x: 12, y: 3 }, { type: 'lamppost', x: 3, y: 8 }, { type: 'lamppost', x: 11, y: 9 },
-      { type: 'barrel', x: 1, y: 1 }, { type: 'barrel', x: 2, y: 1 }, { type: 'crate', x: 3, y: 1 }, { type: 'barrel', x: 1, y: 2 }, { type: 'plant', x: 6, y: 1 }, { type: 'plant', x: 10, y: 1 },
-      { type: 'stall', x: 14, y: 1 }, { type: 'crate', x: 16, y: 1 }, { type: 'well', x: 4, y: 5 },
-      { type: 'tree', x: 15, y: 7 }, { type: 'tree1', x: 13, y: 10 }, { type: 'tree1', x: 5, y: 10 }, { type: 'bush', x: 12, y: 5 }, { type: 'bush', x: 16, y: 4 }, { type: 'bush', x: 6, y: 8 }, { type: 'fence', x: 1, y: 10 }, { type: 'fence', x: 1, y: 9 },
-      { type: 'lamppost', x: 3, y: 13 }, { type: 'tree', x: 5, y: 13 }, { type: 'bush', x: 12, y: 13 }, { type: 'lamppost', x: 19, y: 3 },   // 마당 바깥
+      // 문 앞은 넓게 비우고, 문에서 앞으로 나오는 길(6~9번 칸) 양옆에 가로등을 세운다. 나무는 길 바깥 잔디에만
+      { type: 'sign_open', x: 9, y: 2 }, { type: 'plant', x: 6, y: 1 }, { type: 'plant', x: 10, y: 1 },
+      { type: 'lamppost', x: 5, y: 8 }, { type: 'lamppost', x: 10, y: 8 }, { type: 'lamppost', x: 5, y: 13 }, { type: 'lamppost', x: 10, y: 13 }, { type: 'lamppost', x: 18, y: 4 },
+      { type: 'barrel', x: 1, y: 1 }, { type: 'barrel', x: 2, y: 1 }, { type: 'crate', x: 3, y: 1 }, { type: 'barrel', x: 1, y: 2 },
+      { type: 'stall', x: 14, y: 2 }, { type: 'well', x: 4, y: 5 }, { type: 'fence', x: 1, y: 7 }, { type: 'fence', x: 1, y: 8 },
+      { type: 'tree', x: 13, y: 8 }, { type: 'tree1', x: 16, y: 6 }, { type: 'tree1', x: 3, y: 12 }, { type: 'tree', x: 4, y: 15 },
+      { type: 'bush', x: 13, y: 5 }, { type: 'bush', x: 11, y: 10 }, { type: 'bush', x: 3, y: 9 },
     ],
     lanterns: [{ x: 6, y: 0 }, { x: 8, y: 0 }, { x: 0, y: 5 }, { x: 0, y: 9 }, { x: 16, y: 0 }],
     puddles: [[6.2, 3.4], [10.5, 4.6], [3.6, 3.2], [8.6, 7.4], [13.3, 2.6]],
     // 골목 주민 (게임과 같은 주민 도트 · 8프레임 걷기): 상인은 노점 앞을 오가고, 젊은 여성은 우산을 쓰고 골목을 지나고, 노인은 우물 옆을 천천히 걷는다
     // 왕복 경로는 처음 자리로 돌아와 끝나므로 끊김 없이 되풀이된다 · pause = 끝에서 잠깐 서 있는 시간(초)
     walkers: [
-      { key: 'npc_merchant', path: [[13.5, 2.5], [16.5, 2.5], [16.5, 3.5], [13.5, 3.5], [13.5, 2.5]], speed: 0.9, pause: 2.5 },
-      { key: 'npc_woman', path: [[9.5, 11.5], [9.5, 2.5], [1.5, 2.5]], speed: 1.2, umbrella: 1, pause: 1.5 },
+      { key: 'npc_merchant', path: [[13.5, 3.5], [16.5, 3.5], [16.5, 4.5], [13.5, 4.5], [13.5, 3.5]], speed: 0.9, pause: 2.5 },
+      { key: 'npc_woman', path: [[8.5, 11.5], [8.5, 3.5], [2.5, 3.5]], speed: 1.2, umbrella: 1, pause: 1.5 },
       { key: 'npc_elder', path: [[2.5, 4.5], [2.5, 7.5], [3.5, 7.5], [2.5, 4.5]], speed: 0.55, pause: 3 },
     ],
   };
@@ -39,18 +41,15 @@
   const TOWN = [
     { r: [4, -23, 11, 1], e: 84, k: 114, a: 'v', c: 0, g: 1, n: 1 },     // 식당 본관: 문 위에 큰 박공, 뒤로 길게
     { r: [1, -5, 18, 1], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 },       // 식당 앞채
-    { r: [-4, -23, 1, 12], e: 84, k: 82, a: 'v', c: 0, n: 1 },           // 왼쪽 옆집
+    { r: [-4, -23, 1, 12], e: 84, k: 82, a: 'v', c: 0, g: 1, n: 1 },     // 식당 왼쪽 날개 (ㄱ자로 꺾인다)
     { r: [1, -11, 18, -5], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 }, { r: [1, -17, 18, -11], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 }, { r: [1, -23, 18, -17], e: 84, k: 98, a: 'u', c: 0, g: 1, n: 1 },   // 식당 뒤채 셋
-    { r: [18, -5, 23.5, 1], e: 90, k: 90, a: 'v', c: 1, n: 1 }, { r: [23.5, -5, 30, 1], e: 84, k: 98, a: 'u', c: 2, n: 1 }, { r: [30, -5, 36, 1], e: 88, k: 98, a: 'v', c: 3, n: 1 },   // 오른쪽으로 이어지는 거리
-    { r: [-4, 12, 1, 19], e: 90, k: 82, a: 'v', c: 1, n: 1 }, { r: [-4, 19, 1, 31], e: 84, k: 82, a: 'v', c: 2, n: 1 },                                                              // 왼쪽 앞으로 이어지는 거리
-    { r: [18, -11, 26, -5], e: 100, k: 98, a: 'u', c: 2 }, { r: [26, -11, 36, -5], e: 84, k: 98, a: 'u', c: 1 }, { r: [18, -17, 28, -11], e: 88, k: 98, a: 'u', c: 3 }, { r: [28, -17, 36, -11], e: 100, k: 98, a: 'u', c: 2 }, { r: [18, -23, 36, -17], e: 96, k: 98, a: 'u', c: 1 },
-    { r: [-9, -23, -4, -4], e: 100, k: 82, a: 'v', c: 3 }, { r: [-9, -4, -4, 5], e: 88, k: 82, a: 'v', c: 1 }, { r: [-9, 5, -4, 14], e: 100, k: 82, a: 'v', c: 2 }, { r: [-9, 14, -4, 31], e: 86, k: 82, a: 'v', c: 3 },
-    { r: [-14, -23, -9, 0], e: 90, k: 82, a: 'v', c: 2 }, { r: [-14, 0, -9, 9], e: 104, k: 82, a: 'v', c: 3 }, { r: [-14, 9, -9, 31], e: 90, k: 82, a: 'v', c: 1 }, { r: [-20, -23, -14, 31], e: 92, k: 98, a: 'v', c: 2 },
+    { r: [-9, -23, -4, -4], e: 100, k: 82, a: 'v', c: 3 }, { r: [-9, -4, -4, 5], e: 88, k: 82, a: 'v', c: 1 }, { r: [-9, 5, -4, 12], e: 100, k: 82, a: 'v', c: 2 },   // 왼쪽 지붕 너머로만 보이는 동네
+    { r: [-14, -23, -9, 0], e: 90, k: 82, a: 'v', c: 2 }, { r: [-14, 0, -9, 12], e: 104, k: 82, a: 'v', c: 3 }, { r: [-20, -23, -14, 12], e: 92, k: 98, a: 'v', c: 2 },
   ];
-  // 굴뚝. 바닥 [u0, v0, u1, v1] · 꼭대기 높이 (앞의 7개는 마당에 붙은 건물 위)
-  const CHIMNEYS = [[12, -2.375, 12.75, -1.625, 222], [15.75, -2.25, 16.25, -1.75, 204], [-1.75, 4, -1.25, 4.5, 188], [-1.75, 9, -1.25, 9.5, 188], [3, -8.25, 3.5, -7.75, 204], [14, -8.25, 14.5, -7.75, 204], [20.5, -3, 21, -2.5, 202], [-6.75, 0, -6.25, 0.5, 192], [-6.75, 8, -6.25, 8.5, 204], [21, -8.25, 21.5, -7.75, 220]];
+  // 굴뚝. 바닥 [u0, v0, u1, v1] · 꼭대기 높이 (앞의 6개는 식당 위)
+  const CHIMNEYS = [[12, -2.375, 12.75, -1.625, 222], [15.75, -2.25, 16.25, -1.75, 204], [-1.75, 4, -1.25, 4.5, 188], [-1.75, 9, -1.25, 9.5, 188], [3, -8.25, 3.5, -7.75, 204], [14, -8.25, 14.5, -7.75, 204], [-6.75, 0, -6.25, 0.5, 192], [-6.75, 8, -6.25, 8.5, 204]];
   // 마당 바깥 바닥: 앞마당 잔디가 조금 더 이어지다가 돌길이 화면 끝까지 간다
-  const outGrass = (x, y) => (y < 12 ? (x === 18 && y >= 4) || (x === 19 && y >= 6) : (y === 12 && ((x > 2 && x < 7) || (x > 10 && x < 20))) || (y === 13 && ((x > 3 && x < 6) || (x > 11 && x < 19))));
+  const outGrass = (x, y) => (y < 1 ? x > 19 : y < 12 ? (x === 18 && y >= 5) || (x === 19 && y >= 7) : (x > 0 && x < 5 && y < 15) || (x > 1 && x < 6 && y > 13 && y < 17) || (y === 12 && x > 10 && x < 20) || (y === 13 && x > 11 && x < 19));
   const ROOFS = [['#16203a', '#1e2c4e', '#283a62', '#34497a'], ['#2a1a1e', '#3c252a', '#4c3036', '#5e3c42'], ['#1a2a2e', '#243a3e', '#2e4a4e', '#3a5c5e'], ['#241e30', '#322a42', '#403654', '#504468']];
   const LIGHTS = { lamppost: [{ dx: 0, dy: -70, r: 80, kind: 'lantern' }] };
 
@@ -117,7 +116,7 @@
         const hAt = (u, v) => { const i = id[cell(u, v)]; return i < 0 ? 0 : i >= 100 ? CHIMNEYS[i - 100][4] : roofH(TOWN[i], u, v); };
         const back = P.make(W, H), eaves = P.make(W, H), lit = P.make(W, H), ids = new Int8Array(W * H).fill(-2), MAX = Math.ceil(232 / 32 * N);
         const FL = {}; for (const t of ['cobble', 'grass']) for (let q = 0; q < 4; q++) FL[t + q] = this.textures.get('floor_' + t + q).getSourceImage().getContext('2d').getImageData(0, 0, 64, 32).data;   // 마당과 같은 바닥 타일
-        const near = (i) => (i >= 100 ? i < 107 : i >= 0 && TOWN[i].n), group = (i) => (i >= 0 && i < 100 && TOWN[i].g ? 90 : i), FOG = P.rgba('#0d1524');
+        const near = (i) => (i >= 100 ? i < 106 : i >= 0 && TOWN[i].n), group = (i) => (i >= 0 && i < 100 && TOWN[i].g ? 90 : i), FOG = P.rgba('#0d1524');
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           const X = (x + X0 - BB.Iso.ox) / 32, S = (y + Y0 - BB.Iso.oy) / 16, gu = (S + X) / 2, gv = (S - X) / 2;      // 이 점에 놓인 땅의 칸
           if (gu >= 1 && gu < 18 && gv >= 1 && gv < 12) continue;                                                       // 마당은 바닥 타일이 그린다
