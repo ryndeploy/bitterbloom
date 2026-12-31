@@ -123,7 +123,6 @@ BB.Maps = {
       { type: 'duotable_v', x: 19, y: 14, req: ['tables', 2] }, { type: 'chair', x: 19, y: 13, seat: 'd', req: ['tables', 2] }, { type: 'chair', x: 19, y: 15, seat: 'u', req: ['tables', 2] },
     ],
     rugs: [{ x: 15, y: 3, w: 3, h: 3 }, { x: 15, y: 8, w: 4, h: 3 }, { x: 20, y: 1, w: 1, h: 5 }, { x: 21, y: 13, w: 3, h: 3 }],
-    lanterns: [{ x: 1, y: 0 }, { x: 8, y: 0 }, { x: 13, y: 0 }, { x: 21, y: 0 }, { x: 0, y: 2 }, { x: 0, y: 6 }, { x: 0, y: 10 }, { x: 0, y: 14 }, { x: 33, y: 0 }],
     // 정문(위쪽 벽) ↔ 쓴꽃 골목 · 후문(왼쪽 벽, 별실 옆) ↔ 식당 뒷골목
     doors: [
       { id: 'rest_front', x: 20, y: 0, to: 'alley', toDoor: 'alley_rest', label: '정문 · 쓴꽃 골목으로' },
