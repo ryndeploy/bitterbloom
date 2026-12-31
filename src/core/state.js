@@ -14,6 +14,7 @@
     player: { map: 'restaurant', x: 3.5, y: 3.5, dir: 'down', outfit: 0 },
     lastPos: {},                                  // 맵별 마지막 위치
     doors: {},                                    // 출입구 상태 {id: {locked}} (열쇠·진행으로 바뀐 것만)
+    lights: false,                                // 식당 전등이 켜져 있는가 (정문 옆 스위치 · 영업을 시작하면 저절로 켜짐)
     maps: {},                                     // 맵별 변경 사항 {mapId: {...}} (채집물·상자·이벤트 등, 맵을 오가도 유지)
     inventory: [], invMax: 8,
     storage: { fridge: { meat: 4, fish: 4 }, shelf: { mushroom: 6, root: 6, herb: 6, flour: 4 } },
@@ -67,6 +68,7 @@
       if (d.player && !BB.Maps[d.player.map]) { d.player.map = 'restaurant'; d.player.x = 20.5; d.player.y = 1.5; d.player.dir = 'down'; }
       d.version = 5;
     }
+    if (d.lights === undefined) d.lights = !!d.open;   // 전등이 생기기 전 세이브: 영업 중이었으면 켜 둔다
     return d.version === VERSION ? d : null;
   }
   // 날씨 분리 전 세이브: 오늘의 일 '비 내리는 밤' → 오늘 날씨 비, 오늘의 일은 조용한 하루

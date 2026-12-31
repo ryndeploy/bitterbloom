@@ -288,6 +288,14 @@
     lampBox(t, L ? 0 : a, L ? a : 0, -17, 0.13, 11);
     P.outline(g); return g;
   }
+  // 전등 스위치: +v 를 보는 벽에 붙은 황동 판 + 위아래로 젖히는 손잡이 (켜짐: 위 · 꺼짐: 아래). 기준점 (16, 16) = 판 가운데
+  function lightSwitch(on) {
+    const g = P.make(32, 32), t = { g, ox: 16, oy: 16 };
+    cube(t, -0.14, 0, 0.14, 0.04, -7, 7, C.y3, (x, y, f, a, s) => (f.nu > f.nv ? C.y1 : a < 0.12 || s < 0.1 ? C.y3 : a > 0.88 || s > 0.9 ? C.y1 : C.y2));
+    cube(t, -0.05, 0.04, 0.05, 0.06, -4, 4, C.k0, sh(C.k0, C.k0));                                                       // 손잡이가 움직이는 홈
+    cube(t, -0.045, 0.06, 0.045, 0.14, on ? 0 : -4, on ? 4 : 0, C.c2, sh(on ? C.c2 : C.c1, C.c0));
+    P.outline(g); return g;
+  }
   // 촛대: 팔이 u 방향으로 뻗는다 (촛불 위치는 maps.js 의 flames 와 맞춘다)
   function candelabra() {
     const t = T(84), g = t.g;
@@ -949,6 +957,7 @@
     P.register(scene, 'wetsign', wetsign(), 'placeholder-prop'); P.register(scene, 'wcmess', wcmess(), 'placeholder-prop'); P.register(scene, 'wcbroken', wcbroken(), 'placeholder-prop');
     reg('sideboard', sideboard()); reg('bigplant', bigplant(), 92 / 112); reg('sacks', sacks(), 40 / 56); reg('vegcrate', vegcrate());
     for (const q of ['L', 'R']) { P.register(scene, 'lantern_' + q, lantern(q), 'placeholder-prop'); BB.TexOrigin['lantern_' + q] = [0.5, 10 / 44]; }
+    for (const s of [0, 1]) P.register(scene, 'lightswitch' + s, lightSwitch(s), 'placeholder-prop');
     P.register(scene, 'pot_ov', potOverlay(), 'placeholder-prop');
     P.register(scene, 'pan_ov', panOverlay(), 'placeholder-prop');
   };

@@ -173,6 +173,7 @@
         }
         case 'door': A.osc('sine', 70, t, 0.25, 0.3, o); A.noiseBurst(t, 0.15, 0.1, o, 'lowpass', 500); { const s = A.osc('sawtooth', 320, t + 0.05, 0.35, 0.025, o, 0.05); s.frequency.exponentialRampToValueAtTime(180, t + 0.4); } break;
         case 'click': { const s = A.osc('square', 1100, t, 0.04, 0.05, o); s.frequency.exponentialRampToValueAtTime(700, t + 0.04); } break;
+        case 'switch': A.noiseBurst(t, 0.018, 0.22, o, 'highpass', 1800); A.osc('square', 320, t + 0.012, 0.03, 0.06, o); A.osc('sine', 150, t + 0.012, 0.05, 0.12, o); break;
         case 'cancel': { const s = A.osc('square', 600, t, 0.06, 0.04, o); s.frequency.exponentialRampToValueAtTime(380, t + 0.06); } break;
         case 'cook': A.noiseBurst(t, 0.9, 0.08, o, 'highpass', 3500, 0.7, 0.05); A.osc('sine', 160, t, 0.12, 0.08, o); break;
         case 'wash': A.noiseBurst(t, 0.7, 0.07, o, 'highpass', 2200, 0.7, 0.1); A.osc('sine', 900, t + 0.05, 0.05, 0.02, o); break;

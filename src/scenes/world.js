@@ -42,6 +42,13 @@
       this.syncReq();
       this.buildDecor();
       for (const d of map.doors || []) if (d.interact !== false) this.interactables.push({ x: d.x, y: d.y, cx: d.x + 0.5, cy: d.y + 0.5, r: 1.4, door: true, label: () => d.label + '|이동', use: () => this.travel(d) });
+      this.lightK = this.lightsOn() ? 1 : 0; this.lightAt = 0; this.switchImg = null;
+      if (map.lightSwitch) {   // 식당 전등 스위치 (벽 그림 + 상호작용)
+        const l = map.lightSwitch, p = this.wallFacePos(l.x, l.y, 'L', 36);
+        this.switchImg = this.add.image(p.x, p.y, 'lightswitch' + this.lightK).setDepth(BB.Iso.depth(l.x + 0.5, l.y + 0.5) + 0.1);
+        this.interactables.push({ x: l.x, y: l.y, cx: l.x + 0.5, cy: l.y + 1.2, r: 1.2, img: this.switchImg, pad: 5,
+          label: () => '전등 스위치|' + (S.data.lights ? '불 끄기' : '불 켜기'), use: () => { this.player.act('interact', 0.35); this.setLights(!S.data.lights); } });
+      }
       if (map.vendor) {
         const vk = this.textures.exists('vendor') ? 'vendor' : 'cust7';
         this.vendor = new BB.Walker(this, vk, map.vendor.x + 0.5, map.vendor.y + 0.5);
@@ -323,10 +330,21 @@
       S.data.open = !S.data.open;
       if (S.data.open) { S.data.stats.opened = (S.data.stats.opened || 0) + 1; BB.Bus.emit('stats'); }
       if (S.data.open && this.customers) this.customers.timer = 2;
+      if (S.data.open) this.setLights(true);   // 영업을 시작하면 불도 켠다 (끝난 뒤에는 정리할 수 있게 그대로)
       this.player.act('interact', 0.35);
       BB.Bus.emit('toast', S.data.open ? '영업을 시작했습니다. 손님이 찾아옵니다.' : '영업을 종료했습니다. 새 손님을 받지 않습니다.');
       BB.Bus.emit('open');
       if (!S.data.open) S.autosave('영업 종료');
+    }
+
+    // ── 식당 전등 ── 켜면 방 전체의 어둠이 옅어진다 (광원을 따로 두지 않는다)
+    lightsOn() { return !!this.map.restaurant && !!S.data.lights; }
+    setLights(on) {
+      if (!!S.data.lights === on) return;
+      S.data.lights = on;
+      if (this.switchImg) this.switchImg.setTexture('lightswitch' + (on ? 1 : 0));
+      BB.Bus.emit('sfx', 'switch');
+      BB.Bus.emit('toast', on ? '식당 불을 켰습니다.' : '식당 불을 껐습니다.');
     }
 
     // ── 맵 이동 ──
@@ -444,7 +462,8 @@
     darkness() {
       const od = BB.Time.outdoorDark();
       const wd = BB.Weather.def().dark * (1 - od);   // 궂은 날 낮은 더 어둡다 (밤에는 차이 없음)
-      const base = this.map.outdoor ? od * 0.85 + wd : 0.36 + od * 0.24 + wd * 0.4;
+      let base = this.map.outdoor ? od * 0.85 + wd : 0.36 + od * 0.24 + wd * 0.4;
+      base += (0.08 + od * 0.06 - base) * this.lightK;   // 전등을 켠 만큼 옅어진다
       return Math.min(0.94, base * S.settings.dark);
     }
     flicker(l, t) {
@@ -457,9 +476,12 @@
       }
     }
     drawLighting(time) {
+      const goal = this.lightsOn() ? 1 : 0, ld = Math.min(0.05, Math.max(0, time - this.lightAt) / 1000) / 0.3; this.lightAt = time;   // 전등은 0.3초에 걸쳐 켜지고 꺼진다
+      this.lightK += Math.max(-ld, Math.min(ld, goal - this.lightK));
       const cam = this.cameras.main, t = time / 1000, a = this.darkness();
       const night = !this.map.outdoor || BB.Time.outdoorDark() > 0.35;
-      this.dark.clear().fill(0x080b1a, a);
+      const mix = (n, w) => Math.round(n + (w - n) * this.lightK);   // 어둠의 색: 밤 남색 → 전등을 켜면 따뜻한 갈색
+      this.dark.clear().fill(mix(0x08, 0xa0) * 65536 + mix(0x0b, 0x58) * 256 + mix(0x1a, 0x10), a);
       for (const l of this.lights) {
         const on = l.on && (!l.outdoorOnly || night) && (l.kind !== 'cold' || BB.Time.outdoorDark() > 0.3);
         if (!on) { l.glow.setVisible(false); continue; }
@@ -510,6 +532,7 @@
         const im = it.spr || it.img;
         if (!im || !im.visible) continue;
         const b = im.getBounds();
+        if (it.pad && wx >= b.x - it.pad && wx <= b.right + it.pad && wy >= b.y - it.pad && wy <= b.bottom + it.pad) { if (im.depth > bd) { bd = im.depth; best = it; } continue; }   // 작은 그림은 둘레까지 누를 수 있게
         if (wx < b.x || wx > b.right || wy < b.y || wy > b.bottom) continue;
         const lx = Math.floor((wx - b.x) / Math.abs(im.scaleX || 1)), ly = Math.floor((wy - b.y) / Math.abs(im.scaleY || 1));
         if (this.textures.getPixelAlpha(lx, ly, im.texture.key, im.frame.name) === 0) continue;
