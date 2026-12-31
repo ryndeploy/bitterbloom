@@ -29,7 +29,7 @@
       this.cameras.main.setBackgroundColor(map.outdoor ? '#0a0f14' : '#07080f').setBounds(0, 0, worldW, worldH).setRoundPixels(true);
 
       this.lights = []; this.interactables = []; this.fades = []; this.handles = { base: [], decor: [] }; this.reqAdded = new Set();
-      this.buffetTiles = []; this.kdoors = []; this.tableTop = {}; this.tableOf = {}; this.meal = null; this.signImg = null; this.vendor = null; this.busy = false; this.rebuildSoon = false; this.autoT = 0; this.hudT = 0;
+      this.buffetTiles = []; this.kdoors = []; this.lanternImgs = []; this.tableTop = {}; this.tableOf = {}; this.meal = null; this.signImg = null; this.vendor = null; this.busy = false; this.rebuildSoon = false; this.autoT = 0; this.hudT = 0;
       this.kitchen = new BB.Kitchen(this);
       this.manage = new BB.Manage(this);
       this.placer = new BB.Placer(this);
@@ -133,7 +133,7 @@
           continue;
         }
         const key = deco ? `wall_${st}_${deco}${face}` : `wall_${st}${(x * 3 + y * 5) % 3}`;
-        const img = this.addImg(key, x + 0.5, y + 0.5, BB.Iso.depth(x + 0.5, y + 0.5) + 4);
+        const img = this.addImg(key, x + 0.5, y + 0.5, BB.Iso.depth(x + 0.5, y + 0.5));   // 덧셈 없이 칸 가운데: 벽에 바짝 붙은 사람(벽에서 0.24칸)이 옆 벽 칸에 잘리지 않는다
         if (st === 'part') this.fades.push(img);
         const fp = this.wallFacePos(x, y, face, 30);
         if (deco === 'window') this.addLight({ x: fp.x, y: fp.y - 25, r: 40, kind: 'cold' }, this.handles.base);   // 창 가운데 (바닥에서 55px)
@@ -141,10 +141,14 @@
       }
       for (const l of map.lanterns || []) {
         const face = this.faceOf(l.x, l.y), p = this.wallFacePos(l.x, l.y, face, 52);
-        this.add.image(p.x, p.y, 'lantern_' + face).setOrigin(...BB.TexOrigin['lantern_' + face]).setDepth(BB.Iso.depth(l.x + 1, l.y + 1));
+        // 자기 벽 바로 위: 벽 앞에 선 사람이 등불보다 앞에 온다. 옆 칸 가구와의 순서는 sortLanterns
+        const img = this.add.image(p.x, p.y, 'lantern_' + face).setOrigin(...BB.TexOrigin['lantern_' + face]).setDepth(BB.Iso.depth(l.x + 0.5, l.y + 0.5) + 0.1);
+        (this.lanternImgs = this.lanternImgs || []).push({ img, base: img.depth, x: face === 'L' ? l.x - 1 : l.x + 1, y: face === 'L' ? l.y + 1 : l.y - 1 });
         this.addLight({ x: p.x + (face === 'L' ? -10 : 10), y: p.y + 16, r: 56, kind: 'lantern' }, this.handles.base);
       }
     }
+    // 벽등 바로 옆(화면 뒤쪽) 칸에 가구(+5)가 붙어 있으면 등불이 그 가구보다 앞. 비어 있으면 그 칸을 지나는 사람이 앞
+    sortLanterns() { for (const l of this.lanternImgs) l.img.setDepth(l.base + (this.grid.get(l.x, l.y) ? 5 : 0)); }
     wallFacePos(x, y, face, up) {
       const p = face === 'L' ? BB.Iso.toScreen(x + 0.5, y + 1) : BB.Iso.toScreen(x + 1, y + 0.5);
       return { x: Math.round(p.x), y: Math.round(p.y - up) };
@@ -231,6 +235,7 @@
         this.addObject({ type: d.type, x: d.x, y: d.y, seat: d.seat, decor: true }, this.handles.decor);
       }
       if (keep.length < list.length) { S.data.decor[this.mapId] = keep; BB.Bus.emit('toast', `놓을 자리가 없는 장식 ${list.length - keep.length}개를 보관함으로 옮겼습니다.`); }
+      this.sortLanterns();
     }
 
     // ── 상호작용 정의 ──
