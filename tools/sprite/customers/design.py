@@ -21,6 +21,12 @@ CHARS = {
         'a neat brown moustache and clean-shaven chin, fair skin, a slate-blue quilted padded coat reaching mid-thigh with simple vertical stitching, '
         'a mustard-yellow scarf around the neck, a plain brown leather belt with a small ring of keys at the hip, dark grey trousers, tall dark brown boots. '
         'No cape, empty hands, no lantern, no weapon, no shield, no tools',
+    'cust_scholar': 'a gentle, curious wandering scholar in his late twenties who travels from town to town and stops for a warm supper, in a small old European-style town: '
+        'flaxen blond hair, parted on one side with soft bangs that leave both eyes fully visible, the long back hair tied in a low ponytail at the nape with a dark ribbon, no hat, '
+        'clean-shaven, fair skin, thin light-brown eyebrows that do not merge with the eyes, slender build, '
+        'a long plum-purple travelling coat reaching the knees with plain lapels and slightly worn cuffs, worn open over an oatmeal waistcoat and a cream shirt with a small soft cravat, '
+        'one small closed leather-bound book hanging from a thin belt at the hip, dark umber trousers, worn brown lace-up boots. '
+        'No glasses, no cape, no backpack, no bag, empty hands, no staff, no papers',
 }
 PROMPT = """The reference image shows three pixel-art characters from one game, all in the FRONT-LEFT three-quarter view. Each sprite pixel is drawn as a 6x6 block. Use them ONLY as the style and proportion reference.
 
